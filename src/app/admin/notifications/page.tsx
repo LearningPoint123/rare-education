@@ -1,0 +1,535 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import {
+  Bell,
+  CheckCheck,
+  CheckCircle2,
+  Info,
+  AlertTriangle,
+  ArrowRight,
+  RefreshCw,
+  GraduationCap,
+  Phone,
+  MessageSquare,
+  Trash2,
+  Search,
+  Sparkles,
+  UserCheck,
+  Check,
+  Clock,
+  Filter,
+} from "lucide-react";
+
+interface Notification {
+  _id: string;
+  title: string;
+  message: string;
+  type: string;
+  link?: string;
+  lead_id?: string;
+  is_read: boolean;
+  createdAt: string;
+}
+
+export default function NotificationsPage() {
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [leadCount, setLeadCount] = useState(0);
+  const [tab, setTab] = useState<"all" | "inquiries" | "unread" | "read">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const loadNotifications = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/notifications");
+      const data = await res.json();
+      if (data.success && Array.isArray(data.notifications)) {
+        setNotifications(data.notifications);
+        setUnreadCount(data.unreadCount || 0);
+        setLeadCount(data.leadCount || 0);
+      }
+    } catch (err) {
+      console.error("Failed to load notifications:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadNotifications();
+  }, []);
+
+  const handleSyncLeads = async () => {
+    setSyncing(true);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync_leads" }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setStatusMessage(data.message || "Inquiries synchronized successfully.");
+        await loadNotifications();
+      }
+    } catch (err) {
+      console.error("Sync error:", err);
+    } finally {
+      setSyncing(false);
+      setTimeout(() => setStatusMessage(null), 4000);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_all_read" }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        loadNotifications();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleMarkRead = async (id: string) => {
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "mark_read", id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setNotifications((prev) =>
+          prev.map((n) => (n._id === id ? { ...n, is_read: true } : n))
+        );
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      const res = await fetch(`/api/notifications?id=${id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (data.success) {
+        setNotifications((prev) => prev.filter((n) => n._id !== id));
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handleClearRead = async () => {
+    if (!window.confirm("Are you sure you want to delete all read notifications?")) return;
+    try {
+      const res = await fetch("/api/notifications?clearRead=true", {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (data.success) {
+        loadNotifications();
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // Helper to extract phone number from message
+  const extractPhone = (msg: string): string | null => {
+    const match = msg.match(/(\+91\s?\d{5}\s?\d{5}|\+?\d{10,13})/);
+    return match ? match[0] : null;
+  };
+
+  // Helper to extract clean digits for WhatsApp
+  const cleanPhoneForWhatsApp = (raw: string): string => {
+    const digits = raw.replace(/[^0-9]/g, "");
+    if (digits.length === 10) return `91${digits}`;
+    return digits;
+  };
+
+  const isLeadNotification = (item: Notification) => {
+    return (
+      item.type === "lead" ||
+      item.type === "inquiry" ||
+      item.title.toLowerCase().includes("inquiry") ||
+      item.title.toLowerCase().includes("lead")
+    );
+  };
+
+  const filtered = notifications.filter((n) => {
+    if (tab === "unread" && n.is_read) return false;
+    if (tab === "read" && !n.is_read) return false;
+    if (tab === "inquiries" && !isLeadNotification(n)) return false;
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matchTitle = n.title.toLowerCase().includes(q);
+      const matchMsg = n.message.toLowerCase().includes(q);
+      return matchTitle || matchMsg;
+    }
+    return true;
+  });
+
+  const getIcon = (type: string, isLead: boolean) => {
+    if (isLead) {
+      return <GraduationCap className="w-5 h-5 text-blue-600" />;
+    }
+    switch (type) {
+      case "success":
+      case "approved":
+        return <CheckCircle2 className="w-5 h-5 text-emerald-600" />;
+      case "warning":
+        return <AlertTriangle className="w-5 h-5 text-amber-600" />;
+      case "danger":
+      case "rejected":
+        return <AlertTriangle className="w-5 h-5 text-rose-600" />;
+      default:
+        return <Info className="w-5 h-5 text-blue-600" />;
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-5xl mx-auto">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+          <div className="flex items-center space-x-2.5 mb-1.5">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-600 flex items-center justify-center border border-blue-500/30">
+              <Bell className="w-4 h-4" />
+            </div>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+              COMMUNICATION &amp; ENQUIRY DESK
+            </span>
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Notifications &amp; Website Inquiries
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Real-time notifications for student admission inquiries from the Contact Us page, lead forms, and system operations.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={handleSyncLeads}
+            disabled={syncing}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold border border-blue-200 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+            title="Scan and synchronize all student leads from website"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+            <span>{syncing ? "Syncing..." : "Sync Inquiries"}</span>
+          </button>
+
+          {unreadCount > 0 && (
+            <button
+              onClick={handleMarkAllRead}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+            >
+              <CheckCheck className="w-4 h-4 text-emerald-600" />
+              <span>Mark All Read</span>
+            </button>
+          )}
+
+          <button
+            onClick={loadNotifications}
+            className="p-2 text-slate-500 hover:text-slate-800 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer"
+            title="Refresh"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Status banner */}
+      {statusMessage && (
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-xl flex items-center gap-2 animate-fade-in">
+          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {/* KPI Stats Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-2xs">
+          <div className="text-xs text-slate-500 font-medium">Total Notifications</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1">{notifications.length}</div>
+          <div className="text-[11px] text-slate-400 mt-0.5">Across all events</div>
+        </div>
+
+        <div className="bg-white border border-blue-200 p-4 rounded-2xl shadow-2xs">
+          <div className="text-xs text-blue-600 font-medium flex items-center gap-1">
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Website Inquiries</span>
+          </div>
+          <div className="text-2xl font-bold text-blue-700 mt-1">{leadCount}</div>
+          <div className="text-[11px] text-blue-500 mt-0.5">Contact page &amp; lead forms</div>
+        </div>
+
+        <div className="bg-white border border-rose-200 p-4 rounded-2xl shadow-2xs">
+          <div className="text-xs text-rose-600 font-medium flex items-center gap-1">
+            <Bell className="w-3.5 h-3.5" />
+            <span>Unread Alerts</span>
+          </div>
+          <div className="text-2xl font-bold text-rose-600 mt-1">{unreadCount}</div>
+          <div className="text-[11px] text-rose-500 mt-0.5">Requires review</div>
+        </div>
+
+        <div className="bg-white border border-emerald-200 p-4 rounded-2xl shadow-2xs">
+          <div className="text-xs text-emerald-600 font-medium flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Auto-Sync Status</span>
+          </div>
+          <div className="text-base font-bold text-emerald-700 mt-1.5 flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>Live Active</span>
+          </div>
+          <div className="text-[11px] text-emerald-600/80 mt-0.5">Auto-captures all leads</div>
+        </div>
+      </div>
+
+      {/* Filter Tabs and Search Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <button
+            onClick={() => setTab("all")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              tab === "all"
+                ? "bg-[#002147] text-white shadow-xs"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            }`}
+          >
+            All ({notifications.length})
+          </button>
+          <button
+            onClick={() => setTab("inquiries")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              tab === "inquiries"
+                ? "bg-blue-600 text-white shadow-xs"
+                : "bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200"
+            }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5" />
+            <span>Inquiries ({leadCount})</span>
+          </button>
+          <button
+            onClick={() => setTab("unread")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              tab === "unread"
+                ? "bg-rose-600 text-white shadow-xs"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            }`}
+          >
+            Unread ({unreadCount})
+          </button>
+          <button
+            onClick={() => setTab("read")}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              tab === "read"
+                ? "bg-[#002147] text-white shadow-xs"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            }`}
+          >
+            Read ({Math.max(0, notifications.length - unreadCount)})
+          </button>
+        </div>
+
+        {/* Search & Bulk Clear Read */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search notifications..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+            />
+          </div>
+
+          <button
+            onClick={handleClearRead}
+            className="text-[11px] font-semibold text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors shrink-0 cursor-pointer"
+            title="Delete all read notifications"
+          >
+            Clear Read
+          </button>
+        </div>
+      </div>
+
+      {/* Notification Cards List */}
+      <div className="space-y-3">
+        {loading ? (
+          <div className="py-16 text-center text-slate-400">
+            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
+            <p className="text-xs">Loading notifications &amp; inquiries...</p>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center text-slate-500 shadow-2xs space-y-2">
+            <Bell className="w-10 h-10 text-slate-300 mx-auto" />
+            <p className="font-semibold text-slate-800 text-sm">No notifications found in this view</p>
+            <p className="text-xs text-slate-400 max-w-sm mx-auto">
+              {searchQuery
+                ? `No notifications matched "${searchQuery}". Try a different keyword.`
+                : "You are all caught up! New inquiries submitted from the website will automatically appear here."}
+            </p>
+            {tab !== "all" && (
+              <button
+                onClick={() => {
+                  setTab("all");
+                  setSearchQuery("");
+                }}
+                className="text-xs font-bold text-blue-600 hover:underline mt-2 inline-block cursor-pointer"
+              >
+                View all notifications
+              </button>
+            )}
+          </div>
+        ) : (
+          filtered.map((item) => {
+            const isLead = isLeadNotification(item);
+            const rawPhone = extractPhone(item.message);
+            const waPhone = rawPhone ? cleanPhoneForWhatsApp(rawPhone) : null;
+
+            return (
+              <div
+                key={item._id}
+                className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
+                  !item.is_read
+                    ? isLead
+                      ? "bg-blue-50/40 border-l-4 border-l-blue-600 border-y border-r border-slate-200 shadow-xs"
+                      : "bg-blue-50/20 border-l-4 border-l-blue-500 border-y border-r border-slate-200 shadow-xs"
+                    : "bg-white border-slate-200 hover:bg-slate-50/80 shadow-2xs"
+                }`}
+              >
+                <div className="flex items-start gap-3.5 sm:gap-4">
+                  {/* Category Icon */}
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${
+                      isLead
+                        ? "bg-blue-100/70 border-blue-200 text-blue-600"
+                        : "bg-white border-slate-200"
+                    }`}
+                  >
+                    {getIcon(item.type, isLead)}
+                  </div>
+
+                  {/* Body */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
+                          {item.title}
+                        </h3>
+                        {isLead && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200">
+                            <Sparkles className="w-2.5 h-2.5 text-blue-600" />
+                            <span>Website Lead</span>
+                          </span>
+                        )}
+                        {!item.is_read && (
+                          <span className="inline-block w-2 h-2 rounded-full bg-rose-500" title="Unread" />
+                        )}
+                      </div>
+
+                      <span className="text-[11px] text-slate-400 shrink-0 font-medium flex items-center gap-1">
+                        <Clock className="w-3 h-3 text-slate-400" />
+                        <span>
+                          {new Date(item.createdAt).toLocaleDateString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                      </span>
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed font-dm-sans">
+                      {item.message}
+                    </p>
+
+                    {/* Action Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 mt-3 pt-3 border-t border-slate-100">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {/* Student profile / details link */}
+                        {item.link ? (
+                          <Link
+                            href={item.link}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#002147] hover:bg-[#0c396d] text-white transition-colors shadow-2xs"
+                          >
+                            <UserCheck className="w-3.5 h-3.5 text-[#ffdf00]" />
+                            <span>View in Directory</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </Link>
+                        ) : null}
+
+                        {/* WhatsApp Contact Button */}
+                        {isLead && waPhone && (
+                          <a
+                            href={`https://wa.me/${waPhone}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors shadow-2xs"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5 text-white" />
+                            <span>WhatsApp Student</span>
+                          </a>
+                        )}
+
+                        {/* Direct Phone Call Button */}
+                        {isLead && rawPhone && (
+                          <a
+                            href={`tel:${rawPhone.replace(/\s+/g, "")}`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors"
+                          >
+                            <Phone className="w-3.5 h-3.5 text-blue-600" />
+                            <span>Call</span>
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {!item.is_read && (
+                          <button
+                            onClick={() => handleMarkRead(item._id)}
+                            className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer px-2 py-1 rounded hover:bg-slate-100"
+                          >
+                            Mark as read
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleDelete(item._id)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                          title="Delete notification"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}

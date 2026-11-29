@@ -1,0 +1,105 @@
+import type { Metadata } from "next";
+import dbConnect from "@/lib/dbConnect";
+import SiteSetting from "@/models/SiteSetting";
+import BlogPost, { IBlogPost } from "@/models/BlogPost";
+import { cacheTag } from "next/cache";
+import SiteHeader from "@/components/layout/SiteHeader";
+import HomeFooter from "@/components/home/HomeFooter";
+import BlogListingClient, { BlogItem } from "@/components/blog/BlogListingClient";
+
+export const metadata: Metadata = {
+  title:
+    "Educational Blogs & MBBS Abroad Admissions Articles | Rare Education",
+  description:
+    "Authoritative articles and admission guides on MBBS in Uzbekistan, Russia, Kazakhstan, Kyrgyzstan, Philippines, Georgia, and Bangladesh. NMC Gazette compliance, FMGE/NExT preparation tips, fee structures, and campus life.",
+  keywords: [
+    "MBBS Abroad Blog",
+    "Medical Education Articles",
+    "NMC Guidelines 2021",
+    "MBBS in Uzbekistan",
+    "MBBS in Russia",
+    "FMGE Exam Tips",
+    "NExT Exam Preparation",
+    "Medical College Fees",
+    "Rare Education",
+  ],
+};
+
+async function getSiteSettings() {
+  "use cache";
+  cacheTag("site-settings");
+  try {
+    await dbConnect();
+    const settings = await SiteSetting.findOne().lean();
+    return settings ? JSON.parse(JSON.stringify(settings)) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function getBlogs(): Promise<{ blogs: BlogItem[]; categories: string[] }> {
+  "use cache";
+  cacheTag("blogs");
+  try {
+    await dbConnect();
+    const rawBlogs = await BlogPost.find().sort({ publishedAt: -1 }).lean();
+    const blogs: BlogItem[] = JSON.parse(JSON.stringify(rawBlogs));
+    const categories = [
+      "All",
+      "Country Guide",
+      "NMC Guidelines",
+      "Medical Licensing",
+      "Campus Life",
+      "Admissions",
+    ];
+    return { blogs, categories };
+  } catch (err) {
+    console.error("Failed to fetch blogs:", err);
+    return { blogs: [], categories: ["All"] };
+  }
+}
+
+export default async function BlogIndexPage() {
+  const [settings, { blogs, categories }] = await Promise.all([
+    getSiteSettings(),
+    getBlogs(),
+  ]);
+
+  const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
+  const socialLinks = settings?.socialLinks || {
+    whatsapp: "+919876543210",
+    facebook: "https://facebook.com/rareeducation",
+    instagram: "https://instagram.com/rareeducation",
+    youtube: "https://youtube.com/@rareeducation",
+    linkedin: "https://linkedin.com/company/rareeducation",
+    twitter: "https://x.com/rareeducation",
+  };
+  const whatsappClean = socialLinks.whatsapp
+    ? socialLinks.whatsapp.startsWith("http")
+      ? socialLinks.whatsapp
+      : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
+    : "https://wa.me/919876543210";
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
+      {/* 1. Oxford Site Header */}
+      <SiteHeader logoUrl={logoUrl} />
+
+      {/* 2. Interactive Blog Listing Body */}
+      <main className="flex-1">
+        <BlogListingClient
+          initialBlogs={blogs}
+          categories={categories}
+          whatsappClean={whatsappClean}
+        />
+      </main>
+
+      {/* 3. Oxford Institutional Mega Footer */}
+      <HomeFooter
+        socialLinks={socialLinks}
+        whatsappClean={whatsappClean}
+        logoUrl={logoUrl}
+      />
+    </div>
+  );
+}

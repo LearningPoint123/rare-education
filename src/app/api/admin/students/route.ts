@@ -1,0 +1,255 @@
+import { NextRequest, NextResponse } from "next/server";
+import dbConnect from "@/lib/dbConnect";
+import StudentPortalAccount from "@/models/StudentPortalAccount";
+import StudentFeePayment from "@/models/StudentFeePayment";
+
+export async function GET(req: NextRequest) {
+  try {
+    await dbConnect();
+
+    const { searchParams } = new URL(req.url);
+    const country = searchParams.get("country");
+    const university = searchParams.get("university");
+    const stage = searchParams.get("stage");
+    const search = searchParams.get("search");
+
+    const query: Record<string, unknown> = {};
+    if (country && country !== "All") query.country = country;
+    if (university && university !== "All") query.university = university;
+    if (stage && stage !== "All") query.stage = stage;
+    if (search) {
+      query.$or = [
+        { fullName: { $regex: search, $options: "i" } },
+        { passportNumber: { $regex: search, $options: "i" } },
+        { admissionRefNo: { $regex: search, $options: "i" } },
+        { phone: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    const students = await StudentPortalAccount.find(query).sort({ createdAt: -1 });
+
+    // Aggregate statistics efficiently using MongoDB aggregation
+    const [totalStudents, stageCounts] = await Promise.all([
+      StudentPortalAccount.countDocuments({}),
+      StudentPortalAccount.aggregate([
+        { $group: { _id: "$stage", count: { $sum: 1 } } },
+      ]),
+    ]);
+
+    const stageMap: Record<string, number> = {};
+    for (const item of stageCounts) {
+      if (item._id) stageMap[item._id] = item.count;
+    }
+
+    const stats = {
+      total: totalStudents,
+      enrolled: stageMap["Enrolled & Studying"] || 0,
+      visaApproved: stageMap["Visa Approved"] || 0,
+      letterIssued: stageMap["Admission Letter Issued"] || 0,
+      docsVerified: stageMap["Docs Verified"] || 0,
+      applicationSubmitted: stageMap["Application Submitted"] || 0,
+    };
+
+    return NextResponse.json({
+      success: true,
+      stats,
+      students,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error fetching students";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    await dbConnect();
+    const body = await req.json();
+
+    const passportNumber = String(body.passportNumber || "").trim().toUpperCase();
+    if (!body.fullName || !passportNumber) {
+      return NextResponse.json(
+        { success: false, error: "Student full name and passport number are required" },
+        { status: 400 }
+      );
+    }
+
+    const existing = await StudentPortalAccount.findOne({ passportNumber });
+    if (existing) {
+      return NextResponse.json(
+        { success: false, error: `Student with passport number ${passportNumber} already exists in database.` },
+        { status: 400 }
+      );
+    }
+
+    const count = await StudentPortalAccount.countDocuments();
+    const uniCode = body.university
+      ? body.university.split(" ").map((w: string) => w[0]).join("").toUpperCase().substring(0, 4)
+      : "MED";
+    const defaultRefNo = `UG/MBBS/${uniCode}/2026/${String(count + 25).padStart(3, "0")}`;
+    const admissionRefNo = String(body.admissionRefNo || defaultRefNo).trim();
+
+    // Fees calculation
+    const feeStructure = body.feeStructure || {
+      tuitionUSD: Number(body.tuitionUSD) || 3400,
+      hostelUSD: Number(body.hostelUSD) || 600,
+      messUSD: Number(body.messUSD) || 1200,
+      registrationUSD: Number(body.registrationUSD) || 800,
+      tuitionINR: Number(body.tuitionINR) || 285000,
+      hostelINR: Number(body.hostelINR) || 50000,
+      messINR: Number(body.messINR) || 100000,
+      registrationINR: Number(body.registrationINR) || 65000,
+    };
+
+    const totalINR =
+      Number(body.totalFeesINR) ||
+      (feeStructure.tuitionINR + feeStructure.hostelINR + feeStructure.messINR + feeStructure.registrationINR);
+
+    const totalUSD =
+      Number(body.totalFeesUSD) ||
+      (feeStructure.tuitionUSD + feeStructure.hostelUSD + feeStructure.messUSD + feeStructure.registrationUSD);
+
+    const paidINR = Number(body.paidFeesINR) || 0;
+    const paidUSD = Number(body.paidFeesUSD) || 0;
+    const dueINR = Math.max(0, totalINR - paidINR);
+    const dueUSD = Math.max(0, totalUSD - paidUSD);
+
+    const newStudent = await StudentPortalAccount.create({
+      fullName: String(body.fullName).trim(),
+      passportNumber,
+      dateOfBirth: body.dateOfBirth || "2004-01-01",
+      email: body.email || `${passportNumber.toLowerCase()}@student.rareedu.com`,
+      phone: body.phone || "+91 98765 00000",
+      password: body.password || "123456",
+      state: body.state || "Uttar Pradesh",
+      city: body.city || "Lucknow",
+      country: body.country || "Uzbekistan",
+      university: body.university || "Samarkand State Medical University",
+      course: body.course || "General Medicine - MD Physician (NMC Compliant)",
+      intakeYear: body.intakeYear || "2026-2027",
+      admissionRefNo,
+      stage: body.stage || "Admission Letter Issued",
+      totalFeesINR: totalINR,
+      totalFeesUSD: totalUSD,
+      paidFeesINR: paidINR,
+      paidFeesUSD: paidUSD,
+      dueFeesINR: dueINR,
+      dueFeesUSD: dueUSD,
+      feeStructure,
+      assignedCoordinator: body.assignedCoordinator || "Dr. Farrukh (On-ground Tashkent/Samarkand Head)",
+      emergencyContact: body.emergencyContact || "+91 98765 43210 (Parent)",
+      isActive: body.isActive !== false,
+      avatar: body.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400",
+    });
+
+    // If initial payment was set, record an initial verified payment entry
+    if (paidINR > 0) {
+      const pCount = await StudentFeePayment.countDocuments();
+      await StudentFeePayment.create({
+        studentId: newStudent._id,
+        studentName: newStudent.fullName,
+        passportNumber: newStudent.passportNumber,
+        country: newStudent.country,
+        university: newStudent.university,
+        receiptNumber: `REC-${new Date().getFullYear()}-${String(pCount + 1042).padStart(5, "0")}`,
+        amount: paidINR,
+        currency: "INR",
+        feeType: "Installment 1",
+        paymentMethod: "Bank Transfer (NEFT/RTGS)",
+        transactionId: `INIT-DEP-${Date.now()}`,
+        status: "Verified",
+        paymentDate: new Date().toISOString().split("T")[0],
+        verifiedBy: "Super Admin Initial Registration",
+        notes: "Initial university seat confirmation deposit registered by Super Admin",
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Student ${newStudent.fullName} registered successfully!`,
+      student: newStudent,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error registering student";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    await dbConnect();
+    const body = await req.json();
+
+    const student = await StudentPortalAccount.findById(body._id || body.id);
+    if (!student) {
+      return NextResponse.json({ success: false, error: "Student not found" }, { status: 404 });
+    }
+
+    if (body.fullName !== undefined) student.fullName = body.fullName;
+    if (body.passportNumber !== undefined) student.passportNumber = String(body.passportNumber).toUpperCase();
+    if (body.dateOfBirth !== undefined) student.dateOfBirth = body.dateOfBirth;
+    if (body.email !== undefined) student.email = body.email;
+    if (body.phone !== undefined) student.phone = body.phone;
+    if (body.password !== undefined && body.password.trim() !== "") student.password = body.password;
+    if (body.state !== undefined) student.state = body.state;
+    if (body.city !== undefined) student.city = body.city;
+    if (body.country !== undefined) student.country = body.country;
+    if (body.university !== undefined) student.university = body.university;
+    if (body.course !== undefined) student.course = body.course;
+    if (body.intakeYear !== undefined) student.intakeYear = body.intakeYear;
+    if (body.admissionRefNo !== undefined) student.admissionRefNo = body.admissionRefNo;
+    if (body.stage !== undefined) student.stage = body.stage;
+    if (body.assignedCoordinator !== undefined) student.assignedCoordinator = body.assignedCoordinator;
+    if (body.emergencyContact !== undefined) student.emergencyContact = body.emergencyContact;
+    if (body.isActive !== undefined) student.isActive = body.isActive;
+
+    // Update fees if modified
+    if (body.feeStructure) {
+      student.feeStructure = {
+        ...student.feeStructure,
+        ...body.feeStructure,
+      };
+    }
+
+    if (body.totalFeesINR !== undefined) student.totalFeesINR = Number(body.totalFeesINR);
+    if (body.totalFeesUSD !== undefined) student.totalFeesUSD = Number(body.totalFeesUSD);
+    if (body.paidFeesINR !== undefined) student.paidFeesINR = Number(body.paidFeesINR);
+    if (body.paidFeesUSD !== undefined) student.paidFeesUSD = Number(body.paidFeesUSD);
+
+    student.dueFeesINR = Math.max(0, (student.totalFeesINR || 0) - (student.paidFeesINR || 0));
+    student.dueFeesUSD = Math.max(0, (student.totalFeesUSD || 0) - (student.paidFeesUSD || 0));
+
+    await student.save();
+
+    return NextResponse.json({
+      success: true,
+      message: `Student ${student.fullName} updated successfully!`,
+      student,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error updating student";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    await dbConnect();
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Student ID required" }, { status: 400 });
+    }
+
+    await StudentPortalAccount.findByIdAndDelete(id);
+    return NextResponse.json({
+      success: true,
+      message: "Student registration record removed successfully",
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Error deleting student";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
