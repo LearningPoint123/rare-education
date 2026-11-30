@@ -25,7 +25,7 @@ export default function SplitBanner() {
         {/* Right Side: Photo of Smiling Medical Students */}
         <div className="relative min-h-[300px] lg:min-h-[380px] bg-slate-900">
           <Image
-            src="https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?q=80&w=1000&auto=format&fit=crop"
+            src="/images/mbbs-abroad-consultancy-in-india-best.webp"
             alt="Students studying medical degrees abroad"
             fill
             className="object-cover"
