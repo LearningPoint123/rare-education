@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -36,6 +36,8 @@ import {
   FileVideo,
   Camera,
   List,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 interface SectionCard {
@@ -91,6 +93,14 @@ export default function HomepageSectionsCMSPage() {
   const [currentSection, setCurrentSection] = useState<SectionData | null>(null);
 
   // Card Modal State
+  const tabsScrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollTabs = (direction: "left" | "right") => {
+    if (!tabsScrollRef.current) return;
+    tabsScrollRef.current.scrollBy({
+      left: direction === "left" ? -260 : 260,
+      behavior: "smooth",
+    });
+  };
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCardIndex, setEditingCardIndex] = useState<number | null>(null);
   const [cardForm, setCardForm] = useState<SectionCard>({
@@ -464,33 +474,56 @@ export default function HomepageSectionsCMSPage() {
         </Link>
       </div>
 
-      {/* 2. Section Selector Tabs */}
-      <div className="flex overflow-x-auto pb-1 gap-2 scrollbar-none">
-        {SECTION_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeKey === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveKey(tab.key)}
-              className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                isActive
-                  ? "bg-[#002147] text-white shadow-xs"
-                  : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80"
-              }`}
-            >
-              <Icon className={`w-4 h-4 ${isActive ? "text-[#ffdf00]" : "text-slate-400"}`} />
-              <span>{tab.label}</span>
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                  isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
+      {/* 2. Section Selector Tabs with Left/Right Scroll Arrows */}
+      <div className="relative flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => scrollTabs("left")}
+          aria-label="Scroll sections left"
+          className="shrink-0 w-9 h-9 rounded-xl bg-white hover:bg-[#002147] text-slate-700 hover:text-white border border-slate-200 shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+
+        <div
+          ref={tabsScrollRef}
+          className="flex flex-1 min-w-0 overflow-x-auto pb-1 gap-2 scrollbar-none scroll-smooth"
+        >
+          {SECTION_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeKey === tab.key;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setActiveKey(tab.key)}
+                className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                  isActive
+                    ? "bg-[#002147] text-white shadow-xs"
+                    : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80"
                 }`}
               >
-                {tab.badge}
-              </span>
-            </button>
-          );
-        })}
+                <Icon className={`w-4 h-4 ${isActive ? "text-[#ffdf00]" : "text-slate-400"}`} />
+                <span>{tab.label}</span>
+                <span
+                  className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                    isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {tab.badge}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => scrollTabs("right")}
+          aria-label="Scroll sections right"
+          className="shrink-0 w-9 h-9 rounded-xl bg-white hover:bg-[#002147] text-slate-700 hover:text-white border border-slate-200 shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
       </div>
 
       {/* 3. Active Section Editor Card */}
