@@ -101,8 +101,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { post, related } = data;
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
+  const contactPhone = settings?.phone || "+91 97075 25025";
+  const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, "")}`;
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919876543210",
+    whatsapp: "+919707525025",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -113,7 +115,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/919876543210";
+    : "https://wa.me/919707525025";
 
   const formatDate = (d: string | Date) => {
     try {
@@ -127,14 +129,15 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     }
   };
 
+  const formatInlineMarkdown = (text: string) =>
+    text
+      .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
+      .replace(/\*(.*?)\*/g, "<em>$1</em>");
+
   const destinations = [
-    { name: "Uzbekistan", flag: "🇺🇿", href: "/mbbs-in-uzbekistan", fee: "From ₹14 Lakhs" },
-    { name: "Russia", flag: "🇷🇺", href: "/mbbs-in-russia", fee: "From ₹18 Lakhs" },
-    { name: "Kazakhstan", flag: "🇰🇿", href: "/mbbs-in-kazakhstan", fee: "From ₹16 Lakhs" },
-    { name: "Kyrgyzstan", flag: "🇰🇬", href: "/mbbs-in-kyrgyzstan", fee: "From ₹12 Lakhs" },
-    { name: "Philippines", flag: "🇵🇭", href: "/mbbs-in-philippines", fee: "From ₹18 Lakhs" },
-    { name: "Georgia", flag: "🇬🇪", href: "/mbbs-in-georgia", fee: "From ₹22 Lakhs" },
-    { name: "Bangladesh", flag: "🇧🇩", href: "/mbbs-in-bangladesh", fee: "From ₹25 Lakhs" },
+    { name: "Uzbekistan", flag: "🇺🇿", href: "/mbbs-in-uzbekistan", fee: "From $3,200/yr" },
+    { name: "Mongolia", flag: "🇲🇳", href: "/mbbs-in-mongolia", fee: "From $3,200/yr" },
+    { name: "Philippines", flag: "🇵🇭", href: "/mbbs-in-philippines", fee: "From $3,400/yr" },
   ];
 
   return (
@@ -147,8 +150,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         aria-label="Breadcrumb"
         className="w-full bg-[#f8fafc] border-b border-slate-200/90 py-3"
       >
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center justify-between">
-          <ol className="flex items-center space-x-2 text-xs sm:text-sm text-slate-500 overflow-x-auto scrollbar-none py-0.5">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center justify-between gap-4">
+          <ol className="flex items-center space-x-2 text-xs sm:text-sm text-slate-500 overflow-x-auto scrollbar-none py-0.5 min-w-0">
             <li className="flex items-center space-x-1.5 shrink-0">
               <Link
                 href="/"
@@ -172,7 +175,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <li className="shrink-0 text-slate-300">
               <ChevronRight className="w-3.5 h-3.5" />
             </li>
-            <li className="shrink-0 font-bold text-[#002147] truncate max-w-xs sm:max-w-md">
+            <li className="font-semibold text-[#002147] truncate max-w-[180px] sm:max-w-md">
               <span>{post.title}</span>
             </li>
           </ol>
@@ -186,89 +189,93 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </div>
       </nav>
 
-      {/* 3. Main Article Content Container */}
-      <main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 py-10 sm:py-14 w-full">
-        {/* Article Header */}
-        <header className="max-w-4xl mx-auto space-y-4 mb-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-[#ffdf00] text-slate-950 font-bold text-xs uppercase tracking-wider px-3 py-1 rounded shadow-xs">
-              {post.category}
-            </span>
-            <span className="text-xs text-slate-400 font-semibold flex items-center space-x-1">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>{post.readTime}</span>
-            </span>
-            <span className="text-xs text-slate-300">•</span>
-            <span className="text-xs text-slate-400 flex items-center space-x-1">
-              <Eye className="w-3.5 h-3.5 text-slate-400" />
-              <span>{post.views || 120} views</span>
-            </span>
-          </div>
-
-          <h1 className="heading-tiempos-h1 font-tiempos text-3xl sm:text-4xl lg:text-5xl text-slate-950 leading-tight">
-            {post.title}
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-dm-sans">
-            {post.excerpt}
-          </p>
-
-          {/* Author & Share Bar */}
-          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-11 h-11 rounded-full overflow-hidden relative bg-slate-100 shrink-0 border border-slate-200">
-                <Image
-                  src={post.author.avatar}
-                  alt={post.author.name}
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-slate-900">
-                  {post.author.name}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {post.author.role} • {formatDate(post.publishedAt)}
-                </p>
-              </div>
+      {/* 3. Editorial Article Header & Featured Media */}
+      <section className="w-full bg-gradient-to-b from-[#f4f8fc] via-[#f9fbfd] to-white border-b border-slate-100">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-10 pt-8 sm:pt-12 pb-8 sm:pb-10">
+          <header className="space-y-5">
+            {/* Category & Meta Strip (Clean — no fake view count) */}
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="inline-flex items-center bg-[#002147] text-white font-semibold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
+                {post.category}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                <Calendar className="w-3.5 h-3.5 text-[#002147]/70" />
+                <span>{formatDate(post.publishedAt)}</span>
+              </span>
+              <span className="text-slate-300">•</span>
+              <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                <Clock className="w-3.5 h-3.5 text-[#002147]/70" />
+                <span>{post.readTime || "5 min read"}</span>
+              </span>
             </div>
 
-            <ArticleShareBar title={post.title} slug={post.slug} />
-          </div>
-        </header>
+            {/* Editorial Tiempos Headline H1 */}
+            <h1 className="font-tiempos font-light text-[28px] leading-[36px] sm:text-[40px] sm:leading-[48px] lg:text-[46px] lg:leading-[54px] tracking-[-0.015em] text-[#1e3e8a]">
+              {post.title}
+            </h1>
 
-        {/* Hero Featured Image */}
-        <div className="max-w-5xl mx-auto mb-12">
-          <div className="relative h-72 sm:h-96 md:h-[460px] w-full rounded-2xl overflow-hidden shadow-md bg-slate-100">
-            <Image
-              src={post.coverImage}
-              alt={post.title}
-              fill
-              priority
-              className="object-cover"
-              sizes="(max-width: 1200px) 100vw, 1200px"
-            />
+            {/* Lead Excerpt */}
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-3xl font-dm-sans">
+              {post.excerpt}
+            </p>
+
+            {/* Author & Share Bar */}
+            <div className="pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center space-x-3.5">
+                <div className="w-11 h-11 rounded-full overflow-hidden relative bg-slate-200 shrink-0 ring-2 ring-white shadow-xs">
+                  <Image
+                    src={post.author?.avatar || "/images/logo/main-logo.webp"}
+                    alt={post.author?.name || "Rare Education Editorial"}
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate">
+                    {post.author?.name || "Rare Education Editorial Team"}
+                  </p>
+                  <p className="text-xs text-slate-500 truncate">
+                    {post.author?.role || "MBBS Abroad Advisory Desk"}
+                  </p>
+                </div>
+              </div>
+
+              <ArticleShareBar title={post.title} slug={post.slug} />
+            </div>
+          </header>
+
+          {/* Hero Featured Image */}
+          <div className="mt-8">
+            <div className="relative aspect-[16/9] max-h-[480px] w-full rounded-2xl overflow-hidden shadow-lg border border-slate-200/80 bg-slate-100">
+              <Image
+                src={post.coverImage}
+                alt={post.title}
+                fill
+                priority
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 1024px"
+              />
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Article Body & Sidebar Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 max-w-6xl mx-auto">
+      {/* 4. Main Article Content & Sticky Sidebar */}
+      <main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 py-10 sm:py-14 w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 max-w-6xl mx-auto items-start">
           {/* Main Article Content (8 cols) */}
-          <article className="lg:col-span-8 space-y-6 text-slate-800 leading-relaxed text-base sm:text-lg font-dm-sans">
-            {/* Quick Key Takeaways Callout Box */}
-            <div className="bg-[#f8fafc] border-l-4 border-[#002147] p-5 sm:p-6 rounded-r-xl shadow-xs space-y-2">
-              <h3 className="text-sm font-bold text-[#002147] uppercase tracking-wider flex items-center space-x-2">
-                <Sparkles className="w-4 h-4 text-[#B8860B]" />
-                <span>Executive Editorial Summary</span>
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                {post.excerpt}
+          <article className="lg:col-span-8 min-w-0 space-y-6 text-slate-700 leading-relaxed text-[15px] sm:text-[17px] font-dm-sans">
+            {/* Verified Editorial Trust Note */}
+            <div className="flex items-start gap-3 px-4 py-3.5 rounded-xl bg-[#f4f8fc] border border-blue-100 text-xs sm:text-sm text-slate-700">
+              <ShieldCheck className="w-5 h-5 text-[#1e3e8a] shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <strong className="font-semibold text-[#002147]">Verified Student Guide (2026–27):</strong>{" "}
+                Prepared by the Rare Education International Admissions &amp; Student Welfare Desk based on current university campus guidelines.
               </p>
             </div>
 
-            {/* Render formatted content */}
-            <div className="prose prose-slate max-w-none space-y-6 pt-2">
+            {/* Render formatted markdown content */}
+            <div className="space-y-5 pt-1">
               {post.content.split("\n\n").map((paragraph: string, idx: number) => {
                 const trimmed = paragraph.trim();
                 if (!trimmed) return null;
@@ -278,9 +285,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   return (
                     <h2
                       key={idx}
-                      className="heading-tiempos-h2-dark font-tiempos text-2xl sm:text-3xl text-slate-950 pt-4 pb-2 border-b border-slate-200"
+                      className="font-tiempos font-light text-2xl sm:text-[28px] leading-[1.28] text-[#1e3e8a] pt-5 pb-2 border-b border-slate-200/80"
                     >
-                      {trimmed.replace("## ", "")}
+                      {trimmed.replace(/^##\s+/, "")}
                     </h2>
                   );
                 }
@@ -290,25 +297,73 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   return (
                     <h3
                       key={idx}
-                      className="font-tiempos text-xl font-bold text-slate-900 pt-2"
+                      className="font-tiempos font-normal text-xl sm:text-[22px] leading-snug text-[#002147] pt-3"
                     >
-                      {trimmed.replace("### ", "")}
+                      {trimmed.replace(/^###\s+/, "")}
                     </h3>
                   );
                 }
 
-                // Handle Bullet list
-                if (trimmed.startsWith("- ")) {
-                  const items = trimmed.split("\n").filter((l) => l.trim().startsWith("- "));
+                // Handle Blockquote
+                if (trimmed.startsWith("> ")) {
+                  const quoteText = trimmed
+                    .split("\n")
+                    .map((l) => l.replace(/^>\s?/, ""))
+                    .join(" ");
                   return (
-                    <ul key={idx} className="space-y-2 my-3 pl-2">
+                    <blockquote
+                      key={idx}
+                      className="border-l-4 border-[#002147] bg-slate-50 px-5 py-4 rounded-r-xl italic text-slate-700 text-sm sm:text-base"
+                      dangerouslySetInnerHTML={{ __html: formatInlineMarkdown(quoteText) }}
+                    />
+                  );
+                }
+
+                // Handle Bullet list (- or *)
+                if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+                  const items = trimmed
+                    .split("\n")
+                    .filter((l) => l.trim().startsWith("- ") || l.trim().startsWith("* "));
+                  return (
+                    <ul key={idx} className="space-y-2.5 my-3 bg-slate-50/70 border border-slate-200/70 rounded-xl p-4 sm:p-5">
                       {items.map((item, itemIdx) => (
-                        <li key={itemIdx} className="flex items-start space-x-2.5 text-sm sm:text-base text-slate-700">
+                        <li
+                          key={itemIdx}
+                          className="flex items-start space-x-2.5 text-sm sm:text-[15.5px] text-slate-700 leading-relaxed"
+                        >
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
-                          <span dangerouslySetInnerHTML={{ __html: item.replace("- ", "").replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
+                          <span
+                            dangerouslySetInnerHTML={{
+                              __html: formatInlineMarkdown(item.trim().replace(/^[-*]\s+/, "")),
+                            }}
+                          />
                         </li>
                       ))}
                     </ul>
+                  );
+                }
+
+                // Handle Numbered list (1. 2. 3.)
+                if (/^\d+\.\s+/.test(trimmed)) {
+                  const items = trimmed.split("\n").filter((l) => /^\d+\.\s+/.test(l.trim()));
+                  return (
+                    <ol key={idx} className="space-y-2.5 my-3">
+                      {items.map((item, itemIdx) => (
+                        <li
+                          key={itemIdx}
+                          className="flex items-start gap-3 text-sm sm:text-[15.5px] text-slate-700 leading-relaxed"
+                        >
+                          <span className="w-6 h-6 rounded-full bg-[#002147] text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                            {itemIdx + 1}
+                          </span>
+                          <span
+                            dangerouslySetInnerHTML={{
+                              __html: formatInlineMarkdown(item.trim().replace(/^\d+\.\s+/, "")),
+                            }}
+                          />
+                        </li>
+                      ))}
+                    </ol>
                   );
                 }
 
@@ -319,25 +374,29 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     const headerCells = lines[0].split("|").filter((c) => c.trim() !== "");
                     const bodyRows = lines.slice(2);
                     return (
-                      <div key={idx} className="overflow-x-auto my-6 border border-slate-200 rounded-xl">
+                      <div key={idx} className="overflow-x-auto my-6 border border-slate-200 rounded-xl shadow-2xs">
                         <table className="w-full text-left text-xs sm:text-sm">
                           <thead className="bg-[#002147] text-white">
                             <tr>
                               {headerCells.map((h, hIdx) => (
-                                <th key={hIdx} className="px-4 py-3 font-bold">
+                                <th key={hIdx} className="px-4 py-3 font-semibold whitespace-nowrap">
                                   {h.trim()}
                                 </th>
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-200">
+                          <tbody className="divide-y divide-slate-200 bg-white">
                             {bodyRows.map((row, rIdx) => {
                               const cells = row.split("|").filter((c) => c.trim() !== "");
                               return (
-                                <tr key={rIdx} className="hover:bg-slate-50">
+                                <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}>
                                   {cells.map((cell, cIdx) => (
-                                    <td key={cIdx} className="px-4 py-3">
-                                      <span dangerouslySetInnerHTML={{ __html: cell.trim().replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') }} />
+                                    <td key={cIdx} className="px-4 py-3 text-slate-700">
+                                      <span
+                                        dangerouslySetInnerHTML={{
+                                          __html: formatInlineMarkdown(cell.trim()),
+                                        }}
+                                      />
                                     </td>
                                   ))}
                                 </tr>
@@ -354,11 +413,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 return (
                   <p
                     key={idx}
-                    className="text-sm sm:text-base text-slate-700 leading-relaxed"
+                    className="text-[15px] sm:text-[16.5px] text-slate-700 leading-[1.8]"
                     dangerouslySetInnerHTML={{
-                      __html: trimmed
-                        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-                        .replace(/\*(.*?)\*/g, "<em>$1</em>"),
+                      __html: formatInlineMarkdown(trimmed),
                     }}
                   />
                 );
@@ -369,12 +426,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             {post.tags && post.tags.length > 0 && (
               <div className="pt-6 border-t border-slate-200 flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">
-                  Tags:
+                  Topics:
                 </span>
                 {post.tags.map((t: string) => (
                   <span
                     key={t}
-                    className="px-3 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold"
+                    className="px-3 py-1 bg-blue-50/80 text-[#1e3e8a] border border-blue-100 rounded-full text-xs font-semibold"
                   >
                     #{t}
                   </span>
@@ -383,92 +440,93 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             )}
 
             {/* Author Bio Box */}
-            <div className="mt-8 p-6 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-4">
-              <div className="w-16 h-16 rounded-full overflow-hidden relative bg-slate-200 shrink-0 border-2 border-white shadow-sm">
+            <div className="mt-8 p-5 sm:p-6 rounded-2xl bg-[#f8fafc] border border-slate-200/90 flex flex-col sm:flex-row items-center sm:items-start gap-4">
+              <div className="w-16 h-16 rounded-full overflow-hidden relative bg-slate-200 shrink-0 ring-2 ring-white shadow-xs">
                 <Image
-                  src={post.author.avatar}
-                  alt={post.author.name}
+                  src={post.author?.avatar || "/images/logo/main-logo.webp"}
+                  alt={post.author?.name || "Rare Education Editorial"}
                   fill
                   className="object-cover"
                 />
               </div>
               <div className="text-center sm:text-left space-y-1">
-                <div className="flex items-center justify-center sm:justify-start space-x-2">
-                  <h4 className="text-sm font-bold text-slate-900">
-                    {post.author.name}
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <h4 className="text-sm sm:text-base font-bold text-slate-900">
+                    {post.author?.name || "Rare Education Editorial Team"}
                   </h4>
-                  <span className="text-[10px] bg-[#002147] text-white px-2 py-0.5 rounded font-bold">
+                  <span className="text-[10px] bg-[#002147] text-white px-2.5 py-0.5 rounded-full font-semibold uppercase tracking-wide">
                     Author
                   </span>
                 </div>
-                <p className="text-xs font-medium text-slate-500">
-                  {post.author.role}
+                <p className="text-xs font-medium text-[#1e3e8a]">
+                  {post.author?.role || "MBBS Abroad Advisory Desk"}
                 </p>
-                <p className="text-xs text-slate-600 pt-1 leading-relaxed">
-                  Overseas medical education advisor specializing in NMC regulatory compliance, international university selection, and student licensing pathways.
+                <p className="text-xs sm:text-sm text-slate-600 pt-1 leading-relaxed">
+                  Overseas medical education advisor specializing in NMC regulatory compliance, international university selection, campus welfare, and student licensing pathways.
                 </p>
               </div>
             </div>
           </article>
 
           {/* Sticky Sidebar (4 cols) */}
-          <aside className="lg:col-span-4 space-y-6">
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-6">
             {/* Card 1: Free Counseling Booking */}
-            <div className="p-6 rounded-2xl bg-[#002147] text-white shadow-lg space-y-4 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#ffdf00]/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-[#002147] via-[#072a57] to-[#00152e] text-white shadow-lg space-y-4 relative overflow-hidden border border-white/10">
+              <div className="absolute -top-10 -right-10 w-36 h-36 bg-[#00c0f3]/15 rounded-full blur-2xl pointer-events-none" />
 
-              <div className="relative z-10 space-y-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#ffdf00]/20 text-[#ffdf00] border border-[#ffdf00]/30 inline-block">
-                  Free 1-on-1 Guidance
+              <div className="relative z-10 space-y-2.5">
+                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#ffdf00]/20 text-[#ffdf00] border border-[#ffdf00]/30 inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3 h-3" />
+                  <span>Free 1-on-1 Guidance</span>
                 </span>
-                <h3 className="heading-tiempos-card font-tiempos text-xl text-white">
+                <h3 className="font-tiempos font-light text-2xl leading-snug text-white">
                   Speak Directly with an Abroad Medical Counselor
                 </h3>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Get personalized fee breakdowns, university brochures, hostel photos, and admission requirements for 2026-2027 intake.
+                <p className="text-xs sm:text-[13px] text-slate-200 leading-relaxed">
+                  Get verified fee breakdowns, university brochures, hostel &amp; Indian mess details, and 2026–27 admission requirements.
                 </p>
               </div>
 
-              <div className="pt-2 space-y-2.5">
+              <div className="relative z-10 pt-1 space-y-2.5">
                 <a
                   href={whatsappClean}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+                  className="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-white" />
-                  <span>Chat with Doctor on WhatsApp</span>
+                  <span>Chat with Counselor on WhatsApp</span>
                 </a>
 
                 <a
-                  href="tel:+919876543210"
-                  className="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/20 transition-all text-center"
+                  href={contactPhoneHref}
+                  className="w-full inline-flex items-center justify-center space-x-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm border border-white/20 transition-all text-center"
                 >
-                  <Phone className="w-3.5 h-3.5 text-slate-300" />
-                  <span>Call: +91 98765 43210</span>
+                  <Phone className="w-3.5 h-3.5 text-cyan-300" />
+                  <span>Call: {contactPhone}</span>
                 </a>
               </div>
             </div>
 
-            {/* Card 2: Top Abroad Destinations */}
-            <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2 border-b border-slate-100 pb-2.5">
-                <GraduationCap className="w-4 h-4 text-[#002147]" />
-                <span>Top Abroad Destinations</span>
+            {/* Card 2: Active MBBS Destinations */}
+            <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <h3 className="text-sm font-bold text-[#002147] flex items-center space-x-2 border-b border-slate-100 pb-2.5">
+                <GraduationCap className="w-4 h-4 text-[#1e3e8a]" />
+                <span>Top MBBS Destinations (2026–27)</span>
               </h3>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {destinations.map((dest) => (
                   <Link
                     key={dest.name}
                     href={dest.href}
-                    className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 transition-colors group"
+                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-blue-50/70 transition-colors group border border-transparent hover:border-blue-100"
                   >
-                    <span className="flex items-center space-x-2 text-xs font-semibold text-slate-700 group-hover:text-[#002147]">
+                    <span className="flex items-center space-x-2.5 text-xs sm:text-sm font-semibold text-slate-700 group-hover:text-[#002147]">
                       <span className="text-base">{dest.flag}</span>
                       <span>MBBS in {dest.name}</span>
                     </span>
-                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-full">
                       {dest.fee}
                     </span>
                   </Link>
@@ -476,35 +534,35 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </div>
             </div>
 
-            {/* Card 3: Trending Articles */}
+            {/* Card 3: Related Articles */}
             {related && related.length > 0 && (
-              <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
-                <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2 border-b border-slate-100 pb-2.5">
-                  <BookOpen className="w-4 h-4 text-[#002147]" />
+              <div className="p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3.5">
+                <h3 className="text-sm font-bold text-[#002147] flex items-center space-x-2 border-b border-slate-100 pb-2.5">
+                  <BookOpen className="w-4 h-4 text-[#1e3e8a]" />
                   <span>Related Articles</span>
                 </h3>
 
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   {related.map((rel: any) => (
                     <Link
                       key={rel.slug}
                       href={`/blog/${rel.slug}`}
                       className="flex items-start space-x-3 group"
                     >
-                      <div className="w-16 h-14 rounded-lg overflow-hidden relative bg-slate-100 shrink-0">
+                      <div className="w-16 h-14 rounded-lg overflow-hidden relative bg-slate-100 shrink-0 border border-slate-200/70">
                         <Image
                           src={rel.coverImage}
                           alt={rel.title}
                           fill
-                          className="object-cover group-hover:scale-105 transition-transform"
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       </div>
-                      <div className="space-y-0.5">
-                        <h4 className="text-xs font-bold text-slate-800 group-hover:text-[#002147] line-clamp-2 leading-snug">
+                      <div className="space-y-0.5 min-w-0">
+                        <h4 className="text-xs font-bold text-slate-800 group-hover:text-[#1e3e8a] line-clamp-2 leading-snug transition-colors">
                           {rel.title}
                         </h4>
-                        <span className="text-[10px] text-slate-400">
-                          {rel.readTime}
+                        <span className="text-[11px] text-slate-400">
+                          {rel.readTime || "5 min read"}
                         </span>
                       </div>
                     </Link>
@@ -517,14 +575,19 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         {/* Bottom Related Articles Section */}
         {related && related.length > 0 && (
-          <section className="mt-16 pt-12 border-t border-slate-200 space-y-6">
-            <div className="flex items-center justify-between">
-              <h2 className="heading-tiempos-h2-dark font-tiempos text-2xl">
-                More Articles You Might Like
-              </h2>
+          <section className="mt-16 pt-12 border-t border-slate-200 space-y-7 max-w-6xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                  Continue Reading
+                </span>
+                <h2 className="heading-tiempos-h2-dark font-tiempos mt-1">
+                  More Articles You Might Like
+                </h2>
+              </div>
               <Link
                 href="/blog"
-                className="text-xs font-bold text-[#002147] hover:underline"
+                className="text-xs sm:text-sm font-bold text-[#1e3e8a] hover:underline shrink-0"
               >
                 View all articles →
               </Link>
@@ -534,10 +597,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               {related.map((rel: any) => (
                 <article
                   key={rel.slug}
-                  className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-shadow group flex flex-col justify-between"
+                  className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg hover:border-blue-200 transition-all group flex flex-col justify-between"
                 >
                   <div>
-                    <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+                    <Link href={`/blog/${rel.slug}`} className="block relative h-44 w-full overflow-hidden bg-slate-100">
                       <Image
                         src={rel.coverImage}
                         alt={rel.title}
@@ -545,37 +608,40 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                         sizes="(max-width: 768px) 100vw, 33vw"
                       />
-                      <span className="absolute top-3 left-3 bg-[#ffdf00] text-slate-950 font-bold text-[10px] tracking-wider uppercase px-2 py-0.5 rounded">
+                      <span className="absolute top-3 left-3 bg-[#002147]/90 text-white font-semibold text-[10px] tracking-wider uppercase px-2.5 py-1 rounded-full backdrop-blur-xs">
                         {rel.category}
                       </span>
-                    </div>
+                    </Link>
 
-                    <div className="p-5 space-y-2">
-                      <div className="flex items-center space-x-2 text-[11px] text-slate-400">
+                    <div className="p-5 space-y-2.5">
+                      <div className="flex items-center space-x-2 text-[11px] text-slate-400 font-medium">
                         <span>{formatDate(rel.publishedAt)}</span>
                         <span>•</span>
-                        <span>{rel.readTime}</span>
+                        <span>{rel.readTime || "5 min read"}</span>
                       </div>
 
-                      <h3 className="heading-tiempos-card font-tiempos text-base text-slate-950 leading-snug">
+                      <h3 className="font-tiempos font-normal text-lg text-[#002147] leading-snug">
                         <Link
                           href={`/blog/${rel.slug}`}
-                          className="animated-underline group-hover:text-[#002147]"
+                          className="group-hover:text-[#1e3e8a] transition-colors line-clamp-2"
                         >
                           {rel.title}
                         </Link>
                       </h3>
 
-                      <p className="text-xs text-slate-600 line-clamp-2">
+                      <p className="text-xs sm:text-[13px] text-slate-600 line-clamp-2 leading-relaxed">
                         {rel.excerpt}
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-5 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#002147]">
-                    <span>Read Article</span>
+                  <Link
+                    href={`/blog/${rel.slug}`}
+                    className="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#1e3e8a] hover:bg-blue-50/50 transition-colors"
+                  >
+                    <span>Read Full Article</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                  </div>
+                  </Link>
                 </article>
               ))}
             </div>
