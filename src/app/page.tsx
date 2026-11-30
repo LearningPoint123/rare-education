@@ -41,7 +41,7 @@ async function getSiteSettings() {
 
 async function getHomeSections() {
   "use cache";
-  cacheLife({ revalidate: 5, expire: 60 });
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag("home-sections");
   try {
     await dbConnect();
@@ -57,7 +57,7 @@ async function getHomeSections() {
 
 async function getFooterData() {
   "use cache";
-  cacheLife({ revalidate: 5, expire: 60 });
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag("footer-data");
   try {
     await dbConnect();

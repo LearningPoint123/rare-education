@@ -36,6 +36,8 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const instant = false;
+
 function cleanSlug(name: string) {
   return name
     .toLowerCase()
@@ -45,6 +47,7 @@ function cleanSlug(name: string) {
 }
 
 async function getUniversity(slugParam: string) {
+  "use cache";
   await dbConnect();
   const decoded = decodeURIComponent(slugParam).trim();
 
@@ -66,6 +69,7 @@ async function getUniversity(slugParam: string) {
 }
 
 async function getRelatedUniversities(country: string, currentId: string) {
+  "use cache";
   await dbConnect();
   try {
     const related = await University.find({
@@ -82,6 +86,7 @@ async function getRelatedUniversities(country: string, currentId: string) {
 }
 
 async function getSiteSettings() {
+  "use cache";
   await dbConnect();
   try {
     const settings = await SiteSetting.findOne().lean();

@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 async function getSiteSettings() {
   "use cache";
-  cacheLife({ revalidate: 5, expire: 60 });
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag("site-settings");
   try {
     await dbConnect();
@@ -43,7 +43,7 @@ async function getSiteSettings() {
 
 async function getPhilippinesUniversities() {
   "use cache";
-  cacheLife({ revalidate: 5, expire: 60 });
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag("philippines-universities");
   try {
     await dbConnect();
@@ -61,7 +61,7 @@ async function getPhilippinesUniversities() {
 
 async function getActiveDestinations() {
   "use cache";
-  cacheLife({ revalidate: 5, expire: 60 });
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag("country-destinations");
   try {
     await dbConnect();

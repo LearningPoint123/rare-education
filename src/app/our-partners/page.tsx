@@ -449,6 +449,8 @@ async function getSiteSettings() {
 }
 
 async function getPartnerCatalog() {
+  "use cache";
+  cacheTag("country-destinations");
   try {
     await dbConnect();
     const [destDocs, uniDocs] = await Promise.all([
