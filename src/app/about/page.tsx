@@ -273,7 +273,16 @@ export default async function AboutPage() {
 
       {/* 3. About Rare Education (Right After Hero with Uploaded Image) */}
       <section id="about-rare" className="bg-white py-14 sm:py-20 border-b border-slate-200/80">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-8 sm:space-y-10">
+          {/* Top Section Heading: About Us */}
+          <div className="text-center space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#1e3e8a] text-[11px] font-bold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Who We Are</span>
+            </span>
+            <h2 className="heading-tiempos-h2-dark font-tiempos">About Us</h2>
+          </div>
+
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Image Column */}
             <div className="lg:col-span-5">
@@ -300,14 +309,9 @@ export default async function AboutPage() {
 
             {/* Content Column */}
             <div className="lg:col-span-7 space-y-5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#1e3e8a] text-[11px] font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>About Us • Rare Education</span>
-              </span>
-
-              <h2 className="heading-tiempos-h2-dark font-tiempos">
+              <h3 className="font-tiempos font-light text-2xl sm:text-3xl text-[#1e3e8a] leading-snug">
                 Rare Education — Premier MBBS Abroad Consultancy
-              </h2>
+              </h3>
 
               <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
                 <strong className="text-[#002147]">Rare Education</strong> is a trusted study abroad
