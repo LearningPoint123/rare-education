@@ -390,28 +390,6 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
                             <p className="text-[11px] text-slate-500">Call, WhatsApp or visit our offices</p>
                           </div>
                         </Link>
-                        <Link
-                          href="/#admissions"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-emerald-50/70 transition-colors"
-                        >
-                          <Send className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Apply Online 2026–27</p>
-                            <p className="text-[11px] text-slate-500">Submit free counselling enquiry</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/universities"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Globe className="w-4 h-4 text-[#0284c7] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Compare Destinations</p>
-                            <p className="text-[11px] text-slate-500">Uzbekistan, Mongolia &amp; Philippines</p>
-                          </div>
-                        </Link>
                       </div>
                     </div>
                   )}

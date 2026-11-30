@@ -261,7 +261,7 @@ export default function HomeFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#admissions" className="footer-link-dm-sans animated-underline">
+                  <Link href="/contact" className="footer-link-dm-sans animated-underline">
                     <span>MBBS Fee Structures</span>
                   </Link>
                 </li>

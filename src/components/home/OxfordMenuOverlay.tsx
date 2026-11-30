@@ -57,7 +57,7 @@ const MENU_DATA: MenuItem[] = [
       { title: "Why Choose Rare Education", href: "/why-choose-us" },
       { title: "Our Partner Medical Universities", href: "/our-partners" },
       { title: "MBBS Fee Structures & Living Cost", href: "/#fees" },
-      { title: "Apply Online with Official Contractor", href: "/#admissions" },
+      { title: "Apply Online with Official Contractor", href: "/contact" },
       { title: "Frequently Asked Questions (FAQ)", href: "/#faqs" },
     ],
   },
@@ -245,7 +245,7 @@ export default function OxfordMenuOverlay({
           <ul className="hidden md:flex items-center h-[40px] gap-6 sm:gap-7 bg-[#002147] border border-white/10 rounded-[5px] px-5 shadow-xl m-0 list-none box-border">
             <li className="group flex items-center">
               <Link
-                href="#admissions"
+                href="/contact"
                 onClick={onClose}
                 className="nav-header-pill-item animated-underline leading-none"
               >
@@ -501,7 +501,7 @@ export default function OxfordMenuOverlay({
                 {/* Bright Cyan Action Button */}
                 <div className="pt-3">
                   <a
-                    href="#admissions"
+                    href="/contact"
                     onClick={onClose}
                     className="inline-flex items-center justify-between w-full bg-[#00e5ff] hover:bg-[#33ebff] active:bg-[#00c8e0] text-[#00152e] font-semibold text-sm px-5 py-3.5 rounded-[5px] shadow-lg transition-all duration-200 group/btn cursor-pointer"
                   >

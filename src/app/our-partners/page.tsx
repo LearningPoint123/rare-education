@@ -672,7 +672,7 @@ export default async function OurPartnersPage() {
 
               <div className="flex items-center gap-3 shrink-0">
                 <Link
-                  href="/#admissions"
+                  href="/contact"
                   className="px-4 py-2 bg-[#ffdf00] hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95"
                 >
                   Apply For Quota Seat
@@ -805,7 +805,7 @@ export default async function OurPartnersPage() {
                       </Link>
 
                       <Link
-                        href="/#admissions"
+                        href="/contact"
                         className="w-full py-2.5 px-3 text-center bg-[#002147] hover:bg-[#0c396d] text-white font-bold text-xs rounded-xl transition-colors shadow-xs"
                       >
                         Apply Online

@@ -14,7 +14,7 @@ export default function SplitBanner() {
           </p>
           <div className="pt-2">
             <a
-              href="#admissions"
+              href="/contact"
               className="inline-block bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-xs uppercase tracking-wider px-6 py-3.5 transition-colors cursor-pointer font-dm-sans"
             >
               APPLY FOR DIRECT ADMISSION 2026-27

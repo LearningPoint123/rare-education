@@ -427,7 +427,7 @@ export default async function AdmissionProcessPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
                 <Link
-                  href="/#admissions"
+                  href="/contact"
                   className="px-5 py-3 bg-[#ffdf00] hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95"
                 >
                   Apply Online Now

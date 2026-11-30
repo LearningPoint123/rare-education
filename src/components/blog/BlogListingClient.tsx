@@ -395,7 +395,7 @@ export default function BlogListingClient({
               </a>
 
               <Link
-                href="/#admissions"
+                href="/contact"
                 className="w-full sm:w-auto inline-flex items-center justify-center space-x-1.5 px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition-all text-center"
               >
                 <span>View Universities</span>

@@ -158,7 +158,7 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
           {/* Left Pill: Admissions, News, Universities (Exact Height 40px, Left/Right Padding 20px) */}
           <ul className="hidden md:flex items-center h-[40px] gap-6 sm:gap-7 bg-[#002147] border border-white/10 rounded-[5px] px-5 shadow-xl m-0 list-none box-border">
             <li className="group flex items-center">
-              <Link href="#admissions" className="nav-header-pill-item animated-underline leading-none">
+              <Link href="/contact" className="nav-header-pill-item animated-underline leading-none">
                 <span>Admissions</span>
               </Link>
             </li>
@@ -267,7 +267,7 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
           {/* Cyan Button with Chevron (Exact Oxford Spec) */}
           <div className="pt-2 sm:pt-3">
             <a
-              href={active.buttonLink || "#admissions"}
+              href={active.buttonLink === "#admissions" || active.buttonLink === "/#admissions" || !active.buttonLink ? "/contact" : active.buttonLink}
               className="inline-flex items-center space-x-2 bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-xs sm:text-sm px-6 py-3.5 rounded-[5px] shadow-md transition-all font-dm-sans cursor-pointer group"
             >
               <span>{active.buttonText || "Read the full news story"}</span>
