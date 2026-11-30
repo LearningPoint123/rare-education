@@ -298,94 +298,80 @@ export default function HomeFooter({
               </ul>
             </div>
           </div>
-
-          {/* Dynamic Circular Social Media Icons Strip */}
-          <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              CONNECT WITH RARE EDUCATION:
-            </span>
-            <div className="flex items-center space-x-3">
-              {socialLinks.whatsapp && (
-                <a
-                  href={whatsappClean}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="WhatsApp"
-                  className="w-9 h-9 rounded-full bg-[#002147] hover:bg-emerald-500 text-white flex items-center justify-center transition-all shadow-xs"
-                >
-                  <WhatsAppIcon className="w-4 h-4" />
-                </a>
-              )}
-              {socialLinks.facebook && (
-                <a
-                  href={socialLinks.facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Facebook"
-                  className="w-9 h-9 rounded-full bg-[#002147] hover:bg-[#1877F2] text-white flex items-center justify-center transition-all shadow-xs"
-                >
-                  <FacebookIcon className="w-4 h-4" />
-                </a>
-              )}
-              {socialLinks.twitter && (
-                <a
-                  href={socialLinks.twitter}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Twitter / X"
-                  className="w-9 h-9 rounded-full bg-[#002147] hover:bg-slate-900 text-white flex items-center justify-center transition-all shadow-xs"
-                >
-                  <TwitterIcon className="w-4 h-4" />
-                </a>
-              )}
-              {socialLinks.instagram && (
-                <a
-                  href={socialLinks.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  className="w-9 h-9 rounded-full bg-[#002147] hover:bg-rose-600 text-white flex items-center justify-center transition-all shadow-xs"
-                >
-                  <InstagramIcon className="w-4 h-4" />
-                </a>
-              )}
-              {socialLinks.youtube && (
-                <a
-                  href={socialLinks.youtube}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="YouTube"
-                  className="w-9 h-9 rounded-full bg-[#002147] hover:bg-[#FF0000] text-white flex items-center justify-center transition-all shadow-xs"
-                >
-                  <YoutubeIcon className="w-4 h-4" />
-                </a>
-              )}
-              {socialLinks.linkedin && (
-                <a
-                  href={socialLinks.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                  className="w-9 h-9 rounded-full bg-[#002147] hover:bg-[#0A66C2] text-white flex items-center justify-center transition-all shadow-xs"
-                >
-                  <LinkedinIcon className="w-4 h-4" />
-                </a>
-              )}
-            </div>
-          </div>
         </div>
       </footer>
 
-      {/* Deep Institutional Navy Copyright Bar */}
-      <div className="bg-[#00152e] text-slate-400 text-xs py-5 border-t border-white/10">
+      {/* Deep Institutional Navy Copyright & White Social Links Bar */}
+      <div className="bg-[#00152e] text-slate-300 text-xs py-5 border-t border-white/10">
         <div className="max-w-[1360px] mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4 font-dm-sans">
-          <p>© 2026 Rare Education. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-6">
-            <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy policy</Link>
-            <Link href="/terms-of-service" className="hover:text-white transition-colors">Terms of service</Link>
-            <Link href="/cookie-statement" className="hover:text-white transition-colors">Cookie statement</Link>
-            <Link href="/robots.txt" target="_blank" className="hover:text-white transition-colors">robots.txt</Link>
-            <Link href="/sitemap.xml" target="_blank" className="hover:text-white transition-colors">sitemap.xml</Link>
+          <p className="text-white/85">© 2026 Rare Education. All rights reserved.</p>
+          <div className="flex items-center space-x-3">
+            {socialLinks.whatsapp && (
+              <a
+                href={whatsappClean}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="WhatsApp"
+                className="w-9 h-9 rounded-full bg-white/10 border border-white/20 hover:bg-emerald-500 hover:border-emerald-500 text-white flex items-center justify-center transition-all shadow-xs"
+              >
+                <WhatsAppIcon className="w-4 h-4 text-white" />
+              </a>
+            )}
+            {socialLinks.facebook && (
+              <a
+                href={socialLinks.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="w-9 h-9 rounded-full bg-white/10 border border-white/20 hover:bg-[#1877F2] hover:border-[#1877F2] text-white flex items-center justify-center transition-all shadow-xs"
+              >
+                <FacebookIcon className="w-4 h-4 text-white" />
+              </a>
+            )}
+            {socialLinks.twitter && (
+              <a
+                href={socialLinks.twitter}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Twitter / X"
+                className="w-9 h-9 rounded-full bg-white/10 border border-white/20 hover:bg-slate-900 hover:border-slate-700 text-white flex items-center justify-center transition-all shadow-xs"
+              >
+                <TwitterIcon className="w-4 h-4 text-white" />
+              </a>
+            )}
+            {socialLinks.instagram && (
+              <a
+                href={socialLinks.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="w-9 h-9 rounded-full bg-white/10 border border-white/20 hover:bg-rose-600 hover:border-rose-600 text-white flex items-center justify-center transition-all shadow-xs"
+              >
+                <InstagramIcon className="w-4 h-4 text-white" />
+              </a>
+            )}
+            {socialLinks.youtube && (
+              <a
+                href={socialLinks.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                className="w-9 h-9 rounded-full bg-white/10 border border-white/20 hover:bg-[#FF0000] hover:border-[#FF0000] text-white flex items-center justify-center transition-all shadow-xs"
+              >
+                <YoutubeIcon className="w-4 h-4 text-white" />
+              </a>
+            )}
+            {socialLinks.linkedin && (
+              <a
+                href={socialLinks.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                className="w-9 h-9 rounded-full bg-white/10 border border-white/20 hover:bg-[#0A66C2] hover:border-[#0A66C2] text-white flex items-center justify-center transition-all shadow-xs"
+              >
+                <LinkedinIcon className="w-4 h-4 text-white" />
+              </a>
+            )}
           </div>
         </div>
       </div>
