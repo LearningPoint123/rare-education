@@ -261,33 +261,18 @@ export default function HomeFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="footer-link-dm-sans animated-underline">
+                  <Link href="/mbbs-fee-structures" className="footer-link-dm-sans animated-underline">
                     <span>MBBS Fee Structures</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#student-life" className="footer-link-dm-sans animated-underline">
+                  <Link href="/indian-hostels-mess" className="footer-link-dm-sans animated-underline">
                     <span>Indian Hostels &amp; Homely Mess</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#clinical" className="footer-link-dm-sans animated-underline">
-                    <span>Integrated FMGE / NExT Coaching</span>
                   </Link>
                 </li>
                 <li>
                   <Link href="/blog" className="footer-link-dm-sans animated-underline">
                     <span>Educational Blogs &amp; Guides</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="#news" className="footer-link-dm-sans animated-underline">
-                    <span>Student Testimonials &amp; News</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/#faqs" className="footer-link-dm-sans animated-underline">
-                    <span>Frequently Asked Questions (FAQ)</span>
                   </Link>
                 </li>
                 <li>
