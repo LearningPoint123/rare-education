@@ -1,52 +1,44 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
+import Image from "next/image";
 import dbConnect from "@/lib/dbConnect";
 import SiteSetting from "@/models/SiteSetting";
 import CountryDestination from "@/models/CountryDestination";
 import University from "@/models/University";
-import { cacheTag } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import {
-  ShieldCheck,
   Award,
-  GraduationCap,
-  Globe2,
-  Users,
+  ShieldCheck,
+  Globe,
   Building2,
-  BookOpen,
+  Users,
   CheckCircle2,
-  Sparkles,
   ArrowRight,
   HeartHandshake,
-  Utensils,
-  Stethoscope,
-  Plane,
   Home,
-  Clock,
-  PhoneCall,
-  Check,
+  GraduationCap,
+  Plane,
+  BookOpen,
+  Sparkles,
+  Compass,
+  Stethoscope,
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "About Rare Education | Leading Official Contractor for MBBS Abroad Admissions",
+  title: "About Rare Education | Official MBBS Abroad Partner (Uzbekistan, Mongolia & Philippines)",
   description:
-    "Learn about Rare Education, founded by Dr. Rekib Uddin. We are the official university contractor offering 100% direct admission in NMC & WHO recognized government medical universities abroad.",
-  keywords: [
-    "About Rare Education",
-    "Dr. Rekib Uddin",
-    "Rare Education Founder",
-    "MBBS Abroad Contractor",
-    "Medical admissions in Uzbekistan",
-    "NMC compliant MBBS universities",
-    "Study MBBS abroad",
-  ],
+    "Learn about Rare Education Consultancy Pvt Ltd — our journey, mission, expert medical admission counsellors, and direct partnerships with 8 NMC & WHO recognized medical universities across Uzbekistan, Mongolia, and the Philippines.",
+  alternates: {
+    canonical: "/about",
+  },
 };
 
 async function getSiteSettings() {
   "use cache";
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag("site-settings");
   try {
     await dbConnect();
@@ -59,6 +51,7 @@ async function getSiteSettings() {
 
 async function getFooterData() {
   "use cache";
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag("footer-data");
   try {
     await dbConnect();
@@ -75,15 +68,123 @@ async function getFooterData() {
   }
 }
 
+const JOURNEY_CHAPTERS = [
+  {
+    chapter: "Chapter 1",
+    index: "1 of 4",
+    period: "Foundation & Vision",
+    title: "The Journey Begins",
+    description:
+      "Rare Education was founded with a clear mission: to make ethical, transparent, and affordable global medical education accessible to Indian NEET aspirants. Starting with personalized student mentorship, we focused on eliminating hidden broker commissions and guiding families with verified facts.",
+  },
+  {
+    chapter: "Chapter 2",
+    index: "2 of 4",
+    period: "Direct University Ties",
+    title: "Building Official Rectorate Partnerships",
+    description:
+      "We established direct official partnerships with premier government medical universities in Uzbekistan — including Samarkand, Tashkent, Bukhara, Andijan, and Kursk State Medical University — streamlining direct admission letters, visa invitations, and transparent tuition schedules.",
+  },
+  {
+    chapter: "Chapter 3",
+    index: "3 of 4",
+    period: "Expanding Horizons",
+    title: "Multi-Country Presence & Student Welfare",
+    description:
+      "Expanding beyond Central Asia, Rare Education partnered with top medical institutions in Mongolia (Mongolian National University & Ikh Zasag International University) and the Philippines (AMA School of Medicine), while launching dedicated Indian messes, separate hostels, and on-ground wardens.",
+  },
+  {
+    chapter: "Chapter 4",
+    index: "4 of 4",
+    period: "2024 – 2026 & Beyond",
+    title: "Digital Admissions & Complete Care",
+    description:
+      "Today, Rare Education operates with a dedicated Student Portal, transparent fee tracking, NMC FMGL compliance guidance, and structured NExT/FMGE foundation support — standing beside every student from first counselling session to graduation.",
+  },
+];
+
+const DOOR_PILLARS = [
+  {
+    title: "Professional Guidance",
+    desc: "Our experienced medical education counsellors evaluate your NEET score, budget, and career goals to recommend the most suitable university among our 8 official partners.",
+    icon: Compass,
+  },
+  {
+    title: "Transparent Process",
+    desc: "We deliver clear, written fee breakdowns with direct university fee payments — ensuring zero hidden charges and complete peace of mind for parents.",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Excellent Services",
+    desc: "From initial eligibility checks and official invitation letters to MEA apostille, embassy visa stamping, flights, and airport pickup — every step is handled smoothly.",
+    icon: Award,
+  },
+  {
+    title: "Bridging the Gap",
+    desc: "We bridge the gap between ambitious Indian medical aspirants and globally recognized MBBS/MD programs in Uzbekistan, Mongolia, and the Philippines.",
+    icon: Globe,
+  },
+];
+
+const PLEDGE_ITEMS = [
+  {
+    title: "Successful Admissions",
+    desc: "Hundreds of Indian medical aspirants guided smoothly into NMC & WHO recognized MBBS/MD programs with official university admission letters and high visa success.",
+    icon: GraduationCap,
+  },
+  {
+    title: "8 Official Partner Universities",
+    desc: "Direct institutional collaborations across Uzbekistan (5 universities), Mongolia (2 universities), and the Philippines (AMA School of Medicine).",
+    icon: Building2,
+  },
+  {
+    title: "Expert Team",
+    desc: "A dedicated team of doctors, senior admission advisors, visa specialists, and on-campus coordinators guiding students and parents step by step.",
+    icon: Users,
+  },
+  {
+    title: "Comprehensive Support",
+    desc: "Rare Education acts as a trusted guardian throughout the 5.5–6 year medical course — supporting hostel living, Indian mess facilities, and clinical milestones.",
+    icon: HeartHandshake,
+  },
+];
+
+const CORE_SERVICES = [
+  {
+    title: "MBBS Abroad Admissions",
+    badge: "3 Countries • 8 Universities",
+    desc: "Complete counselling, eligibility verification, direct university application, and seat confirmation across Uzbekistan, Mongolia, and the Philippines.",
+    href: "/universities",
+    cta: "Explore Partner Universities",
+    icon: Stethoscope,
+  },
+  {
+    title: "Documentation, Apostille & Visa",
+    badge: "End-to-End Formalities",
+    desc: "Ministry invitation letters, MEA apostille legalization, embassy student visa filing, travel insurance, group flights, and airport reception.",
+    href: "/admission-process",
+    cta: "View Admission Process",
+    icon: Plane,
+  },
+  {
+    title: "Hostels, Indian Mess & NExT Support",
+    badge: "6-Year Student Welfare",
+    desc: "Safe separate boys & girls hostels, homely North & South Indian food, local Indian coordinators, and structured FMGE / NExT preparation support.",
+    href: "/services",
+    cta: "Explore All Services",
+    icon: BookOpen,
+  },
+];
+
 export default async function AboutPage() {
   const [settings, footerData] = await Promise.all([
     getSiteSettings(),
     getFooterData(),
   ]);
 
-  const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
+  const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+918707525025",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -94,49 +195,11 @@ export default async function AboutPage() {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/919707525025";
-
-  const KEY_METRICS = [
-    { label: "Medical Aspirants Guided", value: "5,000+", detail: "Across India & Neighboring States" },
-    { label: "Government Partner Universities", value: "15+", detail: "Direct State-Contracted Institutions" },
-    { label: "Authorized B2B Channel Partners", value: "500+", detail: "Pan-India Education Consultants" },
-    { label: "Embassy Visa Success Rate", value: "100%", detail: "Legally Verified Government Invitations" },
-  ];
-
-  const CORE_PILLARS = [
-    {
-      icon: ShieldCheck,
-      color: "text-blue-600 bg-blue-50 border-blue-200",
-      title: "Direct University Contractor Status",
-      description:
-        "Unlike sub-agents or middlemen, Rare Education holds official direct bilateral contracts with top foreign ministries and medical academy rectorates. Admissions are processed directly without third-party fees.",
-    },
-    {
-      icon: Award,
-      color: "text-emerald-600 bg-emerald-50 border-emerald-200",
-      title: "100% NMC 2021 Gazette Compliance",
-      description:
-        "Every medical university in our catalog strictly complies with the National Medical Commission (NMC) 2021 gazette guidelines — 54+ months academic course, 12 months clinical internship, and English medium instruction.",
-    },
-    {
-      icon: Utensils,
-      color: "text-amber-600 bg-amber-50 border-amber-200",
-      title: "On-Ground Indian Hostels & Mess",
-      description:
-        "We operate dedicated safe student hostels with biometric security, separate floors for female scholars, and hygienic in-house mess kitchens providing authentic North and South Indian home-cooked meals.",
-    },
-    {
-      icon: Stethoscope,
-      color: "text-rose-600 bg-rose-50 border-rose-200",
-      title: "Integrated NExT / FMGE Clinical Coaching",
-      description:
-        "Students receive continuous clinical mentorship and integrated NExT licensing coaching from 1st year onwards, delivered by renowned Indian doctors and clinical faculty visiting campuses regularly.",
-    },
-  ];
+    : "https://wa.me/918707525025";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
-      {/* 1. Header with Integrated Oxford Menus */}
+    <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
+      {/* 1. Site Header */}
       <SiteHeader logoUrl={logoUrl} />
 
       {/* 2. Page Hero Banner */}
@@ -146,7 +209,6 @@ export default async function AboutPage() {
         <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          {/* Breadcrumb Navigation */}
           <nav className="flex items-center space-x-2 text-xs text-cyan-300 font-semibold mb-4">
             <Link href="/" className="hover:text-white transition-colors flex items-center gap-1">
               <Home className="w-3.5 h-3.5" />
@@ -160,14 +222,16 @@ export default async function AboutPage() {
             <div className="flex items-center space-x-2 mb-3">
               <span className="w-2.5 h-2.5 rounded-full bg-[#00c0f3] animate-pulse" />
               <span className="text-xs font-bold uppercase tracking-wider text-[#00c0f3]">
-                Empowering India&apos;s Future Medical Leaders
+                About Rare Education
               </span>
             </div>
-            <h1 className="heading-tiempos-h2 text-3xl sm:text-4xl lg:text-5xl font-tiempos leading-tight text-white mb-4">
+            <h1 className="heading-tiempos-h2 font-tiempos mb-4">
               Building Ethical, Transparent Pathways to Global Medical Degrees
             </h1>
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-dm-sans">
-              Rare Education is an official university admission contractor established to guide Indian medical aspirants toward genuine, government-recognized MBBS programs abroad with zero financial opacity and complete on-ground student welfare.
+              Rare Education is an official university admission partner guiding Indian NEET
+              aspirants into NMC &amp; WHO recognized MBBS programs across Uzbekistan, Mongolia, and
+              the Philippines with complete transparency and on-ground student care.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-6">
@@ -175,27 +239,27 @@ export default async function AboutPage() {
                 href="/contact"
                 className="inline-flex items-center space-x-2 bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-md transition-all shadow-lg active:scale-95"
               >
-                <span>Contact Admissions Desk</span>
+                <span>Apply Now</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
-                href="#director"
+                href="#our-journey"
                 className="inline-flex items-center space-x-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-5 py-3.5 rounded-md transition-all border border-white/20"
               >
-                <span>Founder&apos;s Message</span>
+                <span>Explore Our Journey</span>
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2b. About Rare Education Section (Right After Hero) */}
-      <section id="about-rare" className="bg-white py-12 sm:py-16 border-b border-slate-200/80">
+      {/* 3. About Rare Education (Right After Hero with Uploaded Image) */}
+      <section id="about-rare" className="bg-white py-14 sm:py-20 border-b border-slate-200/80">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Image */}
+            {/* Image Column */}
             <div className="lg:col-span-5">
-              <div className="relative rounded-2xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-100 aspect-[4/3] sm:aspect-[16/11] lg:aspect-[4/3]">
+              <div className="relative rounded-2xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-100 aspect-[4/3]">
                 <Image
                   src="/images/about-rare-education.jpg"
                   alt="About Rare Education - Official MBBS Abroad Admissions"
@@ -204,72 +268,101 @@ export default async function AboutPage() {
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   priority
                 />
-                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#00152e]/80 via-[#00152e]/30 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#00152e]/85 via-[#00152e]/30 to-transparent" />
                 <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-white">
                   <span className="text-xs font-bold tracking-wide uppercase text-[#ffdf00]">
-                    Rare Education • Rare Global
+                    Rare Education
                   </span>
                   <span className="text-[11px] font-semibold bg-white/15 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-white/20">
-                    Official Partner Desk
+                    Official Admission Partner
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Right Column: About Rare Content */}
+            {/* Content Column */}
             <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#1e3e8a] text-[11px] font-bold uppercase tracking-wider">
-                <span>About Rare Education</span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#1e3e8a] text-[11px] font-bold uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>About Us • Rare Education</span>
+              </span>
 
               <h2 className="heading-tiempos-h2-dark font-tiempos">
-                Trusted Official Partner for MBBS Abroad
+                Rare Education — Premier MBBS Abroad Consultancy
               </h2>
 
-              <div className="space-y-3.5 text-sm sm:text-base text-slate-700 leading-relaxed font-dm-sans">
-                <p>
-                  <strong className="text-[#002147]">Rare Education</strong> is a dedicated international medical admission consultancy committed to guiding Indian NEET aspirants into NMC &amp; WHO recognized partner medical universities across <strong className="text-[#002147]">Uzbekistan, Mongolia, and the Philippines</strong>.
-                </p>
-                <p>
-                  With direct institutional tie-ups across our <strong className="text-[#002147]">8 official partner universities</strong>, we ensure 100% transparent fee schedules, official admission invitation letters, MEA apostille &amp; visa assistance, dedicated Indian hostels &amp; homely mess facilities, and continuous on-ground student support from admission through graduation.
-                </p>
-              </div>
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                <strong className="text-[#002147]">Rare Education</strong> is a trusted study abroad
+                consultancy committed to delivering personalized guidance for Indian students
+                pursuing MBBS/MD programs internationally. Led by medical professionals and
+                experienced educational counsellors, we provide comprehensive end-to-end support —
+                from university selection and official application processing to visa assistance,
+                pre-departure orientation, and post-arrival campus care.
+              </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {[
-                  "Direct Official University Admissions (Zero Sub-Agents)",
-                  "100% English-Medium NMC Compliant MBBS Programs",
-                  "Dedicated Indian Mess & Safe Separate Hostels",
-                  "End-to-End Visa, Travel & On-Campus Student Care",
-                ].map((point) => (
-                  <div
-                    key={point}
-                    className="flex items-start gap-2.5 p-3 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs sm:text-[13px] font-semibold text-slate-800"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                    <span>{point}</span>
-                  </div>
-                ))}
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                With direct partnerships across our{" "}
+                <strong className="text-[#002147]">8 official partner universities</strong> in{" "}
+                <strong className="text-[#002147]">Uzbekistan, Mongolia, and the Philippines</strong>,
+                Rare Education has empowered aspiring doctors to secure transparent, NMC &amp; WHO
+                recognized medical admissions without middlemen.
+              </p>
+
+              <div className="pt-2">
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95"
+                >
+                  <span>Apply Now</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Milestone Stats Bar */}
-      <section id="contractor" className="bg-white border-b border-slate-200 py-8 sm:py-10 shadow-2xs">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {KEY_METRICS.map((metric, idx) => (
-              <div key={idx} className="border-l-2 border-[#002147] pl-4 sm:pl-5">
-                <div className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#002147] font-tiempos">
-                  {metric.value}
-                </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-900 mt-1">
-                  {metric.label}
-                </div>
-                <div className="text-[11px] text-slate-500 mt-0.5">
-                  {metric.detail}
+      {/* 4. Our Journey (4 Chapters) */}
+      <section id="our-journey" className="bg-[#f8fafc] py-14 sm:py-20 border-b border-slate-200/80">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-10">
+          <div className="max-w-3xl space-y-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+              Our Journey
+            </span>
+            <h2 className="heading-tiempos-h2-dark font-tiempos">
+              Our Journey of Guiding Future Doctors
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Founded with a clear vision to make world-class medical education accessible and
+              transparent, Rare Education has grown chapter by chapter into a trusted direct
+              admission partner across Uzbekistan, Mongolia, and the Philippines.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {JOURNEY_CHAPTERS.map((item) => (
+              <div
+                key={item.chapter}
+                className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs hover:shadow-md hover:border-blue-200 transition-all flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-3 py-1 rounded-full bg-[#002147] text-white text-[11px] font-bold uppercase tracking-wider">
+                      {item.chapter}
+                    </span>
+                    <span className="text-xs font-bold text-slate-400">{item.index}</span>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+                      {item.period}
+                    </p>
+                    <h3 className="font-tiempos text-xl sm:text-2xl text-[#002147] mt-1">
+                      {item.title}
+                    </h3>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {item.description}
+                  </p>
                 </div>
               </div>
             ))}
@@ -277,110 +370,35 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* 4. Leadership & Founder Spotlight */}
-      <section id="director" className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 py-12 sm:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl shadow-xl border border-slate-200 bg-white">
-          {/* Portrait Column */}
-          <div className="lg:col-span-5 relative min-h-[360px] sm:min-h-[420px] lg:min-h-[500px] bg-slate-900">
-            <Image
-              src="/images/Rare-Education-Director.webp"
-              alt="Dr. Rekib Uddin, Founder & CEO of Rare Education"
-              fill
-              className="object-cover object-top"
-              sizes="(max-width: 1024px) 100vw, 40vw"
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#00152e]/80 via-transparent to-transparent lg:hidden" />
-            <div className="absolute bottom-4 left-4 right-4 text-white lg:hidden">
-              <h3 className="text-lg font-bold">Dr. Rekib Uddin</h3>
-              <p className="text-xs text-amber-300">Founder &amp; CEO, Rare Education</p>
-            </div>
-          </div>
-
-          {/* Leadership Content Column */}
-          <div className="lg:col-span-7 bg-[#002147] text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between space-y-6">
-            <div>
-              <div className="flex items-center space-x-2 mb-2">
-                <span className="w-2 h-2 rounded-full bg-[#ffdf00]" />
-                <span className="text-amber-400 font-bold text-xs uppercase tracking-widest font-dm-sans">
-                  LEADERSHIP &amp; FOUNDER SPOTLIGHT
-                </span>
-              </div>
-              <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl text-white font-tiempos mb-1">
-                Dr. Rekib Uddin
-              </h2>
-              <p className="text-xs text-amber-300 font-semibold tracking-wide uppercase font-dm-sans">
-                Founder &amp; CEO, Rare Education • MBBS Abroad Counselor
-              </p>
-
-              <div className="space-y-3.5 mt-5 text-slate-200 text-sm leading-relaxed">
-                <p className="italic text-slate-100 font-medium">
-                  &ldquo;Our vision is to ensure the best medical education for aspiring students, so they can become healthcare leaders nationally and internationally and serve society. My aim as a Doctor is to train and develop a bright, energetic next generation of physicians.&rdquo;
-                </p>
-                <p>
-                  Having navigated the medical education landscape firsthand, I recognized the immense challenges Indian students face — from exploitative broker markups to deceptive claims about unrecognized universities. Rare Education was established with a singular mission: to eliminate the middlemen and provide 100% direct, government-sanctioned university admissions.
-                </p>
-                <p>
-                  Today, we take personal pride in every scholar who flies with us. From verified campus invitation letters to dedicated North and South Indian dining halls and clinical rounds in 1000+ bed state hospitals, we stand with our students throughout their six years of medical study.
-                </p>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-              <div className="text-xs text-slate-300">
-                <span className="font-semibold text-white block">Dr. Rekib Uddin</span>
-                <span>Medical Educator &amp; Overseas Admissions Director</span>
-              </div>
-              <Link
-                href="/contact"
-                className="inline-flex items-center space-x-2 bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-md transition-colors"
-              >
-                <span>Book 1-on-1 Consultation</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Core Values & Pillars */}
-      <section id="values" className="bg-[#f8fafc] py-12 sm:py-16 border-y border-slate-200">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          <div className="max-w-2xl mb-10">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-700 block mb-1">
-              THE RARE EDUCATION ADVANTAGE
+      {/* 5. Rare Education, Door to Global Education (4 Pillars) */}
+      <section className="bg-white py-14 sm:py-20 border-b border-slate-200/80">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-10">
+          <div className="max-w-3xl space-y-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+              Why Families Trust Us
             </span>
-            <h2 className="heading-tiempos-h2-dark text-2xl sm:text-3xl text-slate-900 font-tiempos">
-              Why Indian Families Trust Rare Education
+            <h2 className="heading-tiempos-h2-dark font-tiempos">
+              Rare Education, Door to Global Medical Education
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-              We stand apart through legally binding institutional relationships, full financial transparency, and comprehensive on-campus student care.
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Here at Rare Education, we deliver strategic medical education counselling to help
+              students gain entry into globally accredited government &amp; partner universities.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {CORE_PILLARS.map((pillar, idx) => {
-              const IconComp = pillar.icon;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {DOOR_PILLARS.map((pillar) => {
+              const Icon = pillar.icon;
               return (
                 <div
-                  key={idx}
-                  className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col justify-between"
+                  key={pillar.title}
+                  className="bg-[#f8fafc] rounded-2xl border border-slate-200 p-6 hover:bg-white hover:shadow-md hover:border-blue-200 transition-all space-y-3.5"
                 >
-                  <div>
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center border mb-5 ${pillar.color}`}>
-                      <IconComp className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-2 font-tiempos">
-                      {pillar.title}
-                    </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-dm-sans">
-                      {pillar.description}
-                    </p>
+                  <div className="w-11 h-11 rounded-xl bg-[#002147] text-[#ffdf00] flex items-center justify-center shadow-xs">
+                    <Icon className="w-5 h-5" />
                   </div>
-                  <div className="pt-4 mt-4 border-t border-slate-100 flex items-center text-xs font-bold text-blue-700">
-                    <CheckCircle2 className="w-3.5 h-3.5 mr-1.5 text-emerald-600" />
-                    <span>Guaranteed Rare Education Commitment</span>
-                  </div>
+                  <h3 className="text-base font-bold text-[#002147]">{pillar.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{pillar.desc}</p>
                 </div>
               );
             })}
@@ -388,133 +406,179 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* 6. Global Accreditations & Recognitions */}
-      <section id="accreditations" className="py-12 sm:py-16 bg-white">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 block mb-1">
-              GLOBAL STANDARDS &amp; ACCREDITATIONS
+      {/* 6. Pledge To Guide Future Of Global Medical Education */}
+      <section className="bg-gradient-to-br from-[#00152e] via-[#002147] to-[#072a57] text-white py-14 sm:py-20">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-10">
+          <div className="max-w-3xl space-y-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#00c0f3]">
+              Our Commitment
             </span>
-            <h2 className="heading-tiempos-h2-dark text-2xl sm:text-3xl text-slate-900 font-tiempos">
-              Internationally Recognized Medical Degrees
+            <h2 className="heading-tiempos-h2 font-tiempos">
+              Pledge To Guide Future Of Global Medical Education
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-2">
-              All partner universities affiliated with Rare Education are recognized across India, USA, UK, Europe, and the Commonwealth.
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+              Here at Rare Education, we pledge to guide ambitious medical students with honesty,
+              verified credentials, and lifelong mentorship across our partner universities.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {[
-              { title: "NMC (India)", desc: "Compliant with NMC 2021 Gazette Regulations" },
-              { title: "WHO", desc: "Listed in World Health Organization Directory" },
-              { title: "FAIMER", desc: "Foundation for Advancement of Int. Med. Education" },
-              { title: "ECFMG (USA)", desc: "Eligible for USMLE Steps & American Residency" },
-              { title: "WFME", desc: "World Federation for Medical Education" },
-              { title: "GMC (UK)", desc: "Qualifies for PLAB & UK Clinical Practice" },
-            ].map((acc, idx) => (
-              <div
-                key={idx}
-                className="bg-[#f8fafc] border border-slate-200 p-4 rounded-xl text-center flex flex-col justify-center items-center hover:border-blue-500/50 hover:bg-white transition-all shadow-2xs"
-              >
-                <div className="w-10 h-10 rounded-full bg-blue-100 text-[#002147] flex items-center justify-center font-bold text-sm mb-2.5">
-                  ✓
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {PLEDGE_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="bg-white/5 backdrop-blur-xs rounded-2xl border border-white/15 p-6 hover:bg-white/10 transition-all space-y-3.5"
+                >
+                  <div className="w-11 h-11 rounded-xl bg-[#00c0f3]/15 border border-[#00c0f3]/30 text-[#00c0f3] flex items-center justify-center">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-bold text-white">{item.title}</h3>
+                  <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed">{item.desc}</p>
                 </div>
-                <h4 className="text-xs font-bold text-slate-900 mb-1">{acc.title}</h4>
-                <p className="text-[10px] text-slate-500 leading-tight">{acc.desc}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 7. Comprehensive 6-Year Student Lifecycle Support */}
-      <section className="bg-[#00152e] text-white py-12 sm:py-16 border-y border-white/10">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          <div className="max-w-2xl mb-10">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#00c0f3] block mb-1">
-              THE 6-YEAR STUDENT LIFECYCLE
-            </span>
-            <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl text-white font-tiempos">
-              End-to-End Assistance from First Counseling to Graduation
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-2">
-              We never abandon a student after enrollment. Our on-ground teams in Tashkent, Samarkand, and Bukhara assist throughout the degree.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-            {[
-              {
-                step: "01",
-                title: "University Admission & Verification",
-                desc: "Direct verification of NEET & 12th marks, issuance of official university invitation, and transparent fee breakdown.",
-              },
-              {
-                step: "02",
-                title: "MEA Apostille & Embassy Visa",
-                desc: "Complete document legalization, Ministry of External Affairs apostille, and 100% student study visa stamping.",
-              },
-              {
-                step: "03",
-                title: "Airport Escort & Hostel Check-in",
-                desc: "Group air travel with Rare Education coordinators, airport reception in Tashkent, and room allotment in Indian hostels.",
-              },
-              {
-                step: "04",
-                title: "Bedside Clinical & Licensing Rounds",
-                desc: "Clinical hospital rotations in 1000+ bed state hospitals, continuous academic mentoring, and integrated NExT prep.",
-              },
-            ].map((step, idx) => (
-              <div
-                key={idx}
-                className="bg-white/5 border border-white/10 p-5 rounded-2xl flex flex-col justify-between hover:bg-white/10 transition-colors"
-              >
-                <div>
-                  <span className="text-2xl font-black text-[#00c0f3] font-tiempos block mb-2">
-                    {step.step}
-                  </span>
-                  <h4 className="text-sm font-bold text-white mb-2">{step.title}</h4>
-                  <p className="text-xs text-slate-300 leading-relaxed font-dm-sans">{step.desc}</p>
-                </div>
+      {/* 7. Expert Professionals & Founder Spotlight */}
+      <section id="director" className="bg-white py-14 sm:py-20 border-b border-slate-200/80">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl shadow-xl border border-slate-200 bg-white">
+            {/* Founder Portrait */}
+            <div className="lg:col-span-5 relative min-h-[340px] sm:min-h-[420px] lg:min-h-[480px] bg-slate-900">
+              <Image
+                src="/images/Rare-Education-Director.webp"
+                alt="Dr. Rekib Uddin, Founder & CEO of Rare Education"
+                fill
+                className="object-cover object-top"
+                sizes="(max-width: 1024px) 100vw, 40vw"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#00152e]/85 via-transparent to-transparent lg:hidden" />
+              <div className="absolute bottom-4 left-4 right-4 text-white lg:hidden">
+                <h3 className="text-lg font-bold">Dr. Rekib Uddin</h3>
+                <p className="text-xs text-amber-300">Founder &amp; CEO, Rare Education</p>
               </div>
-            ))}
+            </div>
+
+            {/* Expert Professionals Content */}
+            <div className="lg:col-span-7 bg-[#f8fafc] p-6 sm:p-10 lg:p-12 flex flex-col justify-between space-y-6">
+              <div className="space-y-4">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-[#1e3e8a] text-[11px] font-bold uppercase tracking-wider">
+                  <span>Expert Professionals</span>
+                </span>
+                <h2 className="heading-tiempos-h2-dark font-tiempos">
+                  Experts At Rare Education
+                </h2>
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                  Led by Dr. Rekib Uddin • Founder &amp; CEO, Rare Education
+                </p>
+
+                <div className="space-y-3.5 text-sm sm:text-[15px] text-slate-700 leading-relaxed">
+                  <p>
+                    Rare Education is led by experienced doctors, senior academic counsellors, and
+                    international visa specialists who understand every aspect of pre-admission and
+                    post-arrival student life.
+                  </p>
+                  <p>
+                    Once we understand a student&apos;s academic profile, NEET score, and family
+                    budget, our team systematically guides them through shortlisting from our{" "}
+                    <strong className="text-[#002147]">8 official partner universities</strong>,
+                    official admission letters, MEA apostille, student visa approvals, hostel
+                    allotments, and clinical hospital readiness.
+                  </p>
+                </div>
+
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                  {[
+                    "Doctor-Led Ethical Medical Counselling",
+                    "100% Direct University Admission Letters",
+                    "Dedicated Visa & MEA Apostille Desk",
+                    "On-Campus Indian Coordinators Abroad",
+                  ].map((pt) => (
+                    <li key={pt} className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-800">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-bold text-xs sm:text-sm shadow-md transition-all"
+                >
+                  <span>Get Free Counselling Now</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <a
+                  href={whatsappClean}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs sm:text-sm shadow-md transition-all"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-white" />
+                  <span>WhatsApp Desk</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 8. Call to Action Banner */}
-      <section className="bg-white py-12 sm:py-16">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          <div className="bg-gradient-to-r from-[#002147] via-[#003366] to-[#001733] text-white p-8 sm:p-12 rounded-3xl shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div className="max-w-2xl text-center lg:text-left">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#ffdf00] block mb-2">
-                ADMISSION DESK 2026-27 OPEN
-              </span>
-              <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl text-white font-tiempos">
-                Ready to Begin Your International Medical Journey?
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-200 mt-2 font-dm-sans leading-relaxed">
-                Speak directly with an authorized Rare Education senior admissions counselor. Get transparent fee quotes, university comparisons, and hostel booking assistance today.
-              </p>
-            </div>
+      {/* 8. Explore Our Services */}
+      <section className="bg-[#f8fafc] py-14 sm:py-20">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-10">
+          <div className="max-w-3xl space-y-3">
+            <span className="text-xs font-bold uppercase tracking-wider text-sky-700">
+              End-to-End Support
+            </span>
+            <h2 className="heading-tiempos-h2-dark font-tiempos">
+              Explore Our Services
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              We offer a clear strategic roadmap and complete assistance for Indian students
+              pursuing MBBS Abroad across Uzbekistan, Mongolia, and the Philippines.
+            </p>
+          </div>
 
-            <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
-              <Link
-                href="/contact"
-                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] text-xs font-bold uppercase tracking-wider transition-all shadow-md active:scale-95 text-center"
-              >
-                Book Free Counseling
-              </Link>
-              <a
-                href={whatsappClean}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebd5a] text-white text-xs font-bold uppercase tracking-wider transition-all shadow-md active:scale-95 flex items-center justify-center space-x-1.5"
-              >
-                <WhatsAppIcon className="w-4 h-4 text-white" />
-                <span>Chat on WhatsApp</span>
-              </a>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {CORE_SERVICES.map((service) => {
+              const Icon = service.icon;
+              return (
+                <div
+                  key={service.title}
+                  className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs hover:shadow-lg hover:border-blue-200 transition-all flex flex-col justify-between space-y-6"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200/80 text-[#1e3e8a] flex items-center justify-center">
+                        <Icon className="w-6 h-6" />
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                        {service.badge}
+                      </span>
+                    </div>
+                    <h3 className="font-tiempos text-xl sm:text-2xl text-[#002147]">
+                      {service.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                      {service.desc}
+                    </p>
+                  </div>
+
+                  <Link
+                    href={service.href}
+                    className="inline-flex items-center justify-between px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1e3e8a] font-bold text-xs transition-colors"
+                  >
+                    <span>{service.cta}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -527,22 +591,6 @@ export default async function AboutPage() {
         destinations={footerData?.destinations}
         universities={footerData?.universities}
       />
-
-      {/* 10. Floating WhatsApp Help Desk */}
-      <div className="fixed bottom-6 left-6 z-50 flex items-center justify-center group">
-        <span className="absolute -inset-1.5 rounded-full bg-[#25D366] opacity-60 animate-ping pointer-events-none" />
-        <span className="absolute -inset-2.5 rounded-full bg-[#25D366]/30 blur-xs animate-pulse pointer-events-none" />
-        <a
-          href={whatsappClean}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Direct WhatsApp Admission Help"
-          className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#25D366] hover:bg-[#1ebd5a] text-white flex items-center justify-center shadow-2xl hover:scale-110 active:scale-95 transition-all duration-300 border-2 border-white cursor-pointer"
-        >
-          <WhatsAppIcon className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
-          <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-emerald-300 border-2 border-white rounded-full shadow-xs" />
-        </a>
-      </div>
     </div>
   );
 }
