@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     cpus: 4,
   },
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",

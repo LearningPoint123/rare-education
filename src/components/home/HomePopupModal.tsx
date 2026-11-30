@@ -210,25 +210,25 @@ export default function HomePopupModal() {
     "https://images.unsplash.com/photo-1594824813665-983050965e6d?q=80&w=800&auto=format&fit=crop";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-5 bg-black/80 backdrop-blur-md animate-fade-in overflow-y-auto">
       {/* Backdrop click to close */}
-      <div className="absolute inset-0" onClick={handleClose} />
+      <div className="fixed inset-0" onClick={handleClose} />
 
       {/* Main Modal Card Container (Left Doctor side + Clean Light Form side) */}
-      <div className="relative z-10 w-full max-w-4xl bg-white text-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 animate-scale-in">
+      <div className="relative z-10 w-full max-w-4xl max-h-[92dvh] overflow-y-auto overscroll-contain my-auto bg-white text-slate-900 rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xl grid grid-cols-1 md:grid-cols-12 animate-scale-in">
         
-        {/* Top-Right Close Button (Light Version) */}
+        {/* Top-Right Close Button (Always visible on mobile & desktop) */}
         <button
           type="button"
           onClick={handleClose}
           aria-label="Close dialog"
-          className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors cursor-pointer border border-slate-200"
+          className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 hover:bg-slate-100 text-slate-700 hover:text-slate-900 flex items-center justify-center transition-colors cursor-pointer border border-slate-200 shadow-md"
         >
           <X className="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
         {/* Left Column: Doctor + Medical Pattern + Angled Blue Ribbon (5 cols) */}
-        <div className="md:col-span-5 relative bg-white overflow-hidden min-h-[260px] md:min-h-[460px] flex flex-col justify-between">
+        <div className="md:col-span-5 relative bg-white overflow-hidden min-h-[152px] sm:min-h-[210px] md:min-h-[460px] flex flex-col justify-between shrink-0">
           
           {/* Medical Icons Pattern Background */}
           <div className="absolute inset-0 pointer-events-none opacity-20">
@@ -250,7 +250,7 @@ export default function HomePopupModal() {
           </div>
 
           {/* Doctor Photo Cutout on Left Side */}
-          <div className="absolute left-0 bottom-0 top-0 w-[55%] sm:w-[58%] overflow-hidden z-0">
+          <div className="absolute left-0 bottom-0 top-0 w-[48%] sm:w-[55%] md:w-[58%] overflow-hidden z-0">
             <Image
               src={config.bannerImageUrl || defaultDoctorImage}
               alt="MBBS Admission Experts"
@@ -259,61 +259,61 @@ export default function HomePopupModal() {
               unoptimized
             />
             {/* Subtle bottom fade for natural transition */}
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white/90 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-12 sm:h-16 bg-gradient-to-t from-white/90 to-transparent" />
           </div>
 
           {/* Angled Rich Blue Geometric Ribbon Shape on Right Side */}
           <div
-            className="absolute right-0 top-0 bottom-0 w-[66%] sm:w-[62%] bg-gradient-to-br from-[#0c2a52] via-[#081e3d] to-[#04142b] text-white p-5 sm:p-6 sm:pl-9 flex flex-col justify-center z-10"
+            className="absolute right-0 top-0 bottom-0 w-[68%] sm:w-[64%] md:w-[62%] bg-gradient-to-br from-[#0c2a52] via-[#081e3d] to-[#04142b] text-white py-3.5 pr-10 pl-8 sm:p-6 sm:pl-9 flex flex-col justify-center z-10"
             style={{
-              clipPath: "polygon(22% 0%, 100% 0%, 100% 100%, 0% 100%)",
+              clipPath: "polygon(18% 0%, 100% 0%, 100% 100%, 0% 100%)",
             }}
           >
             {/* Brand Label */}
-            <p className="text-[10px] sm:text-[11px] font-semibold text-slate-300 tracking-wider uppercase mb-1">
+            <p className="text-[9px] sm:text-[11px] font-semibold text-slate-300 tracking-wider uppercase mb-0.5 sm:mb-1">
               {config.bannerBadge || "Rare Education"}
             </p>
 
             {/* Bold Headline: MBBS in Yellow, Admission Experts in White */}
             <h3 className="font-sans leading-none tracking-tight">
-              <span className="block text-[#ffc107] font-black text-3xl sm:text-4xl md:text-5xl uppercase drop-shadow-sm">
+              <span className="block text-[#ffc107] font-black text-2xl sm:text-4xl md:text-5xl uppercase drop-shadow-sm">
                 MBBS
               </span>
-              <span className="block text-white font-extrabold text-2xl sm:text-3xl md:text-4xl mt-1 leading-[1.05]">
+              <span className="block text-white font-extrabold text-lg sm:text-3xl md:text-4xl mt-0.5 sm:mt-1 leading-[1.05]">
                 Admission<br />Experts
               </span>
             </h3>
 
             {/* Subtext description */}
-            <p className="text-[11px] sm:text-xs text-white/80 leading-relaxed mt-2.5 font-sans font-normal max-w-[210px]">
+            <p className="hidden sm:block text-[11px] sm:text-xs text-white/80 leading-relaxed mt-2.5 font-sans font-normal max-w-[210px]">
               {config.bannerText ||
                 "Empowering medical aspirants with structured & transparent admission guidance in India and abroad."}
             </p>
           </div>
 
           {/* Bottom Brand Bar / Emblem */}
-          <div className="relative z-20 mt-auto p-2 sm:p-2.5 flex items-center justify-between bg-gradient-to-r from-[#002147] to-[#0d2a4a] border-t border-white/10">
-            <div className="flex items-center space-x-2">
-              <div className="bg-[#00a8ff] text-[#002147] font-black text-[10px] px-2 py-0.5 rounded tracking-wider uppercase">
+          <div className="relative z-20 mt-auto px-2.5 py-1.5 sm:p-2.5 flex flex-wrap items-center justify-between gap-1.5 bg-gradient-to-r from-[#002147] to-[#0d2a4a] border-t border-white/10">
+            <div className="flex items-center space-x-1.5 sm:space-x-2">
+              <div className="bg-[#00a8ff] text-[#002147] font-black text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded tracking-wider uppercase">
                 RARE
               </div>
-              <span className="text-[9px] sm:text-[10px] font-bold text-white tracking-wider uppercase">
+              <span className="text-[8px] sm:text-[10px] font-bold text-white tracking-wider uppercase">
                 Education Service Centre
               </span>
             </div>
-            <div className="flex items-center space-x-1 bg-amber-400/20 text-amber-300 border border-amber-400/30 px-2 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase">
-              <Award className="w-3 h-3 text-amber-300" />
+            <div className="flex items-center space-x-1 bg-amber-400/20 text-amber-300 border border-amber-400/30 px-1.5 sm:px-2 py-0.5 rounded text-[8px] sm:text-[9px] font-bold tracking-wider uppercase">
+              <Award className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-300" />
               <span>Official Contractor</span>
             </div>
           </div>
         </div>
 
         {/* Right Column: Clean Light Form (7 cols) */}
-        <div className="md:col-span-7 bg-white p-6 sm:p-8 flex flex-col justify-between">
+        <div className="md:col-span-7 bg-white p-4 sm:p-6 md:p-8 flex flex-col justify-between">
           {submitted ? (
-            <div className="py-12 text-center space-y-4 animate-fade-in my-auto">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-md">
-                <CheckCircle2 className="w-9 h-9" />
+            <div className="py-10 sm:py-12 text-center space-y-4 animate-fade-in my-auto">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200 shadow-md">
+                <CheckCircle2 className="w-8 h-8 sm:w-9 sm:h-9" />
               </div>
               <div className="space-y-1">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
@@ -328,13 +328,13 @@ export default function HomePopupModal() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
               {/* Header Titles */}
-              <div>
-                <h3 className="text-2xl sm:text-3xl font-bold text-[#0d2139] tracking-tight font-tiempos">
+              <div className="pr-6 sm:pr-8">
+                <h3 className="text-xl sm:text-2xl md:text-3xl font-bold text-[#0d2139] tracking-tight font-tiempos">
                   {config.title || "Admission Enquiry"}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1 font-dm-sans">
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5 sm:mt-1 font-dm-sans">
                   {config.subtitle || "Fill in your details and we'll get back to you"}
                 </p>
               </div>
