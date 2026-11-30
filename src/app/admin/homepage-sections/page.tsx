@@ -169,7 +169,9 @@ export default function HomepageSectionsCMSPage() {
           ...updatedItems[cardIndex],
           image: imageUrl,
         };
-        setCurrentSection({ ...currentSection, items: updatedItems });
+        const updatedSection = { ...currentSection, items: updatedItems };
+        setCurrentSection(updatedSection);
+        await persistSection(updatedSection);
       } else {
         alert(data.error || "Image upload failed");
       }
@@ -177,6 +179,7 @@ export default function HomepageSectionsCMSPage() {
       alert("Image upload failed");
     } finally {
       setUploadingCardIndex(null);
+      e.target.value = "";
     }
   };
 
@@ -252,8 +255,7 @@ export default function HomepageSectionsCMSPage() {
     }
   }, [activeKey, sections]);
 
-  const handleSaveCurrentSection = async () => {
-    if (!currentSection) return;
+  const persistSection = async (sectionToSave: SectionData) => {
     setSaving(true);
     setSaveSuccess(false);
     setError(null);
@@ -261,15 +263,14 @@ export default function HomepageSectionsCMSPage() {
       const res = await fetch("/api/home-sections", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(currentSection),
+        body: JSON.stringify(sectionToSave),
       });
 
       if (res.ok) {
         setSaveSuccess(true);
         setTimeout(() => setSaveSuccess(false), 4000);
-        // Refresh local array
         setSections((prev) =>
-          prev.map((s) => (s.sectionKey === currentSection.sectionKey ? currentSection : s))
+          prev.map((s) => (s.sectionKey === sectionToSave.sectionKey ? sectionToSave : s))
         );
       } else {
         const errData = await res.json();
@@ -280,6 +281,11 @@ export default function HomepageSectionsCMSPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSaveCurrentSection = async () => {
+    if (!currentSection) return;
+    await persistSection(currentSection);
   };
 
   // Card Ordering
@@ -359,7 +365,7 @@ export default function HomepageSectionsCMSPage() {
   };
 
   // Save Card from Modal
-  const saveCardModal = (e: React.FormEvent) => {
+  const saveCardModal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentSection) return;
 
@@ -382,11 +388,13 @@ export default function HomepageSectionsCMSPage() {
       newItems.push(cardData);
     }
 
-    setCurrentSection({
+    const updatedSection = {
       ...currentSection,
       items: newItems,
-    });
+    };
+    setCurrentSection(updatedSection);
     setModalOpen(false);
+    await persistSection(updatedSection);
   };
 
   return (
