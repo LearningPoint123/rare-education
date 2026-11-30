@@ -134,6 +134,138 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
       .replace(/\*(.*?)\*/g, "<em>$1</em>");
 
+  type ContentBlock =
+    | { type: "hr" }
+    | { type: "h2"; text: string }
+    | { type: "h3"; text: string }
+    | { type: "ul"; items: string[] }
+    | { type: "ol"; items: string[] }
+    | { type: "quote"; text: string }
+    | { type: "table"; headers: string[]; rows: string[][] }
+    | { type: "p"; text: string };
+
+  const parseMarkdownBlocks = (raw: string): ContentBlock[] => {
+    const lines = raw.replace(/\r\n/g, "\n").split("\n");
+    const blocks: ContentBlock[] = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i].trim();
+
+      if (!line) {
+        i++;
+        continue;
+      }
+
+      // Horizontal rule (--- or ***)
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) {
+        blocks.push({ type: "hr" });
+        i++;
+        continue;
+      }
+
+      // H2
+      if (line.startsWith("## ")) {
+        blocks.push({ type: "h2", text: line.replace(/^##\s+/, "") });
+        i++;
+        continue;
+      }
+
+      // H3
+      if (line.startsWith("### ")) {
+        blocks.push({ type: "h3", text: line.replace(/^###\s+/, "") });
+        i++;
+        continue;
+      }
+
+      // Blockquote
+      if (line.startsWith("> ")) {
+        const quoteLines: string[] = [];
+        while (i < lines.length && lines[i].trim().startsWith("> ")) {
+          quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+          i++;
+        }
+        blocks.push({ type: "quote", text: quoteLines.join(" ") });
+        continue;
+      }
+
+      // Bullet list (- or *)
+      if (/^[-*]\s+/.test(line)) {
+        const items: string[] = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+          items.push(lines[i].trim().replace(/^[-*]\s+/, ""));
+          i++;
+        }
+        blocks.push({ type: "ul", items });
+        continue;
+      }
+
+      // Numbered list (1. 2. 3.)
+      if (/^\d+\.\s+/.test(line)) {
+        const items: string[] = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+          items.push(lines[i].trim().replace(/^\d+\.\s+/, ""));
+          i++;
+        }
+        blocks.push({ type: "ol", items });
+        continue;
+      }
+
+      // Markdown table
+      if (line.startsWith("|")) {
+        const tableLines: string[] = [];
+        while (i < lines.length && lines[i].trim().startsWith("|")) {
+          tableLines.push(lines[i].trim());
+          i++;
+        }
+        if (tableLines.length >= 2) {
+          const headers = tableLines[0]
+            .split("|")
+            .map((c) => c.trim())
+            .filter(Boolean);
+          const rows = tableLines
+            .slice(2)
+            .map((r) =>
+              r
+                .split("|")
+                .map((c) => c.trim())
+                .filter(Boolean)
+            )
+            .filter((cells) => cells.length > 0);
+          blocks.push({ type: "table", headers, rows });
+        }
+        continue;
+      }
+
+      // Regular paragraph (stop before blank line, heading, list, rule, quote, or table)
+      const paraLines: string[] = [];
+      while (i < lines.length) {
+        const cur = lines[i].trim();
+        if (
+          !cur ||
+          /^(-{3,}|\*{3,}|_{3,})$/.test(cur) ||
+          cur.startsWith("## ") ||
+          cur.startsWith("### ") ||
+          cur.startsWith("> ") ||
+          /^[-*]\s+/.test(cur) ||
+          /^\d+\.\s+/.test(cur) ||
+          cur.startsWith("|")
+        ) {
+          break;
+        }
+        paraLines.push(cur);
+        i++;
+      }
+      if (paraLines.length > 0) {
+        blocks.push({ type: "p", text: paraLines.join(" ") });
+      }
+    }
+
+    return blocks;
+  };
+
+  const contentBlocks = parseMarkdownBlocks(post.content || "");
+
   const destinations = [
     { name: "Uzbekistan", flag: "🇺🇿", href: "/mbbs-in-uzbekistan", fee: "From $3,200/yr" },
     { name: "Mongolia", flag: "🇲🇳", href: "/mbbs-in-mongolia", fee: "From $3,200/yr" },
@@ -276,57 +408,50 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
             {/* Render formatted markdown content */}
             <div className="space-y-5 pt-1">
-              {post.content.split("\n\n").map((paragraph: string, idx: number) => {
-                const trimmed = paragraph.trim();
-                if (!trimmed) return null;
+              {contentBlocks.map((block, idx) => {
+                if (block.type === "hr") {
+                  return <hr key={idx} className="my-6 border-slate-200/80" />;
+                }
 
-                // Handle H2
-                if (trimmed.startsWith("## ")) {
+                if (block.type === "h2") {
                   return (
                     <h2
                       key={idx}
                       className="font-tiempos font-light text-2xl sm:text-[28px] leading-[1.28] text-[#1e3e8a] pt-5 pb-2 border-b border-slate-200/80"
                     >
-                      {trimmed.replace(/^##\s+/, "")}
+                      {block.text}
                     </h2>
                   );
                 }
 
-                // Handle H3
-                if (trimmed.startsWith("### ")) {
+                if (block.type === "h3") {
                   return (
                     <h3
                       key={idx}
                       className="font-tiempos font-normal text-xl sm:text-[22px] leading-snug text-[#002147] pt-3"
                     >
-                      {trimmed.replace(/^###\s+/, "")}
+                      {block.text}
                     </h3>
                   );
                 }
 
-                // Handle Blockquote
-                if (trimmed.startsWith("> ")) {
-                  const quoteText = trimmed
-                    .split("\n")
-                    .map((l) => l.replace(/^>\s?/, ""))
-                    .join(" ");
+                if (block.type === "quote") {
                   return (
                     <blockquote
                       key={idx}
                       className="border-l-4 border-[#002147] bg-slate-50 px-5 py-4 rounded-r-xl italic text-slate-700 text-sm sm:text-base"
-                      dangerouslySetInnerHTML={{ __html: formatInlineMarkdown(quoteText) }}
+                      dangerouslySetInnerHTML={{ __html: formatInlineMarkdown(block.text) }}
                     />
                   );
                 }
 
-                // Handle Bullet list (- or *)
-                if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
-                  const items = trimmed
-                    .split("\n")
-                    .filter((l) => l.trim().startsWith("- ") || l.trim().startsWith("* "));
+                if (block.type === "ul") {
                   return (
-                    <ul key={idx} className="space-y-2.5 my-3 bg-slate-50/70 border border-slate-200/70 rounded-xl p-4 sm:p-5">
-                      {items.map((item, itemIdx) => (
+                    <ul
+                      key={idx}
+                      className="space-y-2.5 my-3 bg-slate-50/70 border border-slate-200/70 rounded-xl p-4 sm:p-5"
+                    >
+                      {block.items.map((item, itemIdx) => (
                         <li
                           key={itemIdx}
                           className="flex items-start space-x-2.5 text-sm sm:text-[15.5px] text-slate-700 leading-relaxed"
@@ -334,7 +459,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
                           <span
                             dangerouslySetInnerHTML={{
-                              __html: formatInlineMarkdown(item.trim().replace(/^[-*]\s+/, "")),
+                              __html: formatInlineMarkdown(item),
                             }}
                           />
                         </li>
@@ -343,12 +468,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   );
                 }
 
-                // Handle Numbered list (1. 2. 3.)
-                if (/^\d+\.\s+/.test(trimmed)) {
-                  const items = trimmed.split("\n").filter((l) => /^\d+\.\s+/.test(l.trim()));
+                if (block.type === "ol") {
                   return (
                     <ol key={idx} className="space-y-2.5 my-3">
-                      {items.map((item, itemIdx) => (
+                      {block.items.map((item, itemIdx) => (
                         <li
                           key={itemIdx}
                           className="flex items-start gap-3 text-sm sm:text-[15.5px] text-slate-700 leading-relaxed"
@@ -358,7 +481,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                           </span>
                           <span
                             dangerouslySetInnerHTML={{
-                              __html: formatInlineMarkdown(item.trim().replace(/^\d+\.\s+/, "")),
+                              __html: formatInlineMarkdown(item),
                             }}
                           />
                         </li>
@@ -367,55 +490,48 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   );
                 }
 
-                // Handle Markdown table
-                if (trimmed.includes("|")) {
-                  const lines = trimmed.split("\n").filter((l) => l.trim().startsWith("|"));
-                  if (lines.length >= 2) {
-                    const headerCells = lines[0].split("|").filter((c) => c.trim() !== "");
-                    const bodyRows = lines.slice(2);
-                    return (
-                      <div key={idx} className="overflow-x-auto my-6 border border-slate-200 rounded-xl shadow-2xs">
-                        <table className="w-full text-left text-xs sm:text-sm">
-                          <thead className="bg-[#002147] text-white">
-                            <tr>
-                              {headerCells.map((h, hIdx) => (
-                                <th key={hIdx} className="px-4 py-3 font-semibold whitespace-nowrap">
-                                  {h.trim()}
-                                </th>
+                if (block.type === "table") {
+                  return (
+                    <div
+                      key={idx}
+                      className="overflow-x-auto my-6 border border-slate-200 rounded-xl shadow-2xs"
+                    >
+                      <table className="w-full text-left text-xs sm:text-sm">
+                        <thead className="bg-[#002147] text-white">
+                          <tr>
+                            {block.headers.map((h, hIdx) => (
+                              <th key={hIdx} className="px-4 py-3 font-semibold whitespace-nowrap">
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200 bg-white">
+                          {block.rows.map((cells, rIdx) => (
+                            <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}>
+                              {cells.map((cell, cIdx) => (
+                                <td key={cIdx} className="px-4 py-3 text-slate-700">
+                                  <span
+                                    dangerouslySetInnerHTML={{
+                                      __html: formatInlineMarkdown(cell),
+                                    }}
+                                  />
+                                </td>
                               ))}
                             </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200 bg-white">
-                            {bodyRows.map((row, rIdx) => {
-                              const cells = row.split("|").filter((c) => c.trim() !== "");
-                              return (
-                                <tr key={rIdx} className={rIdx % 2 === 1 ? "bg-slate-50/70" : "bg-white"}>
-                                  {cells.map((cell, cIdx) => (
-                                    <td key={cIdx} className="px-4 py-3 text-slate-700">
-                                      <span
-                                        dangerouslySetInnerHTML={{
-                                          __html: formatInlineMarkdown(cell.trim()),
-                                        }}
-                                      />
-                                    </td>
-                                  ))}
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    );
-                  }
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
                 }
 
-                // Standard Paragraph
                 return (
                   <p
                     key={idx}
                     className="text-[15px] sm:text-[16.5px] text-slate-700 leading-[1.8]"
                     dangerouslySetInnerHTML={{
-                      __html: formatInlineMarkdown(trimmed),
+                      __html: formatInlineMarkdown(block.text),
                     }}
                   />
                 );
