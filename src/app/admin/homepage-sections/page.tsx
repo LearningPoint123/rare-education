@@ -1073,23 +1073,32 @@ export default function HomepageSectionsCMSPage() {
 
       {/* 4. Edit/Add Card Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between p-5 border-b border-slate-200 bg-slate-50">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
-                <Edit2 className="w-4 h-4 text-[#002147]" />
-                <span>{editingCardIndex !== null ? "Edit Slider Card" : "Add New Slider Card"}</span>
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalOpen(false);
+          }}
+        >
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92dvh] flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 my-auto">
+            <div className="shrink-0 flex items-center justify-between px-4 py-3.5 sm:p-5 border-b border-slate-200 bg-slate-50">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2 min-w-0">
+                <Edit2 className="w-4 h-4 text-[#002147] shrink-0" />
+                <span className="truncate">
+                  {editingCardIndex !== null ? "Edit Slider Card" : "Add New Slider Card"}
+                </span>
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
+                aria-label="Close modal"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={saveCardModal} className="p-6 space-y-4 text-xs font-sans">
+            <form onSubmit={saveCardModal} className="flex flex-col min-h-0 flex-1 text-xs font-sans">
+              <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
               {activeKey === "student_testimonials" ? (
                 <>
                   {/* Testimonial Type Toggle */}
@@ -1097,7 +1106,7 @@ export default function HomepageSectionsCMSPage() {
                     <label className="block text-xs font-bold text-slate-800 mb-2">
                       Testimonial Category:
                     </label>
-                    <div className="flex items-center space-x-6">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
                       <label className="flex items-center space-x-2 cursor-pointer">
                         <input
                           type="radio"
@@ -1142,7 +1151,7 @@ export default function HomepageSectionsCMSPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="font-semibold text-slate-700">
                         {cardForm.testimonialType === "agent" ? "Agent / Partner Full Name:" : "Student Full Name:"}
@@ -1171,7 +1180,7 @@ export default function HomepageSectionsCMSPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="font-semibold text-slate-700">
                         {cardForm.testimonialType === "agent" ? "Partnership Role / Experience:" : "Batch / Degree Year:"}
@@ -1200,9 +1209,9 @@ export default function HomepageSectionsCMSPage() {
 
                   {/* Video Testimonial Link & Upload Field */}
                   <div className="space-y-2 p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
-                    <label className="font-bold text-rose-950 flex items-center justify-between">
+                    <label className="font-bold text-rose-950 flex flex-wrap items-center justify-between gap-1">
                       <span className="flex items-center gap-1.5 text-xs">
-                        <Play className="w-3.5 h-3.5 fill-rose-600 text-rose-600" />
+                        <Play className="w-3.5 h-3.5 fill-rose-600 text-rose-600 shrink-0" />
                         <span>Video Testimonial URL (YouTube, Vimeo, MP4):</span>
                       </span>
                       <span className="text-[10px] text-rose-700 font-semibold">Video Pop-up Player</span>
@@ -1257,7 +1266,7 @@ export default function HomepageSectionsCMSPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="font-semibold text-slate-700">Rating / Verification Badge:</label>
                       <input
@@ -1282,9 +1291,9 @@ export default function HomepageSectionsCMSPage() {
 
                   {/* Photo / Thumbnail Upload Field */}
                   <div className="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
                       <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <ImageIcon className="w-3.5 h-3.5 text-[#002147]" />
+                        <ImageIcon className="w-3.5 h-3.5 text-[#002147] shrink-0" />
                         <span>{cardForm.testimonialType === "agent" ? "Agent / Partner Photo or Banner:" : "Student Photo or Video Cover Banner:"}</span>
                       </label>
                       <span className="text-[10px] text-slate-500 font-medium">JPG, PNG, WEBP</span>
@@ -1309,16 +1318,16 @@ export default function HomepageSectionsCMSPage() {
                       </div>
                     )}
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <input
                         type="text"
                         required
                         value={cardForm.image || ""}
                         onChange={(e) => setCardForm({ ...cardForm, image: e.target.value })}
                         placeholder="https://... or /uploads/..."
-                        className="flex-1 px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#002147] text-xs font-mono"
+                        className="min-w-0 flex-1 w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#002147] text-xs font-mono"
                       />
-                      <label className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold cursor-pointer transition-colors shrink-0 shadow-2xs">
+                      <label className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold cursor-pointer transition-colors shrink-0 shadow-2xs">
                         {uploadingImage ? (
                           <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
@@ -1373,7 +1382,7 @@ export default function HomepageSectionsCMSPage() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <label className="font-semibold text-slate-700">Badge / Tag (Yellow badge):</label>
                       <input
@@ -1406,9 +1415,9 @@ export default function HomepageSectionsCMSPage() {
 
                   {/* Card Image Upload & URL */}
                   <div className="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
                       <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        <ImageIcon className="w-4 h-4 text-[#002147]" />
+                        <ImageIcon className="w-4 h-4 text-[#002147] shrink-0" />
                         <span>Card Image / Photo:</span>
                       </label>
                       <span className="text-[10px] text-slate-500 font-medium">PNG, JPG, WEBP, GIF</span>
@@ -1423,7 +1432,7 @@ export default function HomepageSectionsCMSPage() {
                           fill
                           className="object-cover"
                         />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                           <label className="px-3 py-1.5 rounded-lg bg-white/95 text-slate-900 text-xs font-bold shadow-md cursor-pointer hover:bg-white flex items-center gap-1 transition-transform active:scale-95">
                             <Upload className="w-3.5 h-3.5 text-[#002147]" />
                             <span>Change Photo</span>
@@ -1483,8 +1492,8 @@ export default function HomepageSectionsCMSPage() {
 
                     {/* Manual URL Input Option */}
                     <div className="pt-1">
-                      <div className="flex items-center gap-2">
-                        <div className="relative flex-1">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <div className="relative flex-1 min-w-0">
                           <input
                             type="text"
                             required
@@ -1494,7 +1503,7 @@ export default function HomepageSectionsCMSPage() {
                             className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#002147] text-xs font-mono"
                           />
                         </div>
-                        <label className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer transition-colors shrink-0">
+                        <label className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer transition-colors shrink-0">
                           {uploadingImage ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#002147]" />
                           ) : (
@@ -1527,7 +1536,7 @@ export default function HomepageSectionsCMSPage() {
 
                   {/* Extra news metadata if in news tab */}
                   {activeKey === "latest_news" && (
-                    <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
                       <div className="space-y-1">
                         <label className="font-semibold text-slate-700">Date Display:</label>
                         <input
@@ -1552,18 +1561,19 @@ export default function HomepageSectionsCMSPage() {
                   )}
                 </>
               )}
+              </div>
 
-              <div className="flex items-center justify-end space-x-2 pt-4 border-t border-slate-100">
+              <div className="shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 px-4 py-3 sm:px-6 sm:py-4 border-t border-slate-200 bg-slate-50/90">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-xl font-semibold cursor-pointer"
+                  className="px-4 py-2.5 sm:py-2 text-slate-700 hover:bg-slate-200/70 rounded-xl font-semibold cursor-pointer text-center"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#002147] hover:bg-[#0c396d] text-white rounded-xl font-bold shadow-xs cursor-pointer"
+                  className="px-5 py-2.5 sm:py-2 bg-[#002147] hover:bg-[#0c396d] text-white rounded-xl font-bold shadow-xs cursor-pointer text-center"
                 >
                   Apply Card
                 </button>
