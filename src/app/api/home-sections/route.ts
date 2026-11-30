@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
 import HomeSection from "@/models/HomeSection";
 
@@ -839,7 +839,12 @@ export async function POST(req: NextRequest) {
       { upsert: true, new: true, runValidators: true }
     );
 
-    revalidatePath("/");
+    try {
+      revalidateTag("home-sections", "max");
+      revalidatePath("/");
+    } catch {
+      // Ignore revalidation errors outside request context
+    }
     return NextResponse.json({ success: true, section: updated });
   } catch (err: any) {
     return NextResponse.json(

@@ -167,12 +167,6 @@ export default async function Home() {
       ? "Student Life Across Our Partner Countries"
       : rawStudentLifeTitle;
 
-  const hasLegacyUzbekOnlyStudentLife = Array.isArray(studentLifeSec?.items)
-    ? studentLifeSec.items.some((item: any) =>
-        /local Uzbek population|Delhi to Tashkent/i.test(`${item.title || ""} ${item.description || ""}`)
-      )
-    : false;
-
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
       {/* 1. Dynamic Hero Slider with Integrated Header */}
@@ -202,7 +196,7 @@ export default async function Home() {
         title={studentLifeTitle}
         linkText={studentLifeSec?.linkText || "Explore partner universities"}
         linkHref="/universities"
-        items={hasLegacyUzbekOnlyStudentLife ? undefined : studentLifeSec?.items}
+        items={studentLifeSec?.items}
       />
 
       {/* 6. Split Feature Banner (Direct Admission with Contractor) */}
