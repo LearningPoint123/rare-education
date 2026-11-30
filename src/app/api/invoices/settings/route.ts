@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
 import CompanySetting from "@/models/CompanySetting";
+import SiteSetting from "@/models/SiteSetting";
 
 export async function GET() {
   try {
@@ -29,6 +31,21 @@ export async function POST(req: NextRequest) {
     } else {
       Object.assign(setting, body);
       await setting.save();
+    }
+
+    // Sync Company Logo to Website Header & Footer (SiteSetting.logoUrl)
+    if (body.logoPath && typeof body.logoPath === "string") {
+      await SiteSetting.findOneAndUpdate(
+        {},
+        { $set: { logoUrl: body.logoPath } },
+        { upsert: true }
+      );
+      try {
+        revalidateTag("site-settings", "max");
+        revalidatePath("/", "layout");
+      } catch {
+        // Ignore revalidation errors outside request context
+      }
     }
 
     return NextResponse.json({ success: true, setting });
