@@ -19,6 +19,7 @@ import StudentTestimonials from "@/components/home/StudentTestimonials";
 import AgentTestimonials from "@/components/home/AgentTestimonials";
 import AdmissionProcess from "@/components/home/AdmissionProcess";
 import AdmissionInquirySection from "@/components/home/AdmissionInquirySection";
+import PartnerUniversityLogosSlider from "@/components/home/PartnerUniversityLogosSlider";
 import HomeFaqSection from "@/components/home/HomeFaqSection";
 import HomePopupModal from "@/components/home/HomePopupModal";
 import HomeFooter from "@/components/home/HomeFooter";
@@ -151,6 +152,10 @@ export default async function Home() {
         name: u.name,
         description: u.description || `${u.city}, ${u.country} • ${u.tuitionFeePerYear}`,
         image: u.imageUrl || "/images/campus.jpg",
+        logoUrl: u.logoUrl || "",
+        country: u.country || "",
+        city: u.city || "",
+        slug,
         link: `/university/${slug}`,
       };
     });
@@ -241,6 +246,18 @@ export default async function Home() {
         linkText={admissionSec?.linkText}
         linkHref={admissionSec?.linkHref}
         items={admissionSec?.items}
+      />
+
+      {/* 13b. Official Partner University Logos Slider (Managed via Admin Universities) */}
+      <PartnerUniversityLogosSlider
+        universities={liveAbroadUniversities.map((u: any) => ({
+          name: u.name,
+          country: u.country,
+          city: u.city,
+          logoUrl: u.logoUrl,
+          imageUrl: u.image,
+          slug: u.slug,
+        }))}
       />
 
       {/* 14. Frequently Asked Questions (Managed via Admin Panel) */}

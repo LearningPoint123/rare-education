@@ -34,6 +34,7 @@ export default function NewUniversityModal({
 }: NewUniversityModalProps) {
   const [loading, setLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [availableCountries, setAvailableCountries] = useState<{ country: string; flag: string }[]>([]);
 
@@ -73,6 +74,7 @@ export default function NewUniversityModal({
     indianMessAvailable: true,
     imageUrl:
       "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
+    logoUrl: "",
     description: "",
     ranking: "Top Government Medical University",
     websiteUrl: "",
@@ -95,6 +97,7 @@ export default function NewUniversityModal({
         mediumOfInstruction: initialData.mediumOfInstruction || "100% English Medium",
         indianMessAvailable: initialData.indianMessAvailable !== false,
         imageUrl: initialData.imageUrl || "",
+        logoUrl: initialData.logoUrl || "",
         description: initialData.description || "",
         ranking: initialData.ranking || "",
         websiteUrl: initialData.websiteUrl || "",
@@ -116,6 +119,7 @@ export default function NewUniversityModal({
         indianMessAvailable: true,
         imageUrl:
           "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
+        logoUrl: "",
         description: "",
         ranking: "Top Government Medical University",
         websiteUrl: "",
@@ -150,6 +154,35 @@ export default function NewUniversityModal({
       setError(err instanceof Error ? err.message : "Image upload failed");
     } finally {
       setUploadingImage(false);
+    }
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    setError(null);
+    try {
+      const uploadData = new FormData();
+      uploadData.append("file", file);
+      uploadData.append("folder", "university_logos");
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: uploadData,
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to upload university logo");
+      }
+      setFormData((prev) => ({
+        ...prev,
+        logoUrl: data.url || data.secure_url || "",
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Logo upload failed");
+    } finally {
+      setUploadingLogo(false);
+      e.target.value = "";
     }
   };
 
@@ -555,6 +588,77 @@ export default function NewUniversityModal({
                   }
                   className="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#002147]"
                 />
+              </div>
+            </div>
+          </div>
+
+          {/* Row 6a-2: Official University Logo (Homepage Partner Logo Slider) */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              University Official Logo / Emblem (Shown in Homepage Partner Logo Slider)
+            </label>
+            <div className="p-3.5 rounded-xl bg-blue-50/40 border border-blue-200/70 space-y-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                <div className="w-20 h-20 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 p-2 shadow-2xs relative">
+                  {formData.logoUrl ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={formData.logoUrl}
+                        alt="University logo preview"
+                        className="w-full h-full object-contain"
+                      />
+                    </>
+                  ) : (
+                    <Building2 className="w-7 h-7 text-slate-300" />
+                  )}
+                  {uploadingLogo && (
+                    <div className="absolute inset-0 bg-slate-900/60 flex items-center justify-center">
+                      <Loader2 className="w-5 h-5 animate-spin text-white" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0 space-y-2 w-full">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="px-3 py-1.5 rounded-lg bg-[#002147] text-white text-xs font-bold cursor-pointer hover:bg-[#0c2e59] transition-colors inline-flex items-center space-x-1.5">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {uploadingLogo
+                          ? "Uploading Logo..."
+                          : formData.logoUrl
+                          ? "Change University Logo"
+                          : "Upload University Logo"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleLogoUpload}
+                        className="hidden"
+                        disabled={uploadingLogo}
+                      />
+                    </label>
+                    {formData.logoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setFormData({ ...formData, logoUrl: "" })}
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold hover:bg-rose-100 transition-colors inline-flex items-center space-x-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Or paste logo image URL (PNG/WEBP transparent recommended)"
+                    value={formData.logoUrl}
+                    onChange={(e) =>
+                      setFormData({ ...formData, logoUrl: e.target.value })
+                    }
+                    className="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#002147]"
+                  />
+                </div>
               </div>
             </div>
           </div>

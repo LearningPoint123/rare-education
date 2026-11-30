@@ -118,6 +118,7 @@ export interface IUniversity extends Document {
   mediumOfInstruction: string;
   indianMessAvailable: boolean;
   imageUrl: string;
+  logoUrl?: string;
   description: string;
   ranking?: string;
   websiteUrl?: string;
@@ -204,6 +205,11 @@ const UniversitySchema = new Schema<IUniversity>(
       type: String,
       default:
         "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
+    },
+    logoUrl: {
+      type: String,
+      trim: true,
+      default: "",
     },
     description: {
       type: String,
