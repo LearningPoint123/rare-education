@@ -966,6 +966,24 @@ export default function AdminSidebar() {
                 </Link>
 
                 <Link
+                  href="/admin/resources"
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
+                    pathname === "/admin/resources"
+                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>Events, Gallery &amp; Careers</span>
+                  </div>
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    CMS
+                  </span>
+                </Link>
+
+                <Link
                   href="/student"
                   target="_blank"
                   className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-300 hover:text-white hover:bg-[#18181b]/70 transition-all border border-emerald-500/20 bg-emerald-500/5 my-1"

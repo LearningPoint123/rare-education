@@ -22,6 +22,10 @@ import {
   Send,
   UserCheck,
   Plane,
+  Calendar,
+  Camera,
+  Briefcase,
+  MessageSquareQuote,
 } from "lucide-react";
 import OxfordMenuOverlay from "@/components/home/OxfordMenuOverlay";
 import OxfordSearchOverlay from "@/components/home/OxfordSearchOverlay";
@@ -308,47 +312,69 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
                     <div className="absolute left-0 top-full pt-2 w-72 z-50">
                       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 text-slate-800">
                         <Link
-                          href="/eligibility-criteria"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <FileCheck2 className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Eligibility Criteria</p>
-                            <p className="text-[11px] text-slate-500">NEET, PCB %, age &amp; document rules</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/nmc-guidelines"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <ShieldCheck className="w-4 h-4 text-[#002147] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">NMC &amp; FMGL Guidelines</p>
-                            <p className="text-[11px] text-slate-500">2021 FMGL rules, 54+12 months &amp; NExT</p>
-                          </div>
-                        </Link>
-                        <Link
                           href="/blog"
                           onClick={() => setOpenDropdown(null)}
                           className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
                         >
                           <BookOpen className="w-4 h-4 text-[#0284c7] mt-0.5 shrink-0" />
                           <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Blogs &amp; Study Guides</p>
-                            <p className="text-[11px] text-slate-500">Latest MBBS abroad news &amp; fee guides</p>
+                            <p className="text-xs font-bold text-[#0d2139]">Blogs</p>
+                            <p className="text-[11px] text-slate-500">Latest MBBS abroad guides &amp; updates</p>
                           </div>
                         </Link>
                         <Link
-                          href="/#faq"
+                          href="/events"
+                          onClick={() => setOpenDropdown(null)}
+                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
+                        >
+                          <Calendar className="w-4 h-4 text-[#002147] mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-xs font-bold text-[#0d2139]">Events</p>
+                            <p className="text-[11px] text-slate-500">Seminars, webinars &amp; spot counselling</p>
+                          </div>
+                        </Link>
+                        <Link
+                          href="/testimonials"
+                          onClick={() => setOpenDropdown(null)}
+                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
+                        >
+                          <MessageSquareQuote className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-xs font-bold text-[#0d2139]">Testimonials</p>
+                            <p className="text-[11px] text-slate-500">Student &amp; partner video stories</p>
+                          </div>
+                        </Link>
+                        <Link
+                          href="/gallery"
+                          onClick={() => setOpenDropdown(null)}
+                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
+                        >
+                          <Camera className="w-4 h-4 text-indigo-600 mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-xs font-bold text-[#0d2139]">Gallery</p>
+                            <p className="text-[11px] text-slate-500">Campus life, hostels &amp; events photos</p>
+                          </div>
+                        </Link>
+                        <Link
+                          href="/faq"
                           onClick={() => setOpenDropdown(null)}
                           className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
                         >
                           <HelpCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
                           <div>
                             <p className="text-xs font-bold text-[#0d2139]">FAQs</p>
-                            <p className="text-[11px] text-slate-500">Common parent &amp; student questions</p>
+                            <p className="text-[11px] text-slate-500">Common student &amp; parent questions</p>
+                          </div>
+                        </Link>
+                        <Link
+                          href="/career"
+                          onClick={() => setOpenDropdown(null)}
+                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
+                        >
+                          <Briefcase className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
+                          <div>
+                            <p className="text-xs font-bold text-[#0d2139]">Career</p>
+                            <p className="text-[11px] text-slate-500">Open roles at Rare Education</p>
                           </div>
                         </Link>
                       </div>
