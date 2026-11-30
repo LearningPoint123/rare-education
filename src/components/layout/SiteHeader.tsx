@@ -356,43 +356,15 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
                   )}
                 </li>
 
-                {/* 5. Contact */}
-                <li
-                  className="relative group"
-                  onMouseEnter={() => setOpenDropdown("contact")}
-                  onMouseLeave={() => setOpenDropdown(null)}
-                >
-                  <button
+                {/* 5. Contact (Direct Link) */}
+                <li className="relative group">
+                  <Link
+                    href="/contact"
+                    onClick={() => setOpenDropdown(null)}
                     className="flex items-center gap-1 py-2 hover:text-blue-400 focus:outline-none cursor-pointer transition-colors"
-                    type="button"
-                    onClick={() => toggleMenu("contact")}
-                    aria-expanded={openDropdown === "contact"}
                   >
                     <span>Contact</span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${
-                        openDropdown === "contact" ? "rotate-180 text-blue-400" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {openDropdown === "contact" && (
-                    <div className="absolute right-0 top-full pt-2 w-64 z-50">
-                      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 text-slate-800">
-                        <Link
-                          href="/contact"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <PhoneCall className="w-4 h-4 text-[#002147] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Contact Admission Desk</p>
-                            <p className="text-[11px] text-slate-500">Call, WhatsApp or visit our offices</p>
-                          </div>
-                        </Link>
-                      </div>
-                    </div>
-                  )}
+                  </Link>
                 </li>
               </ul>
             </div>
