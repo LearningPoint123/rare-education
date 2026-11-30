@@ -681,28 +681,28 @@ export default function CourseSearch() {
       {/* ========================================================
           1. EXACT OXFORD SEARCH BANNER (MATCHING SECOND IMAGE)
           ======================================================== */}
-      <section id="search" className="bg-[#00152e] text-white py-10 sm:py-14 border-t border-white/10">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          <div className="bg-[#002147] border border-white/10 rounded-[4px] p-6 sm:p-8 lg:p-10 shadow-2xl relative">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-10">
+      <section id="search" className="bg-[#00152e] text-white py-8 sm:py-14 border-t border-white/10">
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 md:px-10">
+          <div className="bg-[#002147] border border-white/10 rounded-[4px] p-4 sm:p-8 lg:p-10 shadow-2xl relative">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 lg:gap-10">
               {/* Left Headline: Tiempos Headline Light (300) */}
-              <div className="max-w-xl">
+              <div className="max-w-xl min-w-0">
                 <h2 className="heading-tiempos-h2 font-tiempos">
                   Start your medical journey; search our courses now.
                 </h2>
               </div>
 
               {/* Right Controls: Radios + Search Input & Cyan Button */}
-              <div ref={dropdownRef} className="flex flex-col space-y-3.5 w-full lg:w-auto relative">
+              <div ref={dropdownRef} className="flex flex-col space-y-3 sm:space-y-3.5 w-full min-w-0 lg:w-auto relative">
                 {/* Radio Selectors (MBBS / MD vs Postgraduate) */}
-                <div className="flex items-center space-x-7 text-white text-sm sm:text-[15px] font-medium font-dm-sans">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:gap-x-7 text-white text-xs sm:text-[15px] font-medium font-dm-sans">
                   {/* MBBS / MD Radio */}
                   <label
                     onClick={() => setStudyLevel("MBBS/MD")}
-                    className="flex items-center space-x-2.5 cursor-pointer group select-none"
+                    className="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer group select-none"
                   >
                     <span
-                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all ${
+                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all shrink-0 ${
                         studyLevel === "MBBS/MD"
                           ? "border-2 border-[#00c0f3] bg-transparent"
                           : "border border-sky-400/60 bg-transparent group-hover:border-sky-300"
@@ -726,10 +726,10 @@ export default function CourseSearch() {
                   {/* Postgraduate Radio */}
                   <label
                     onClick={() => setStudyLevel("Postgraduate")}
-                    className="flex items-center space-x-2.5 cursor-pointer group select-none"
+                    className="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer group select-none"
                   >
                     <span
-                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all ${
+                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all shrink-0 ${
                         studyLevel === "Postgraduate"
                           ? "border-2 border-[#00c0f3] bg-transparent"
                           : "border border-sky-400/60 bg-transparent group-hover:border-sky-300"
@@ -754,7 +754,7 @@ export default function CourseSearch() {
                 {/* Search Form: White Input + Bright Cyan Button */}
                 <form
                   onSubmit={handleSearchSubmit}
-                  className="flex items-center w-full sm:w-[420px] lg:w-[450px] shadow-lg relative"
+                  className="flex items-center w-full max-w-full sm:w-[420px] lg:w-[450px] shadow-lg relative rounded-[4px] overflow-hidden"
                 >
                   <input
                     type="text"
@@ -764,22 +764,22 @@ export default function CourseSearch() {
                       setIsDropdownOpen(true);
                     }}
                     onFocus={() => setIsDropdownOpen(true)}
-                    placeholder="Search courses, universities, countries, blogs..."
-                    className="flex-1 bg-white text-slate-900 placeholder:text-slate-400 font-sans text-sm sm:text-[15px] px-4 py-2.5 sm:py-3 rounded-l-[4px] focus:outline-none border-0 h-11 sm:h-12"
+                    placeholder="Search courses, universities, countries..."
+                    className="min-w-0 flex-1 w-full bg-white text-slate-900 placeholder:text-slate-400 font-sans text-xs sm:text-[15px] px-3 sm:px-4 py-2.5 sm:py-3 rounded-l-[4px] focus:outline-none border-0 h-11 sm:h-12"
                   />
 
                   <button
                     type="submit"
-                    className="bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-sm sm:text-[15px] px-5 sm:px-6 rounded-r-[4px] transition-colors flex items-center space-x-1.5 cursor-pointer shrink-0 font-dm-sans h-11 sm:h-12"
+                    className="bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-xs sm:text-[15px] px-3.5 sm:px-6 rounded-r-[4px] transition-colors flex items-center space-x-1 sm:space-x-1.5 cursor-pointer shrink-0 font-dm-sans h-11 sm:h-12"
                   >
                     <span>Search</span>
-                    <Search className="w-4 h-4 text-[#002147] stroke-[2.5]" />
+                    <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#002147] stroke-[2.5]" />
                   </button>
                 </form>
 
                 {/* Instant Search Results Dropdown Overlay */}
                 {isDropdownOpen && (
-                  <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-[#001733] border border-cyan-400/30 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 w-full sm:w-[480px]">
+                  <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-[#001733] border border-cyan-400/30 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 w-full sm:w-[480px] max-w-full">
                     {/* Category Filter Tabs */}
                     <div className="p-2 bg-[#001124] border-b border-white/10 flex items-center justify-between text-xs text-slate-400">
                       <div className="flex items-center space-x-1 overflow-x-auto scrollbar-none py-0.5">
