@@ -189,6 +189,73 @@ export default async function AboutPage() {
         </div>
       </section>
 
+      {/* 2b. About Rare Education Section (Right After Hero) */}
+      <section id="about-rare" className="bg-white py-12 sm:py-16 border-b border-slate-200/80">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left Column: Image */}
+            <div className="lg:col-span-5">
+              <div className="relative rounded-2xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-100 aspect-[4/3] sm:aspect-[16/11] lg:aspect-[4/3]">
+                <Image
+                  src="/images/about-rare-education.jpg"
+                  alt="About Rare Education - Official MBBS Abroad Admissions"
+                  fill
+                  className="object-cover object-center"
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  priority
+                />
+                <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#00152e]/80 via-[#00152e]/30 to-transparent" />
+                <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-white">
+                  <span className="text-xs font-bold tracking-wide uppercase text-[#ffdf00]">
+                    Rare Education • Rare Global
+                  </span>
+                  <span className="text-[11px] font-semibold bg-white/15 backdrop-blur-xs px-2.5 py-0.5 rounded-full border border-white/20">
+                    Official Partner Desk
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: About Rare Content */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[#1e3e8a] text-[11px] font-bold uppercase tracking-wider">
+                <span>About Rare Education</span>
+              </div>
+
+              <h2 className="heading-tiempos-h2-dark font-tiempos">
+                Trusted Official Partner for MBBS Abroad
+              </h2>
+
+              <div className="space-y-3.5 text-sm sm:text-base text-slate-700 leading-relaxed font-dm-sans">
+                <p>
+                  <strong className="text-[#002147]">Rare Education</strong> is a dedicated international medical admission consultancy committed to guiding Indian NEET aspirants into NMC &amp; WHO recognized partner medical universities across <strong className="text-[#002147]">Uzbekistan, Mongolia, and the Philippines</strong>.
+                </p>
+                <p>
+                  With direct institutional tie-ups across our <strong className="text-[#002147]">8 official partner universities</strong>, we ensure 100% transparent fee schedules, official admission invitation letters, MEA apostille &amp; visa assistance, dedicated Indian hostels &amp; homely mess facilities, and continuous on-ground student support from admission through graduation.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                {[
+                  "Direct Official University Admissions (Zero Sub-Agents)",
+                  "100% English-Medium NMC Compliant MBBS Programs",
+                  "Dedicated Indian Mess & Safe Separate Hostels",
+                  "End-to-End Visa, Travel & On-Campus Student Care",
+                ].map((point) => (
+                  <div
+                    key={point}
+                    className="flex items-start gap-2.5 p-3 rounded-xl bg-[#f8fafc] border border-slate-200/80 text-xs sm:text-[13px] font-semibold text-slate-800"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>{point}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 3. Milestone Stats Bar */}
       <section id="contractor" className="bg-white border-b border-slate-200 py-8 sm:py-10 shadow-2xs">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">

@@ -105,40 +105,27 @@ export default function PartnerUniversityLogosSlider({
               <Link
                 key={`${uni.slug}-${idx}`}
                 href={`/university/${uni.slug}`}
-                className="group w-[210px] sm:w-[240px] shrink-0 bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-2xs hover:shadow-lg transition-all duration-300 p-5 flex flex-col items-center text-center justify-between gap-3.5"
+                title={uni.name}
+                aria-label={uni.name}
+                className="group w-[150px] h-[110px] sm:w-[180px] sm:h-[126px] shrink-0 bg-white rounded-2xl border border-slate-200/90 hover:border-blue-300 shadow-2xs hover:shadow-lg transition-all duration-300 p-4 flex items-center justify-center overflow-hidden"
               >
-                {/* Logo Container */}
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-slate-50/80 border border-slate-100 flex items-center justify-center p-3 overflow-hidden group-hover:scale-105 transition-transform duration-300">
-                  {uni.logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={uni.logoUrl}
-                      alt={`${uni.name} logo`}
-                      className="w-full h-full object-contain"
-                    />
-                  ) : uni.imageUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={uni.imageUrl}
-                      alt={uni.name}
-                      className="w-full h-full object-cover rounded-xl"
-                    />
-                  ) : (
-                    <div className="w-full h-full rounded-xl bg-[#002147]/5 flex items-center justify-center text-[#002147]">
-                      <Building2 className="w-10 h-10" />
-                    </div>
-                  )}
-                </div>
-
-                {/* University Name & Country */}
-                <div className="space-y-1 w-full">
-                  <h3 className="text-xs sm:text-[13px] font-bold text-[#0d2139] group-hover:text-[#1e3e8a] transition-colors line-clamp-2 leading-snug">
-                    {uni.name}
-                  </h3>
-                  <p className="text-[11px] text-slate-500 font-medium truncate">
-                    {uni.city ? `${uni.city}, ${uni.country}` : uni.country}
-                  </p>
-                </div>
+                {uni.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={uni.logoUrl}
+                    alt={`${uni.name} logo`}
+                    className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : uni.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={uni.imageUrl}
+                    alt={uni.name}
+                    className="w-full h-full object-contain rounded-lg group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <Building2 className="w-10 h-10 text-[#002147]/40" />
+                )}
               </Link>
             ))}
           </div>

@@ -32,6 +32,7 @@ import {
   Clock,
   ShieldCheck,
   Layers,
+  Upload,
 } from "lucide-react";
 import NewUniversityModal from "@/components/admin/NewUniversityModal";
 import ManageCoursesModal from "@/components/admin/ManageCoursesModal";
@@ -55,6 +56,7 @@ interface AdminUniversity {
   mediumOfInstruction: string;
   indianMessAvailable: boolean;
   imageUrl: string;
+  logoUrl?: string;
   description: string;
   ranking?: string;
   websiteUrl?: string;
@@ -115,6 +117,47 @@ export default function AdminUniversitiesPage() {
   // 2. University Modal
   const [isUniModalOpen, setIsUniModalOpen] = useState(false);
   const [editingUniversity, setEditingUniversity] = useState<AdminUniversity | null>(null);
+  const [uploadingLogoId, setUploadingLogoId] = useState<string | null>(null);
+
+  const handleQuickLogoUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    uni: AdminUniversity
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogoId(uni._id);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "university_logos");
+      const uploadRes = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok || !uploadData.success) {
+        throw new Error(uploadData.error || "Logo upload failed");
+      }
+      const logoUrl = uploadData.url || uploadData.secure_url || "";
+      const saveRes = await fetch(`/api/universities/${uni._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ logoUrl }),
+      });
+      if (!saveRes.ok) {
+        throw new Error("Failed to save university logo");
+      }
+      setUniversities((prev) =>
+        prev.map((u) => (u._id === uni._id ? { ...u, logoUrl } : u))
+      );
+      showToast(`${uni.name} logo updated & synced to homepage!`);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to upload logo");
+    } finally {
+      setUploadingLogoId(null);
+      e.target.value = "";
+    }
+  };
 
   // 3. Manage Specific Uni Courses Modal
   const [isManageCoursesModalOpen, setIsManageCoursesModalOpen] = useState(false);
@@ -913,9 +956,42 @@ export default function AdminUniversitiesPage() {
                                     </>
                                   )}
                                 </div>
+                              {/* Quick University Logo Preview + 1-Click Upload */}
+                              <div className="flex items-center space-x-2 mt-1.5">
+                                {uni.logoUrl && (
+                                  <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 p-0.5 flex items-center justify-center shrink-0">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                      src={uni.logoUrl}
+                                      alt={`${uni.name} logo`}
+                                      className="w-full h-full object-contain"
+                                    />
+                                  </div>
+                                )}
+                                <label className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 text-[#002147] border border-blue-200 text-[10px] font-bold cursor-pointer transition-colors">
+                                  {uploadingLogoId === uni._id ? (
+                                    <>
+                                      <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                      <span>Uploading...</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Upload className="w-2.5 h-2.5" />
+                                      <span>{uni.logoUrl ? "Change Logo" : "Upload Logo"}</span>
+                                    </>
+                                  )}
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    disabled={uploadingLogoId !== null}
+                                    onChange={(e) => handleQuickLogoUpload(e, uni)}
+                                  />
+                                </label>
                               </div>
                             </div>
-                          </td>
+                          </div>
+                        </td>
 
                           {/* Country & City */}
                           <td className="py-4 px-4">
@@ -1034,6 +1110,16 @@ export default function AdminUniversitiesPage() {
                             NMC Approved
                           </div>
                         )}
+                        {uni.logoUrl && (
+                          <div className="absolute bottom-3 right-3 w-12 h-12 rounded-xl bg-white/95 border border-slate-200 shadow-md p-1.5 flex items-center justify-center">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={uni.logoUrl}
+                              alt={`${uni.name} logo`}
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                        )}
                       </div>
 
                       <div className="p-5 space-y-3">
@@ -1076,18 +1162,41 @@ export default function AdminUniversitiesPage() {
                       </div>
                     </div>
 
-                    <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setManagingCoursesUni(uni);
-                          setIsManageCoursesModalOpen(true);
-                        }}
-                        className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-extrabold text-xs border border-amber-200 transition-colors cursor-pointer"
-                      >
-                        <BookOpen className="w-3.5 h-3.5 text-amber-600" />
-                        <span>{uniCoursesCount} Courses</span>
-                      </button>
+                    <div className="p-4 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setManagingCoursesUni(uni);
+                            setIsManageCoursesModalOpen(true);
+                          }}
+                          className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-extrabold text-xs border border-amber-200 transition-colors cursor-pointer"
+                        >
+                          <BookOpen className="w-3.5 h-3.5 text-amber-600" />
+                          <span>{uniCoursesCount} Courses</span>
+                        </button>
+
+                        <label className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#002147] font-bold text-xs border border-blue-200 transition-colors cursor-pointer">
+                          {uploadingLogoId === uni._id ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>Uploading...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{uni.logoUrl ? "Change Logo" : "Upload Logo"}</span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={uploadingLogoId !== null}
+                            onChange={(e) => handleQuickLogoUpload(e, uni)}
+                          />
+                        </label>
+                      </div>
 
                       <div className="flex items-center space-x-1">
                         <button
