@@ -379,11 +379,11 @@ export default function HomeFooter({
       {/* Deep Institutional Navy Copyright Bar */}
       <div className="bg-[#00152e] text-slate-400 text-xs py-5 border-t border-white/10">
         <div className="max-w-[1360px] mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4 font-dm-sans">
-          <p>© 2026 Rare Education. All rights reserved. Designed and Developed by RARE EDUTECH.</p>
+          <p>© 2026 Rare Education. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-6">
-            <Link href="#privacy" className="hover:text-white transition-colors">Privacy policy</Link>
-            <Link href="#terms" className="hover:text-white transition-colors">Terms of service</Link>
-            <Link href="#cookies" className="hover:text-white transition-colors">Cookie statement</Link>
+            <Link href="/privacy-policy" className="hover:text-white transition-colors">Privacy policy</Link>
+            <Link href="/terms-of-service" className="hover:text-white transition-colors">Terms of service</Link>
+            <Link href="/cookie-statement" className="hover:text-white transition-colors">Cookie statement</Link>
             <Link href="/robots.txt" target="_blank" className="hover:text-white transition-colors">robots.txt</Link>
             <Link href="/sitemap.xml" target="_blank" className="hover:text-white transition-colors">sitemap.xml</Link>
           </div>

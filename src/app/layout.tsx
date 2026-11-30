@@ -26,12 +26,13 @@ export const metadata: Metadata = {
     template: "%s | Rare Education",
   },
   description:
-    "Rare Education is your trusted gateway for MBBS and Higher Education abroad in Uzbekistan, Russia, Kazakhstan, Georgia, and Europe. 100% transparent admissions in NMC and WHO recognized government universities.",
+    "Rare Education is your trusted gateway for MBBS Abroad in Uzbekistan, Mongolia, and the Philippines. 100% transparent admissions in NMC and WHO recognized government universities.",
   keywords: [
     "Rare Education",
     "MBBS Abroad",
-    "Study in Uzbekistan",
-    "MBBS in Russia",
+    "MBBS in Uzbekistan",
+    "MBBS in Mongolia",
+    "MBBS in Philippines",
     "Medical Admissions Abroad",
     "NMC Approved Medical Universities",
     "Study Abroad Consultancy",
@@ -67,7 +68,7 @@ export const metadata: Metadata = {
     url: siteUrl,
     title: "Rare Education | Premier Overseas Education & MBBS Abroad Admissions",
     description:
-      "Guiding students toward global medical careers with direct admissions in top government medical universities in Uzbekistan, Russia, Kazakhstan, and Europe.",
+      "Guiding students toward global medical careers with direct admissions in top government medical universities in Uzbekistan, Mongolia, and the Philippines.",
     siteName: "Rare Education",
     images: [
       {
@@ -80,7 +81,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Rare Education | Premier Overseas Education & MBBS Abroad Admissions",
     description:
-      "Guiding students toward global medical careers with direct admissions in top government medical universities in Uzbekistan, Russia, Kazakhstan, and Europe.",
+      "Guiding students toward global medical careers with direct admissions in top government medical universities in Uzbekistan, Mongolia, and the Philippines.",
     images: ["/images/logo/main-logo.webp"],
   },
 };

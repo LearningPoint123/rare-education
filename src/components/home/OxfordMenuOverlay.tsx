@@ -494,8 +494,8 @@ export default function OxfordMenuOverlay({
 
                 <p className="text-white/90 text-sm sm:text-[15px] leading-relaxed max-w-sm drop-shadow-xs font-normal">
                   Empowering aspiring doctors with direct admissions into premier NMC
-                  & WHO recognized government medical universities in Uzbekistan, Russia,
-                  and Kazakhstan.
+                  &amp; WHO recognized government medical universities in Uzbekistan,
+                  Mongolia, and the Philippines.
                 </p>
 
                 {/* Bright Cyan Action Button */}

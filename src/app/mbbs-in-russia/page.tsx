@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function MbbsInRussiaPage() {
-  redirect("/");
+export default function MbbsInRussiaRedirect() {
+  redirect("/universities");
 }

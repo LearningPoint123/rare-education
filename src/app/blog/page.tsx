@@ -11,13 +11,14 @@ export const metadata: Metadata = {
   title:
     "Educational Blogs & MBBS Abroad Admissions Articles | Rare Education",
   description:
-    "Authoritative articles and admission guides on MBBS in Uzbekistan, Russia, Kazakhstan, Kyrgyzstan, Philippines, Georgia, and Bangladesh. NMC Gazette compliance, FMGE/NExT preparation tips, fee structures, and campus life.",
+    "Authoritative articles and admission guides on MBBS in Uzbekistan, Mongolia, and the Philippines. NMC Gazette compliance, FMGE/NExT preparation tips, fee structures, and campus life.",
   keywords: [
     "MBBS Abroad Blog",
     "Medical Education Articles",
     "NMC Guidelines 2021",
     "MBBS in Uzbekistan",
-    "MBBS in Russia",
+    "MBBS in Mongolia",
+    "MBBS in Philippines",
     "FMGE Exam Tips",
     "NExT Exam Preparation",
     "Medical College Fees",

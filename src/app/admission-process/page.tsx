@@ -30,7 +30,7 @@ import {
 export const metadata: Metadata = {
   title: "MBBS Abroad Admission Process 2026-27 | Step-by-Step Guide | Rare Education",
   description:
-    "Complete step-by-step admission roadmap for MBBS abroad in Uzbekistan, Russia, Kazakhstan & Europe. Provisional admission letters issued in 48-72 hours. Check documents required & visa timelines.",
+    "Complete step-by-step admission roadmap for MBBS abroad in Uzbekistan, Mongolia, and the Philippines. Provisional admission letters issued in 48-72 hours. Check documents required & visa timelines.",
   keywords: [
     "MBBS abroad admission process 2026",
     "Step by step MBBS admission process",

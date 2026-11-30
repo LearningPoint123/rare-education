@@ -366,24 +366,12 @@ const COUNTRY_COMPARISONS = [
     focus: "Programme details, clinical exposure, language, climate and overall cost",
   },
   {
-    country: "Kazakhstan",
-    focus: "University status, programme structure, clinical training and living expenses",
-  },
-  {
     country: "Uzbekistan",
-    focus: "University credentials, English-medium teaching and fees",
+    focus: "University credentials, English-medium teaching, 2.5–3 hr Delhi flights and fees",
   },
   {
-    country: "Georgia",
-    focus: "Admission requirements, university recognition and total cost",
-  },
-  {
-    country: "Russia",
-    focus: "University selection, language and clinical training",
-  },
-  {
-    country: "Kyrgyzstan",
-    focus: "University credentials, internship and accommodation",
+    country: "Philippines",
+    focus: "100% English-speaking environment, US-patterned MD curriculum and tropical climate",
   },
 ];
 

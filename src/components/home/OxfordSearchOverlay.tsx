@@ -189,7 +189,7 @@ export default function OxfordSearchOverlay({
 
         {/* Explanatory Copy */}
         <p className="text-white/85 text-sm sm:text-base md:text-lg leading-relaxed max-w-2xl mb-8 font-normal font-sans">
-          Search top NMC recognized government medical universities abroad, MBBS destinations in Uzbekistan & Russia, fee structures, and direct admission procedures.
+          Search top NMC recognized government medical universities abroad, MBBS destinations in Uzbekistan, Mongolia &amp; Philippines, fee structures, and direct admission procedures.
         </p>
 
         {/* Central Search Form */}
@@ -200,7 +200,7 @@ export default function OxfordSearchOverlay({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search MBBS in Uzbekistan, Russia, medical universities, fees..."
+              placeholder="Search MBBS in Uzbekistan, Mongolia, Philippines, universities, fees..."
               className="w-full bg-transparent px-5 py-4 text-white placeholder-white/50 text-base sm:text-lg focus:outline-none"
             />
             <button

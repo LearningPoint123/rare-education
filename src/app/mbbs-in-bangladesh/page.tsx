@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
-export default function MbbsInBangladeshPage() {
-  redirect("/");
+export default function MbbsInBangladeshRedirect() {
+  redirect("/universities");
 }

@@ -9,8 +9,8 @@ export default function JsonLd() {
         url: "https://rareeducation.com",
         logo: "https://rareeducation.com/images/logo/main-logo.webp",
         description:
-          "Rare Education is a premier overseas education consultancy specializing in MBBS Abroad and international university admissions across Uzbekistan, Russia, Kazakhstan, Georgia, and Europe.",
-        areaServed: ["India", "Uzbekistan", "Russia", "Kazakhstan", "Georgia"],
+          "Rare Education is a premier overseas education consultancy specializing in MBBS Abroad and international university admissions across Uzbekistan, Mongolia, and the Philippines.",
+        areaServed: ["India", "Uzbekistan", "Mongolia", "Philippines"],
         serviceType: [
           "MBBS Abroad Admissions",
           "Overseas University Selection",

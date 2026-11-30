@@ -57,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 0.85,
     },
-    // Country Destination Hubs
+    // Country Destination Hubs (Active 3 Countries Only)
     {
       url: `${baseUrl}/mbbs-in-uzbekistan`,
       lastModified: now,
@@ -65,43 +65,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.95,
     },
     {
-      url: `${baseUrl}/mbbs-in-russia`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/mbbs-in-kazakhstan`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/mbbs-in-kyrgyzstan`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/mbbs-in-georgia`,
+      url: `${baseUrl}/mbbs-in-mongolia`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${baseUrl}/mbbs-in-philippines`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/mbbs-in-bangladesh`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/mbbs-in-mongolia`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
