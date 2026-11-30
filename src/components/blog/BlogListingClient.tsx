@@ -115,54 +115,56 @@ export default function BlogListingClient({
         </div>
       </nav>
 
-      {/* 2. Hero Section */}
-      <section className="bg-gradient-to-b from-[#f4f7fa] to-white pt-12 pb-10 border-b border-slate-200/80">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 text-center space-y-4">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full text-xs font-bold bg-[#ffdf00]/20 text-slate-900 border border-[#ffdf00]/40">
-            <BookOpen className="w-3.5 h-3.5 text-[#002147]" />
-            <span>Verified Medical Guidance</span>
+      {/* 2. Hero Section (Matching All Other Resource Pages) */}
+      <section className="bg-gradient-to-br from-[#00152e] via-[#002147] to-[#072a57] text-white py-12 sm:py-16">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-5">
+          <div className="space-y-4 max-w-3xl">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#ffdf00] text-xs font-bold uppercase tracking-wider">
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Verified Medical Guidance</span>
+            </span>
+
+            <h1 className="heading-tiempos-h2 font-tiempos">
+              Medical Education Insights &amp; Abroad Admissions Blog
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-dm-sans max-w-2xl">
+              Authentic guides, NMC 2021 regulatory updates, university reviews, and FMGE/NExT
+              preparation roadmaps authored by senior medical doctors and abroad consultants.
+            </p>
           </div>
 
-          <h1 className="heading-tiempos-h1 font-tiempos text-slate-950 max-w-4xl mx-auto leading-tight">
-            Medical Education Insights & Abroad Admissions Blog
-          </h1>
-
-          <p className="text-slate-600 text-sm sm:text-base max-w-2xl mx-auto font-dm-sans leading-relaxed">
-            Authentic guides, NMC 2021 regulatory updates, university reviews, and FMGE/NExT preparation roadmaps authored by senior medical doctors and abroad consultants.
-          </p>
-
-          {/* Search Bar */}
-          <div className="pt-4 max-w-xl mx-auto">
-            <div className="relative">
-              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-3.5" />
+          {/* Search Bar & Category Filter Pills */}
+          <div className="pt-2 space-y-4">
+            <div className="relative max-w-xl">
+              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search articles by topic, university, NMC, fees..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-12 pr-4 py-3 bg-white border border-slate-300 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] shadow-sm transition-all text-slate-900 placeholder:text-slate-400"
+                className="w-full pl-11 pr-4 py-3 bg-white border border-white/20 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#00c0f3] shadow-lg transition-all text-slate-900 placeholder:text-slate-400"
               />
             </div>
-          </div>
 
-          {/* Category Filter Pills */}
-          <div className="pt-3 flex flex-wrap items-center justify-center gap-2">
-            {categories.map((cat) => {
-              const active = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    active
-                      ? "bg-[#002147] text-white shadow-sm ring-2 ring-[#002147]/20"
-                      : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:bg-slate-50"
-                  }`}
+            <div className="flex flex-wrap items-center gap-2">
+              {categories.map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      active
+                        ? "bg-[#00c0f3] text-[#002147] shadow-sm"
+                        : "bg-white/10 text-white/90 hover:bg-white/20 border border-white/15"
+                    }`}
                 >
                   {cat}
                 </button>
               );
             })}
+            </div>
           </div>
         </div>
       </section>
