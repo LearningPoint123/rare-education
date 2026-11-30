@@ -203,51 +203,69 @@ export default async function AboutPage() {
       <SiteHeader logoUrl={logoUrl} />
 
       {/* 2. Page Hero Banner */}
-      <section className="relative bg-[#00152e] text-white py-14 sm:py-20 overflow-hidden border-b border-white/10">
+      <section className="relative bg-[#00152e] text-white pt-12 sm:pt-16 pb-10 lg:pb-0 overflow-hidden border-b border-white/10">
         <div className="absolute inset-0 bg-gradient-to-r from-[#00152e] via-[#002147]/90 to-[#00152e] opacity-95 pointer-events-none" />
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl pointer-events-none" />
 
         <div className="relative max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
-          <nav className="flex items-center space-x-2 text-xs text-cyan-300 font-semibold mb-4">
-            <Link href="/" className="hover:text-white transition-colors flex items-center gap-1">
-              <Home className="w-3.5 h-3.5" />
-              <span>Home</span>
-            </Link>
-            <span className="text-white/40">/</span>
-            <span className="text-white">About Us</span>
-          </nav>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Left Half: Breadcrumb + Hero Content */}
+            <div className="lg:col-span-7 lg:pb-16">
+              <nav className="flex items-center space-x-2 text-xs text-cyan-300 font-semibold mb-4">
+                <Link href="/" className="hover:text-white transition-colors flex items-center gap-1">
+                  <Home className="w-3.5 h-3.5" />
+                  <span>Home</span>
+                </Link>
+                <span className="text-white/40">/</span>
+                <span className="text-white">About Us</span>
+              </nav>
 
-          <div className="max-w-3xl">
-            <div className="flex items-center space-x-2 mb-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#00c0f3] animate-pulse" />
-              <span className="text-xs font-bold uppercase tracking-wider text-[#00c0f3]">
-                About Rare Education
-              </span>
+              <div className="max-w-2xl">
+                <div className="flex items-center space-x-2 mb-3">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#00c0f3] animate-pulse" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#00c0f3]">
+                    About Rare Education
+                  </span>
+                </div>
+                <h1 className="heading-tiempos-h2 font-tiempos mb-4">
+                  Building Ethical, Transparent Pathways to Global Medical Degrees
+                </h1>
+                <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-dm-sans">
+                  Rare Education is an official university admission partner guiding Indian NEET
+                  aspirants into NMC &amp; WHO recognized MBBS programs across Uzbekistan, Mongolia, and
+                  the Philippines with complete transparency and on-ground student care.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-6">
+                  <Link
+                    href="/contact"
+                    className="inline-flex items-center space-x-2 bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-md transition-all shadow-lg active:scale-95"
+                  >
+                    <span>Apply Now</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="#our-journey"
+                    className="inline-flex items-center space-x-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-5 py-3.5 rounded-md transition-all border border-white/20"
+                  >
+                    <span>Explore Our Journey</span>
+                  </Link>
+                </div>
+              </div>
             </div>
-            <h1 className="heading-tiempos-h2 font-tiempos mb-4">
-              Building Ethical, Transparent Pathways to Global Medical Degrees
-            </h1>
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-dm-sans">
-              Rare Education is an official university admission partner guiding Indian NEET
-              aspirants into NMC &amp; WHO recognized MBBS programs across Uzbekistan, Mongolia, and
-              the Philippines with complete transparency and on-ground student care.
-            </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-6">
-              <Link
-                href="/contact"
-                className="inline-flex items-center space-x-2 bg-[#00c0f3] hover:bg-[#00a8d6] text-[#002147] font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-md transition-all shadow-lg active:scale-95"
-              >
-                <span>Apply Now</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="#our-journey"
-                className="inline-flex items-center space-x-2 bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-5 py-3.5 rounded-md transition-all border border-white/20"
-              >
-                <span>Explore Our Journey</span>
-              </Link>
+            {/* Right Half: Cutout Visual */}
+            <div className="lg:col-span-5 flex items-end justify-center lg:justify-end self-end">
+              <div className="relative w-full max-w-[420px] sm:max-w-[460px] lg:max-w-[500px] flex items-end justify-center">
+                <div className="absolute bottom-6 inset-x-10 h-44 bg-[#00c0f3]/15 rounded-full blur-3xl pointer-events-none" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/images/about-hero-visual.png"
+                  alt="Rare Education Global Medical Admissions"
+                  className="relative z-10 w-full h-auto max-h-[360px] sm:max-h-[420px] object-contain object-bottom drop-shadow-[0_14px_32px_rgba(0,0,0,0.45)]"
+                />
+              </div>
             </div>
           </div>
         </div>
