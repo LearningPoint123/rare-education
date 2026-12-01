@@ -11,10 +11,25 @@ import { FaqClientView } from "@/components/resources/ResourceInteractiveViews";
 import { Home, ChevronRight, HelpCircle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "MBBS Abroad Frequently Asked Questions (FAQs) | Rare Education",
+  title: "MBBS Abroad Frequently Asked Questions (FAQs)",
   description:
     "Find answers to common questions about MBBS in Uzbekistan, Mongolia, and the Philippines — NEET rules, NMC FMGL compliance, fees, Indian hostels, and visas.",
   alternates: { canonical: "/faq" },
+  openGraph: {
+    title: "MBBS Abroad FAQs | Rare Education",
+    description:
+      "Verified answers on NMC 2021 guidelines, NEET requirements, tuition fees, Indian mess & visa process for MBBS in Uzbekistan, Mongolia & Philippines.",
+    url: "/faq",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS Abroad FAQs | Rare Education",
+    description:
+      "Clear answers on NMC 2021 compliance, NEET eligibility, fees & hostels for MBBS abroad.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getPageData() {
@@ -44,8 +59,37 @@ export default async function FaqPage() {
     ? socialLinks.whatsapp
     : `https://wa.me/${(socialLinks.whatsapp || "918707525025").replace(/[^0-9]/g, "")}`;
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        mainEntity: (faqs || []).map((item: { question: string; answer: string }) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: item.answer,
+          },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+          { "@type": "ListItem", position: 2, name: "FAQs", item: `${siteUrl}/faq` },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+      />
       <SiteHeader logoUrl={logoUrl} />
 
       <nav aria-label="Breadcrumb" className="w-full bg-[#f8fafc] border-b border-slate-200 py-3">

@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/og/why-choose-us-og.jpg",
+        url: "/images/about-rare-education.webp",
         width: 1200,
         height: 630,
         alt: "Why Choose Rare Education for MBBS Abroad",
@@ -69,6 +69,7 @@ export const metadata: Metadata = {
     title: "Why Choose Rare Education | Official MBBS Contractor",
     description:
       "The #1 official university contractor for Indian medical aspirants. 100% NMC compliant, authentic Indian mess, 24x7 coordinators on campus.",
+    images: ["/images/about-rare-education.webp"],
   },
 };
 

@@ -17,31 +17,48 @@ const tiemposFallback = Newsreader({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com";
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  applicationName: "Rare Education",
+  category: "Education",
   title: {
-    default: "Rare Education | Premier Overseas Education & MBBS Abroad Admissions",
+    default:
+      "Rare Education | Official University Contractor for MBBS Abroad (Uzbekistan, Mongolia & Philippines)",
     template: "%s | Rare Education",
   },
   description:
-    "Rare Education is your trusted gateway for MBBS Abroad in Uzbekistan, Mongolia, and the Philippines. 100% transparent admissions in NMC and WHO recognized government universities.",
+    "Rare Education is an Official University Contractor for direct NMC & WHO recognized MBBS Abroad admissions in Uzbekistan, Mongolia, and the Philippines. 100% transparent university fees, Indian hostels & mess, visa support, and FMGE/NExT guidance.",
   keywords: [
     "Rare Education",
-    "MBBS Abroad",
+    "Rare Education MBBS Abroad",
+    "Official University Contractor MBBS",
+    "MBBS Abroad for Indian Students",
     "MBBS in Uzbekistan",
     "MBBS in Mongolia",
     "MBBS in Philippines",
-    "Medical Admissions Abroad",
-    "NMC Approved Medical Universities",
-    "Study Abroad Consultancy",
-    "Foreign Medical Graduates",
-    "Uzbekistan Medical University Admission",
+    "NMC Approved Medical Universities Abroad",
+    "WHO Listed Medical Colleges",
+    "Samarkand State Medical University Admission",
+    "Tashkent State Medical University",
+    "Andijan State Medical Institute",
+    "Bukhara State University MBBS",
+    "Mongolian National University MBBS",
+    "Ikh Zasag International University",
+    "AMA School of Medicine Philippines",
+    "NMC FMGL 2021 Guidelines",
+    "Best MBBS Abroad Consultancy in India",
+    "MBBS Abroad Consultancy Guwahati Assam",
   ],
-  authors: [{ name: "Rare Education Abroad Admissions Team" }],
+  authors: [{ name: "Rare Education Admissions Team", url: siteUrl }],
   creator: "Rare Education",
   publisher: "Rare Education",
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
   alternates: {
     canonical: "/",
   },
@@ -57,37 +74,50 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+        },
+      }
+    : {}),
   icons: {
-    icon: "/images/logo/fav.webp",
+    icon: [
+      { url: "/images/logo/fav.webp", type: "image/webp" },
+    ],
     shortcut: "/images/logo/fav.webp",
     apple: "/images/logo/fav.webp",
   },
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "en_IN",
     url: siteUrl,
-    title: "Rare Education | Premier Overseas Education & MBBS Abroad Admissions",
+    title:
+      "Rare Education | Official University Contractor for MBBS Abroad",
     description:
-      "Guiding students toward global medical careers with direct admissions in top government medical universities in Uzbekistan, Mongolia, and the Philippines.",
+      "Direct MBBS Abroad admissions in NMC & WHO recognized government medical universities across Uzbekistan, Mongolia, and the Philippines. Transparent fees, Indian mess & 24/7 campus coordinators.",
     siteName: "Rare Education",
     images: [
       {
-        url: "/images/logo/main-logo.webp",
-        alt: "Rare Education - Overseas Admissions",
+        url: "/images/mbbs-abroad-consultancy-in-india-best.webp",
+        width: 1200,
+        height: 630,
+        alt: "Rare Education — Official University Contractor for MBBS Abroad",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Rare Education | Premier Overseas Education & MBBS Abroad Admissions",
+    title:
+      "Rare Education | Official University Contractor for MBBS Abroad",
     description:
-      "Guiding students toward global medical careers with direct admissions in top government medical universities in Uzbekistan, Mongolia, and the Philippines.",
-    images: ["/images/logo/main-logo.webp"],
+      "Direct NMC & WHO recognized MBBS admissions in Uzbekistan, Mongolia & the Philippines with transparent fees and Indian hostel support.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#020617",
+  themeColor: "#002147",
   width: "device-width",
   initialScale: 1,
 };

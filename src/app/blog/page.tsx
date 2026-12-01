@@ -9,7 +9,7 @@ import BlogListingClient, { BlogItem } from "@/components/blog/BlogListingClient
 
 export const metadata: Metadata = {
   title:
-    "Educational Blogs & MBBS Abroad Admissions Articles | Rare Education",
+    "Educational Blogs & MBBS Abroad Admissions Articles",
   description:
     "Authoritative articles and admission guides on MBBS in Uzbekistan, Mongolia, and the Philippines. NMC Gazette compliance, FMGE/NExT preparation tips, fee structures, and campus life.",
   keywords: [
@@ -24,6 +24,24 @@ export const metadata: Metadata = {
     "Medical College Fees",
     "Rare Education",
   ],
+  alternates: {
+    canonical: "/blog",
+  },
+  openGraph: {
+    title: "MBBS Abroad Articles & Admission Guides | Rare Education",
+    description:
+      "Verified guides on NMC 2021 rules, FMGE/NExT preparation, fee structures, and MBBS admissions in Uzbekistan, Mongolia & Philippines.",
+    url: "/blog",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS Abroad Articles & Guides | Rare Education",
+    description:
+      "Verified MBBS abroad admission guides for Uzbekistan, Mongolia & the Philippines.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getSiteSettings() {

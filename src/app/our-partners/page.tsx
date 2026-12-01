@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/og/partners-og.jpg",
+        url: "/images/mbbs-abroad-consultancy-in-india-best.webp",
         width: 1200,
         height: 630,
         alt: "Rare Education Official Partner Universities",
@@ -69,6 +69,7 @@ export const metadata: Metadata = {
     title: "Official Partner Medical Universities | Rare Education",
     description:
       "Direct university contractor for top government medical colleges abroad. NMC 2021 compliant, English medium, Indian mess facilities.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
   },
 };
 

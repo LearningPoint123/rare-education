@@ -4,10 +4,10 @@ import BlogPost from "@/models/BlogPost";
 import University from "@/models/University";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com";
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
   const now = new Date();
 
-  // Static high-authority marketing pages
+  // Static high-authority Rare Education pages (canonical non-redirect URLs only)
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
@@ -15,14 +15,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 1.0,
     },
+    // Active 3 MBBS Destination Hubs
     {
-      url: `${baseUrl}/why-choose-us`,
+      url: `${baseUrl}/mbbs-in-uzbekistan`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.95,
     },
     {
+      url: `${baseUrl}/mbbs-in-mongolia`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/mbbs-in-philippines`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    // Core Admissions & Trust Pages
+    {
       url: `${baseUrl}/our-partners`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
+      url: `${baseUrl}/mbbs-fee-structures`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.95,
@@ -40,10 +60,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/about`,
+      url: `${baseUrl}/why-choose-us`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
+    },
+    {
+      url: `${baseUrl}/indian-hostels-mess`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/about`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    {
+      url: `${baseUrl}/services`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
     },
     {
       url: `${baseUrl}/contact`,
@@ -51,34 +89,65 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.85,
     },
+    // Resources & Content Hubs
     {
       url: `${baseUrl}/blog`,
       lastModified: now,
       changeFrequency: "daily",
       priority: 0.85,
     },
-    // Country Destination Hubs (Active 3 Countries Only)
     {
-      url: `${baseUrl}/mbbs-in-uzbekistan`,
+      url: `${baseUrl}/faq`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.95,
+      priority: 0.8,
     },
     {
-      url: `${baseUrl}/mbbs-in-mongolia`,
+      url: `${baseUrl}/testimonials`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.9,
+      priority: 0.8,
     },
     {
-      url: `${baseUrl}/mbbs-in-philippines`,
+      url: `${baseUrl}/events`,
       lastModified: now,
       changeFrequency: "weekly",
-      priority: 0.9,
+      priority: 0.75,
+    },
+    {
+      url: `${baseUrl}/gallery`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.75,
+    },
+    {
+      url: `${baseUrl}/career`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    // Legal Pages
+    {
+      url: `${baseUrl}/privacy-policy`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/terms-of-service`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
+    {
+      url: `${baseUrl}/cookie-statement`,
+      lastModified: now,
+      changeFrequency: "monthly",
+      priority: 0.3,
     },
   ];
 
-  // Dynamically include active universities
+  // Dynamically include active partner universities
   let universityEntries: MetadataRoute.Sitemap = [];
   try {
     await dbConnect();
@@ -107,7 +176,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // If DB unavailable during static build, staticPages is returned
   }
 
-  // Dynamically include published blog posts if available
+  // Dynamically include published blog posts
   let blogEntries: MetadataRoute.Sitemap = [];
   try {
     await dbConnect();
@@ -120,7 +189,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         url: `${baseUrl}/blog/${p.slug}`,
         lastModified: p.updatedAt || p.createdAt || now,
         changeFrequency: "weekly",
-        priority: 0.7,
+        priority: 0.75,
       }));
     }
   } catch {

@@ -39,6 +39,24 @@ export const metadata: Metadata = {
     "Medical College Admission Office Assam",
     "Uzbekistan MBBS Contractor Contact",
   ],
+  alternates: {
+    canonical: "/contact",
+  },
+  openGraph: {
+    title: "Contact Rare Education | Official MBBS Abroad Admissions Desk",
+    description:
+      "Speak directly with Rare Education counsellors in Guwahati, Assam or our overseas student desk for NMC-compliant MBBS admissions in Uzbekistan, Mongolia & Philippines.",
+    url: "/contact",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Contact Rare Education | MBBS Abroad Admissions Desk",
+    description:
+      "Direct 1-on-1 MBBS abroad counselling for Uzbekistan, Mongolia & the Philippines.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getSiteSettings() {

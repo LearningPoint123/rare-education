@@ -79,10 +79,32 @@ export async function generateMetadata({
     title: `${post.title} | Rare Education Blog`,
     description: post.excerpt,
     keywords: post.tags,
+    alternates: {
+      canonical: `/blog/${slug}`,
+    },
     openGraph: {
+      type: "article",
+      url: `/blog/${slug}`,
       title: post.title,
       description: post.excerpt,
-      images: [{ url: post.coverImage }],
+      publishedTime: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
+      authors: [
+        typeof post.author === "string"
+          ? post.author
+          : post.author?.name || "Rare Education Admissions Team",
+      ],
+      images: [
+        {
+          url: post.coverImage || "/images/mbbs-abroad-consultancy-in-india-best.webp",
+          alt: post.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: [post.coverImage || "/images/mbbs-abroad-consultancy-in-india-best.webp"],
     },
   };
 }
@@ -272,8 +294,60 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     { name: "Philippines", flag: "🇵🇭", href: "/mbbs-in-philippines", fee: "From $3,400/yr" },
   ];
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.excerpt,
+        image: post.coverImage?.startsWith("http")
+          ? post.coverImage
+          : `${siteUrl}${post.coverImage || "/images/mbbs-abroad-consultancy-in-india-best.webp"}`,
+        datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
+        dateModified: post.updatedAt
+          ? new Date(post.updatedAt).toISOString()
+          : post.publishedAt
+            ? new Date(post.publishedAt).toISOString()
+            : undefined,
+        author: {
+          "@type": "Person",
+          name:
+            typeof post.author === "string"
+              ? post.author
+              : post.author?.name || "Rare Education Admissions Team",
+        },
+        publisher: {
+          "@type": "EducationalOrganization",
+          name: "Rare Education",
+          logo: {
+            "@type": "ImageObject",
+            url: `${siteUrl}/images/logo/main-logo.webp`,
+          },
+        },
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": `${siteUrl}/blog/${slug}`,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+          { "@type": "ListItem", position: 2, name: "Blogs", item: `${siteUrl}/blog` },
+          { "@type": "ListItem", position: 3, name: post.title, item: `${siteUrl}/blog/${slug}` },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+      />
       {/* 1. Oxford Site Header */}
       <SiteHeader logoUrl={logoUrl} />
 
