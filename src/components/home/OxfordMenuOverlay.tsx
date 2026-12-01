@@ -14,6 +14,20 @@ interface MenuItem {
 
 const MENU_DATA: MenuItem[] = [
   {
+    title: "About Us",
+    href: "/about",
+    children: [
+      { title: "About Rare Education", href: "/about" },
+      { title: "Why Choose Us (10 Pillars)", href: "/why-choose-us" },
+      { title: "Our Partner Universities", href: "/our-partners" },
+      { title: "Admission Process 2026-27", href: "/admission-process" },
+      { title: "NMC 2021 Regulations", href: "/nmc-guidelines" },
+      { title: "Official Contractor Status", href: "/about#contractor" },
+      { title: "Director Leadership & Vision", href: "/about#director" },
+      { title: "Contact Admissions Desk", href: "/contact" },
+    ],
+  },
+  {
     title: "MBBS Abroad",
     href: "#universities",
     children: [
@@ -56,9 +70,9 @@ const MENU_DATA: MenuItem[] = [
       { title: "NMC 2021 Gazette Guidelines", href: "/nmc-guidelines" },
       { title: "Why Choose Rare Education", href: "/why-choose-us" },
       { title: "Our Partner Medical Universities", href: "/our-partners" },
-      { title: "MBBS Fee Structures & Living Cost", href: "/#fees" },
+      { title: "MBBS Fee Structures & Living Cost", href: "/mbbs-fee-structures" },
       { title: "Apply Online with Official Contractor", href: "/contact" },
-      { title: "Frequently Asked Questions (FAQ)", href: "/#faqs" },
+      { title: "Frequently Asked Questions (FAQ)", href: "/faq" },
     ],
   },
   {
@@ -72,20 +86,6 @@ const MENU_DATA: MenuItem[] = [
       { title: "Pharmacy (B.Pharm / M.Pharm)", href: "#courses" },
       { title: "Medical Laboratory Technology (MLT)", href: "#courses" },
       { title: "Allied Health Sciences", href: "#courses" },
-    ],
-  },
-  {
-    title: "About Us",
-    href: "/about",
-    children: [
-      { title: "About Rare Education", href: "/about" },
-      { title: "Why Choose Us (10 Pillars)", href: "/why-choose-us" },
-      { title: "Our Partner Universities", href: "/our-partners" },
-      { title: "Admission Process 2026-27", href: "/admission-process" },
-      { title: "NMC 2021 Regulations", href: "/nmc-guidelines" },
-      { title: "Official Contractor Status", href: "/about#contractor" },
-      { title: "Director Leadership & Vision", href: "/about#director" },
-      { title: "Contact Admissions Desk", href: "/contact" },
     ],
   },
   {
