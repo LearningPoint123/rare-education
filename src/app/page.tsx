@@ -18,6 +18,7 @@ import WhyChooseUs from "@/components/home/WhyChooseUs";
 import StudentTestimonials from "@/components/home/StudentTestimonials";
 import AgentTestimonials from "@/components/home/AgentTestimonials";
 import AdmissionProcess from "@/components/home/AdmissionProcess";
+import AdmissionStepsStrip from "@/components/home/AdmissionStepsStrip";
 import AdmissionInquirySection from "@/components/home/AdmissionInquirySection";
 import PartnerUniversityLogosSlider from "@/components/home/PartnerUniversityLogosSlider";
 import HomeFaqSection from "@/components/home/HomeFaqSection";
@@ -247,6 +248,9 @@ export default async function Home() {
         linkHref={admissionSec?.linkHref}
         items={admissionSec?.items}
       />
+
+      {/* 13a. 4-Step MBBS Abroad Roadmap (Single-Row Cards) */}
+      <AdmissionStepsStrip />
 
       {/* 13b. Official Partner University Logos Slider (Managed via Admin Universities) */}
       <PartnerUniversityLogosSlider
