@@ -507,14 +507,6 @@ export default function AdminDashboardPage() {
               <Download className="w-4 h-4 text-slate-300" />
               <span>Export CSV</span>
             </button>
-
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center space-x-2 px-5 py-3 rounded-xl bg-[#ffdf00] hover:bg-[#ffe633] text-slate-950 text-xs font-extrabold shadow-md shadow-[#ffdf00]/20 transition-all cursor-pointer hover:scale-[1.02]"
-            >
-              <Plus className="w-4 h-4 text-slate-950 stroke-[3]" />
-              <span>Add Student Lead</span>
-            </button>
           </div>
         </div>
       </div>
