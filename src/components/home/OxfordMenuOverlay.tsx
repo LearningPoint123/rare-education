@@ -59,21 +59,18 @@ const MENU_DATA: MenuItem[] = [
     ],
   },
   {
-    title: "Admissions & Fees",
-    href: "/admission-process",
-    children: [
-      { title: "Step-by-Step Admission Process", href: "/admission-process" },
-      { title: "Eligibility Criteria (NEET & PCB)", href: "/eligibility-criteria" },
-      { title: "NMC 2021 Gazette Guidelines", href: "/nmc-guidelines" },
-      { title: "MBBS Fee Structures 2026–27", href: "/mbbs-fee-structures" },
-      { title: "Indian Hostels & Homely Mess", href: "/indian-hostels-mess" },
-      { title: "Our Services", href: "/services" },
-    ],
+    title: "MBBS Fee Structures",
+    href: "/mbbs-fee-structures",
   },
   {
     title: "Resources",
     href: "/blog",
     children: [
+      { title: "Step-by-Step Admission Process", href: "/admission-process" },
+      { title: "Eligibility Criteria (NEET & PCB)", href: "/eligibility-criteria" },
+      { title: "NMC 2021 Gazette Guidelines", href: "/nmc-guidelines" },
+      { title: "Indian Hostels & Homely Mess", href: "/indian-hostels-mess" },
+      { title: "Our Services", href: "/services" },
       { title: "Blogs & Study Guides", href: "/blog" },
       { title: "Events & Seminars", href: "/events" },
       { title: "Student & Partner Testimonials", href: "/testimonials" },
