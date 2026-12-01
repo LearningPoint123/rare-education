@@ -252,16 +252,16 @@ export default function OxfordMenuOverlay({
             </li>
             <li className="group flex items-center">
               <Link
-                href="#news"
+                href="/blog"
                 onClick={onClose}
                 className="nav-header-pill-item animated-underline leading-none"
               >
-                <span>News</span>
+                <span>Blogs</span>
               </Link>
             </li>
             <li className="group flex items-center">
               <Link
-                href="#universities"
+                href="/universities"
                 onClick={onClose}
                 className="nav-header-pill-item animated-underline leading-none"
               >
@@ -408,7 +408,7 @@ export default function OxfordMenuOverlay({
             {/* Bottom Tertiary Links (Rare Education Portal Links) */}
             <div className="pt-8 sm:pt-10 flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-3 text-xs sm:text-sm font-medium text-white/70">
               <Link
-                href="#universities"
+                href="/universities"
                 onClick={onClose}
                 className="hover:text-white animated-underline transition-colors"
               >
@@ -416,7 +416,7 @@ export default function OxfordMenuOverlay({
               </Link>
               <span className="text-white/20 select-none">•</span>
               <Link
-                href="#fees"
+                href="/mbbs-fee-structures"
                 onClick={onClose}
                 className="hover:text-white animated-underline transition-colors"
               >
@@ -424,19 +424,19 @@ export default function OxfordMenuOverlay({
               </Link>
               <span className="text-white/20 select-none">•</span>
               <Link
-                href="#news"
+                href="/indian-hostels-mess"
                 onClick={onClose}
                 className="hover:text-white animated-underline transition-colors"
               >
-                NEET News
+                Hostels &amp; Mess
               </Link>
               <span className="text-white/20 select-none">•</span>
               <Link
-                href="#student-life"
+                href="/blog"
                 onClick={onClose}
                 className="hover:text-white animated-underline transition-colors"
               >
-                Hostels & Mess
+                Blogs
               </Link>
               <span className="text-white/20 select-none">•</span>
               <Link
