@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
 import GalleryItem from "@/models/GalleryItem";
 
@@ -79,6 +79,7 @@ export async function POST(req: NextRequest) {
     await dbConnect();
     const body = await req.json();
     const created = await GalleryItem.create(body);
+    revalidateTag("gallery-page", "max");
     revalidatePath("/gallery");
     return NextResponse.json({ success: true, item: created }, { status: 201 });
   } catch (err: any) {
@@ -95,6 +96,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, error: "_id is required" }, { status: 400 });
     }
     const updated = await GalleryItem.findByIdAndUpdate(_id, updateData, { new: true });
+    revalidateTag("gallery-page", "max");
     revalidatePath("/gallery");
     return NextResponse.json({ success: true, item: updated });
   } catch (err: any) {
@@ -111,6 +113,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ success: false, error: "id is required" }, { status: 400 });
     }
     await GalleryItem.findByIdAndDelete(id);
+    revalidateTag("gallery-page", "max");
     revalidatePath("/gallery");
     return NextResponse.json({ success: true });
   } catch (err: any) {

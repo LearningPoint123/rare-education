@@ -7,6 +7,7 @@ import {
   Camera,
   Briefcase,
   Plus,
+  Edit2,
   Trash2,
   Loader2,
   Upload,
@@ -29,6 +30,7 @@ export default function AdminResourcesPage() {
   const [jobs, setJobs] = useState<any[]>([]);
 
   const [showAdd, setShowAdd] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [eventForm, setEventForm] = useState({
     title: "",
     category: "Admission Seminar",
@@ -114,48 +116,112 @@ export default function AdminResourcesPage() {
     }
   };
 
+  const openAddModal = () => {
+    setEditingId(null);
+    setEventForm({
+      title: "",
+      category: "Admission Seminar",
+      date: "",
+      time: "11:00 AM – 4:00 PM IST",
+      location: "",
+      mode: "In-Person",
+      countryFocus: "Uzbekistan, Mongolia & Philippines",
+      description: "",
+      imageUrl: "/images/about-rare-education.jpg",
+      status: "Upcoming",
+    });
+    setGalleryForm({
+      title: "",
+      category: "Campus Life",
+      country: "Uzbekistan",
+      caption: "",
+      imageUrl: "",
+    });
+    setJobForm({
+      title: "",
+      department: "Admissions & Counselling",
+      location: "Guwahati, Assam",
+      employmentType: "Full-Time",
+      experience: "1 – 4 Years",
+      salaryRange: "Competitive + Incentives",
+      summary: "",
+      responsibilitiesText: "",
+    });
+    setShowAdd(true);
+  };
+
+  const openEditEvent = (ev: any) => {
+    setEditingId(ev._id);
+    setEventForm({
+      title: ev.title || "",
+      category: ev.category || "Admission Seminar",
+      date: ev.date || "",
+      time: ev.time || "11:00 AM – 4:00 PM IST",
+      location: ev.location || "",
+      mode: ev.mode || "In-Person",
+      countryFocus: ev.countryFocus || "Uzbekistan, Mongolia & Philippines",
+      description: ev.description || "",
+      imageUrl: ev.imageUrl || "/images/about-rare-education.jpg",
+      status: ev.status || "Upcoming",
+    });
+    setShowAdd(true);
+  };
+
+  const openEditGallery = (item: any) => {
+    setEditingId(item._id);
+    setGalleryForm({
+      title: item.title || "",
+      category: item.category || "Campus Life",
+      country: item.country || "Uzbekistan",
+      caption: item.caption || "",
+      imageUrl: item.imageUrl || "",
+    });
+    setShowAdd(true);
+  };
+
+  const openEditJob = (job: any) => {
+    setEditingId(job._id);
+    setJobForm({
+      title: job.title || "",
+      department: job.department || "Admissions & Counselling",
+      location: job.location || "Guwahati, Assam",
+      employmentType: job.employmentType || "Full-Time",
+      experience: job.experience || "1 – 4 Years",
+      salaryRange: job.salaryRange || "Competitive + Incentives",
+      summary: job.summary || "",
+      responsibilitiesText: Array.isArray(job.responsibilities)
+        ? job.responsibilities.join("\n")
+        : "",
+    });
+    setShowAdd(true);
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
+    const method = editingId ? "PATCH" : "POST";
     try {
       if (tab === "events") {
         const res = await fetch("/api/events", {
-          method: "POST",
+          method,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(eventForm),
+          body: JSON.stringify(editingId ? { _id: editingId, ...eventForm } : eventForm),
         });
         if (res.ok) {
-          notify("Event added & published live!");
-          setEventForm({
-            title: "",
-            category: "Admission Seminar",
-            date: "",
-            time: "11:00 AM – 4:00 PM IST",
-            location: "",
-            mode: "In-Person",
-            countryFocus: "Uzbekistan, Mongolia & Philippines",
-            description: "",
-            imageUrl: "/images/about-rare-education.jpg",
-            status: "Upcoming",
-          });
+          notify(editingId ? "Event updated & synced live!" : "Event added & published live!");
+          setEditingId(null);
           setShowAdd(false);
           await loadAll();
         }
       } else if (tab === "gallery") {
         const res = await fetch("/api/gallery", {
-          method: "POST",
+          method,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(galleryForm),
+          body: JSON.stringify(editingId ? { _id: editingId, ...galleryForm } : galleryForm),
         });
         if (res.ok) {
-          notify("Gallery photo added & published live!");
-          setGalleryForm({
-            title: "",
-            category: "Campus Life",
-            country: "Uzbekistan",
-            caption: "",
-            imageUrl: "",
-          });
+          notify(editingId ? "Gallery photo updated & synced live!" : "Gallery photo added & published live!");
+          setEditingId(null);
           setShowAdd(false);
           await loadAll();
         }
@@ -164,32 +230,24 @@ export default function AdminResourcesPage() {
           .split("\n")
           .map((s) => s.trim())
           .filter(Boolean);
+        const payload = {
+          title: jobForm.title,
+          department: jobForm.department,
+          location: jobForm.location,
+          employmentType: jobForm.employmentType,
+          experience: jobForm.experience,
+          salaryRange: jobForm.salaryRange,
+          summary: jobForm.summary,
+          responsibilities,
+        };
         const res = await fetch("/api/careers", {
-          method: "POST",
+          method,
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: jobForm.title,
-            department: jobForm.department,
-            location: jobForm.location,
-            employmentType: jobForm.employmentType,
-            experience: jobForm.experience,
-            salaryRange: jobForm.salaryRange,
-            summary: jobForm.summary,
-            responsibilities,
-          }),
+          body: JSON.stringify(editingId ? { _id: editingId, ...payload } : payload),
         });
         if (res.ok) {
-          notify("Career opening added & published live!");
-          setJobForm({
-            title: "",
-            department: "Admissions & Counselling",
-            location: "Guwahati, Assam",
-            employmentType: "Full-Time",
-            experience: "1 – 4 Years",
-            salaryRange: "Competitive + Incentives",
-            summary: "",
-            responsibilitiesText: "",
-          });
+          notify(editingId ? "Career opening updated & synced live!" : "Career opening added & published live!");
+          setEditingId(null);
           setShowAdd(false);
           await loadAll();
         }
@@ -238,7 +296,7 @@ export default function AdminResourcesPage() {
           </Link>
           <button
             type="button"
-            onClick={() => setShowAdd(true)}
+            onClick={openAddModal}
             className="px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
@@ -303,13 +361,24 @@ export default function AdminResourcesPage() {
                   <p className="text-xs text-slate-500 truncate">{ev.location}</p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => handleDelete("/api/events", ev._id)}
-                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openEditEvent(ev)}
+                  title="Edit Event"
+                  className="p-2 rounded-lg text-slate-500 hover:text-[#002147] hover:bg-blue-50 cursor-pointer"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete("/api/events", ev._id)}
+                  title="Delete Event"
+                  className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -329,13 +398,24 @@ export default function AdminResourcesPage() {
                   </p>
                   <h3 className="text-xs font-bold text-slate-900 truncate mt-0.5">{item.title}</h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDelete("/api/gallery", item._id)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => openEditGallery(item)}
+                    title="Edit Gallery Photo"
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-[#002147] hover:bg-blue-50 cursor-pointer"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete("/api/gallery", item._id)}
+                    title="Delete Gallery Photo"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           ))}
@@ -356,13 +436,24 @@ export default function AdminResourcesPage() {
                   {job.location} • Exp: {job.experience} • {job.salaryRange}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => handleDelete("/api/careers", job._id)}
-                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer shrink-0"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openEditJob(job)}
+                  title="Edit Career Opening"
+                  className="p-2 rounded-lg text-slate-500 hover:text-[#002147] hover:bg-blue-50 cursor-pointer"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete("/api/careers", job._id)}
+                  title="Delete Career Opening"
+                  className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -377,7 +468,8 @@ export default function AdminResourcesPage() {
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90dvh] flex flex-col overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <h3 className="text-sm font-bold text-slate-900">
-                Add New {tab === "events" ? "Event" : tab === "gallery" ? "Gallery Photo" : "Career Opening"}
+                {editingId ? "Edit" : "Add New"}{" "}
+                {tab === "events" ? "Event" : tab === "gallery" ? "Gallery Photo" : "Career Opening"}
               </h3>
               <button
                 type="button"
@@ -469,6 +561,16 @@ export default function AdminResourcesPage() {
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
                     />
                   </div>
+                  {galleryForm.imageUrl && (
+                    <div className="rounded-xl overflow-hidden border border-slate-200 h-36 bg-slate-100">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={galleryForm.imageUrl}
+                        alt="Gallery Preview"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
                   <div className="flex gap-2">
                     <input
                       required
