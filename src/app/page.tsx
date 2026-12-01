@@ -182,6 +182,9 @@ export default async function Home() {
       {/* 2. Course Search Finder & 3 Pathway Cards */}
       <CourseSearch />
 
+      {/* 2b. Global Impact Stats Counter (35+ Countries, 150+ Counsellors, 500+ Universities, 17,500+ Students) */}
+      <ImpactStatsStrip />
+
       {/* 3. Latest News & Updates (Dynamic Slider) */}
       <LatestNews
         title={newsSec?.sectionTitle}
@@ -267,9 +270,6 @@ export default async function Home() {
 
       {/* 14. Frequently Asked Questions (Managed via Admin Panel) */}
       <HomeFaqSection faqs={faqs} whatsappClean={whatsappClean} />
-
-      {/* 14b. Global Impact Stats Counter (Countries, Counsellors, Universities, Students) */}
-      <ImpactStatsStrip />
 
       {/* 15. Direct Online Admission & Lead Capture Form */}
       <AdmissionInquirySection />
