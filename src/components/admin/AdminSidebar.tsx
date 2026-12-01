@@ -47,6 +47,7 @@ import {
   Sparkles,
   Clock,
   CalendarCheck,
+  Image as ImageIcon,
 } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 
@@ -999,6 +1000,24 @@ export default function AdminSidebar() {
                   </div>
                   <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                     Jobs
+                  </span>
+                </Link>
+
+                <Link
+                  href="/admin/media"
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
+                    pathname === "/admin/media"
+                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ImageIcon className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Media Library</span>
+                  </div>
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    WebP
                   </span>
                 </Link>
 
