@@ -18,7 +18,7 @@ const MENU_DATA: MenuItem[] = [
     href: "/about",
     children: [
       { title: "About Rare Education", href: "/about" },
-      { title: "Why Choose Us (10 Pillars)", href: "/why-choose-us" },
+      { title: "Why Choose Us", href: "/why-choose-us" },
       { title: "Our Partner Universities", href: "/our-partners" },
       { title: "Admission Process 2026-27", href: "/admission-process" },
       { title: "NMC 2021 Regulations", href: "/nmc-guidelines" },
@@ -76,16 +76,14 @@ const MENU_DATA: MenuItem[] = [
     ],
   },
   {
-    title: "Medical Courses",
-    href: "#courses",
+    title: "MBBS Programs",
+    href: "/universities",
     children: [
-      { title: "MBBS (General Medicine - MD Physician)", href: "#courses" },
-      { title: "BDS (Dental Surgery)", href: "#courses" },
-      { title: "BAMS (Ayurvedic Medicine & Surgery)", href: "#courses" },
-      { title: "BHMS (Homeopathic Medicine)", href: "#courses" },
-      { title: "Pharmacy (B.Pharm / M.Pharm)", href: "#courses" },
-      { title: "Medical Laboratory Technology (MLT)", href: "#courses" },
-      { title: "Allied Health Sciences", href: "#courses" },
+      { title: "MBBS (General Medicine - MD Physician)", href: "/universities" },
+      { title: "MBBS in Uzbekistan (5.8 Years)", href: "/mbbs-in-uzbekistan" },
+      { title: "MBBS in Mongolia (5+1 Years)", href: "/mbbs-in-mongolia" },
+      { title: "MBBS in Philippines (5.5 Years MD)", href: "/mbbs-in-philippines" },
+      { title: "MBBS Fee Structures 2026–27", href: "/mbbs-fee-structures" },
     ],
   },
   {
