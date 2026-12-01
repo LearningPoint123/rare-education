@@ -27,7 +27,7 @@ export default function AdminLoginPage() {
 
   // Dynamic branding state loaded from MongoDB
   const [logoUrl, setLogoUrl] = useState("/images/logo/main-logo.webp");
-  const [bannerUrl, setBannerUrl] = useState("/images/login-banner.png");
+  const [bannerUrl, setBannerUrl] = useState("/images/login-banner.webp");
   const [bannerHeading, setBannerHeading] = useState("Shaping Medical Careers Through Global Admissions");
   const [bannerSubheading, setBannerSubheading] = useState(
     "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Mongolia, and the Philippines."

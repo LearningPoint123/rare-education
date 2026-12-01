@@ -53,7 +53,7 @@ const SiteSettingSchema = new Schema<ISiteSetting>(
     },
     loginBannerUrl: {
       type: String,
-      default: "/images/login-banner.png",
+      default: "/images/login-banner.webp",
     },
     loginBannerHeading: {
       type: String,

@@ -920,7 +920,7 @@ export default function AdminUniversitiesPage() {
                             <div className="flex items-center space-x-3">
                               <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
                                 <Image
-                                  src={uni.imageUrl || "/images/campus.jpg"}
+                                  src={uni.imageUrl || "/images/campus.webp"}
                                   alt={uni.name}
                                   fill
                                   unoptimized
@@ -1094,7 +1094,7 @@ export default function AdminUniversitiesPage() {
                       {/* Image header */}
                       <div className="relative h-44 w-full bg-slate-100">
                         <Image
-                          src={uni.imageUrl || "/images/campus.jpg"}
+                          src={uni.imageUrl || "/images/campus.webp"}
                           alt={uni.name}
                           fill
                           unoptimized

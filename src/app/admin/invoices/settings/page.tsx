@@ -55,7 +55,7 @@ export default function InvoiceSettingsPage() {
     signatoryTitle: "Director & Authorized Signatory",
     signatoryName: "Rahul Sharma (Rahul Sir)",
     logoPath: "/images/logo/main-logo.webp",
-    signaturePath: "/images/letters/signature.png",
+    signaturePath: "/images/letters/signature.webp",
     qrCodePath: "",
     termsAndConditions:
       "1. Payment must be made on or before the due date.\n2. All fees paid are subject to Rare Education consultancy terms & agreements.\n3. Cheques/Transfers are subject to realization.",
@@ -72,7 +72,7 @@ export default function InvoiceSettingsPage() {
             ...prev,
             ...data.setting,
             logoPath: data.setting.logoPath || "/images/logo/main-logo.webp",
-            signaturePath: data.setting.signaturePath || "/images/letters/signature.png",
+            signaturePath: data.setting.signaturePath || "/images/letters/signature.webp",
             signatoryName: data.setting.signatoryName || "Rahul Sharma (Rahul Sir)",
             signatoryTitle: data.setting.signatoryTitle || "Director & Authorized Signatory",
           }));
@@ -350,7 +350,7 @@ export default function InvoiceSettingsPage() {
                   onClick={() =>
                     setForm((prev) => ({
                       ...prev,
-                      signaturePath: "/images/letters/signature.png",
+                      signaturePath: "/images/letters/signature.webp",
                     }))
                   }
                   className="w-full inline-flex items-center justify-center gap-1 text-[11px] text-blue-700 hover:underline font-medium"

@@ -261,7 +261,7 @@ export default async function AboutPage() {
                 <div className="absolute bottom-6 inset-x-10 h-44 bg-[#00c0f3]/15 rounded-full blur-3xl pointer-events-none" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/images/about-hero-visual.png"
+                  src="/images/about-hero-visual.webp"
                   alt="Rare Education Global Medical Admissions"
                   className="relative z-10 w-full h-auto max-h-[360px] sm:max-h-[420px] object-contain object-bottom drop-shadow-[0_14px_32px_rgba(0,0,0,0.45)]"
                 />
@@ -288,7 +288,7 @@ export default async function AboutPage() {
             <div className="lg:col-span-5">
               <div className="relative rounded-2xl overflow-hidden shadow-xl border border-slate-200/80 bg-slate-100 aspect-[4/3]">
                 <Image
-                  src="/images/about-rare-education.jpg"
+                  src="/images/about-rare-education.webp"
                   alt="About Rare Education - Official MBBS Abroad Admissions"
                   fill
                   className="object-cover object-center"

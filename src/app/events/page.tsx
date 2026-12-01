@@ -83,7 +83,7 @@ export default async function EventsPage() {
                 <div className="relative h-56 bg-slate-100 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={ev.imageUrl || "/images/campus.jpg"}
+                    src={ev.imageUrl || "/images/campus.webp"}
                     alt={ev.title}
                     className="w-full h-full object-cover"
                   />

@@ -85,7 +85,7 @@ const PHILIPPINES_CONFIG: MasterCountryConfig = {
     "The Philippines follows an American-patterned medical education framework (Doctor of Medicine / MD) conducted in English, with tropical disease exposure very similar to clinical practice in India.",
     "At RARE GLOBAL, we place critical emphasis on helping Indian students understand the CHED-recognized institution credentials, NMAT admission pathway, and strictly verify NMC FMGL Regulations (2021) compliance—especially regarding MD course duration and internship—before applying.",
   ],
-  heroBgImage: "/images/destinations/philippines-bg.jpg",
+  heroBgImage: "/images/destinations/philippines-bg.webp",
   heroFootnote:
     "IMPORTANT: Indian students must carefully verify how any BS + MD / 5.5-year programme aligns with NMC FMGL Regulations 2021 (minimum 54-month MD medical course + 12-month internship at the same institution) before paying tuition.",
   quickFacts: [

@@ -32,7 +32,7 @@ const EventSchema = new Schema<IEvent>(
     },
     countryFocus: { type: String, default: "Uzbekistan, Mongolia & Philippines", trim: true },
     description: { type: String, default: "" },
-    imageUrl: { type: String, default: "/images/campus.jpg" },
+    imageUrl: { type: String, default: "/images/campus.webp" },
     registrationLink: { type: String, default: "/contact" },
     status: { type: String, enum: ["Upcoming", "Completed"], default: "Upcoming" },
     isActive: { type: Boolean, default: true },

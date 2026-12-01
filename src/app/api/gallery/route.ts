@@ -9,7 +9,7 @@ export const DEFAULT_GALLERY_ITEMS = [
     category: "Counselling & Events",
     country: "India",
     caption: "1-on-1 MBBS abroad counselling and document verification with students & parents.",
-    imageUrl: "/images/about-rare-education.jpg",
+    imageUrl: "/images/about-rare-education.webp",
     isActive: true,
     displayOrder: 1,
   },

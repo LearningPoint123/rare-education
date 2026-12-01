@@ -87,7 +87,7 @@ const UZBEKISTAN_CONFIG: MasterCountryConfig = {
     "Uzbekistan is one of Central Asia's major destinations explored by Indian students seeking structured, government-university medical programmes with short 2.5 to 3 hour flight connectivity from New Delhi.",
     "At RARE GLOBAL, we help students and parents verify official university credentials, review complete 5.8 / 6-year fee structures, verify English-medium track details, and navigate admissions for Samarkand, Tashkent, Bukhara, and Andijan institutions.",
   ],
-  heroBgImage: "/images/campus.jpg",
+  heroBgImage: "/images/campus.webp",
   heroFootnote:
     "Admission availability, curriculum structure, tuition schedules and Indian mess arrangements must be verified against official university documents.",
   quickFacts: [

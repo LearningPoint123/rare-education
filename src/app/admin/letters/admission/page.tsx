@@ -447,7 +447,7 @@ export default function AdmissionLetterWorkflowPage() {
               <div className="text-center mb-2">
                 <div className="inline-flex items-center justify-center">
                   <Image
-                    src="/images/letters/letterhead_logo.png"
+                    src="/images/letters/letterhead_logo.webp"
                     alt="Rare Education Letterhead Logo"
                     width={52}
                     height={52}
@@ -543,7 +543,7 @@ export default function AdmissionLetterWorkflowPage() {
                 <div className="space-y-0.5 font-serif">
                   <div className="h-6 flex items-end">
                     <Image
-                      src="/images/letters/signature.png"
+                      src="/images/letters/signature.webp"
                       alt="Rahul Sir Signature"
                       width={80}
                       height={28}

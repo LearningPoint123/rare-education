@@ -465,7 +465,7 @@ export default async function MbbsInMongoliaPage() {
   const mongoliaDest = activeDestinations.find(
     (d: any) => (d.country || "").toLowerCase() === "mongolia"
   );
-  const heroBgImage = mongoliaDest?.heroBgImage || "/images/campus.jpg";
+  const heroBgImage = mongoliaDest?.heroBgImage || "/images/campus.webp";
 
   const otherActiveDestinations = activeDestinations.filter(
     (d: any) => (d.country || "").toLowerCase() !== "mongolia"
@@ -862,7 +862,7 @@ export default async function MbbsInMongoliaPage() {
                       {/* Campus Photo Header (from Admin Panel) */}
                       <div className="relative h-48 sm:h-52 w-full bg-[#0d2139]">
                         {(() => {
-                          const uniImg = u.imageUrl || heroBgImage || "/images/campus.jpg";
+                          const uniImg = u.imageUrl || heroBgImage || "/images/campus.webp";
                           return (
                             <Image
                               src={uniImg}

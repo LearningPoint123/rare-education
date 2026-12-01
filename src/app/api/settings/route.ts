@@ -15,7 +15,7 @@ export async function GET() {
         siteDescription: "Premier Overseas Education & MBBS Abroad Admissions",
         logoUrl: "/images/logo/main-logo.webp",
         faviconUrl: "/images/logo/fav.webp",
-        loginBannerUrl: "/images/login-banner.png",
+        loginBannerUrl: "/images/login-banner.webp",
         loginBannerHeading: "Shaping Medical Careers Through Global Admissions",
         loginBannerSubheading: "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Russia, and Europe.",
         contactEmail: "contact@rareeducation.com",
@@ -33,7 +33,7 @@ export async function GET() {
     } else {
       let needsSave = false;
       if (!settings.loginBannerUrl) {
-        settings.loginBannerUrl = "/images/login-banner.png";
+        settings.loginBannerUrl = "/images/login-banner.webp";
         settings.loginBannerHeading = "Shaping Medical Careers Through Global Admissions";
         settings.loginBannerSubheading = "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Russia, and Europe.";
         needsSave = true;

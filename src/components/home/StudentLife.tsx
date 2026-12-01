@@ -271,7 +271,7 @@ export default function StudentLife({
                 <div>
                   <div className="relative h-56 w-full overflow-hidden bg-slate-100 shadow-xs">
                     <Image
-                      src={item.image || "/images/campus.jpg"}
+                      src={item.image || "/images/campus.webp"}
                       alt={item.title}
                       fill
                       unoptimized={Boolean(

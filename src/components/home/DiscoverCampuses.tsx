@@ -18,28 +18,28 @@ const DEFAULT_CAMPUS_CARDS: CampusCard[] = [
     tag: "UZBEKISTAN • 5 UNIVERSITIES",
     tagColor: "text-amber-300",
     title: "Samarkand, Tashkent, Bukhara & Andijan: Historic State Medical Campuses",
-    imageUrl: "/images/campus.jpg",
+    imageUrl: "/images/campus.webp",
     link: "/mbbs-in-uzbekistan",
   },
   {
     tag: "MONGOLIA • 2 UNIVERSITIES",
     tagColor: "text-emerald-300",
     title: "Ulaanbaatar Medical Hub: Mongolian National University & Ikh Zasag International",
-    imageUrl: "/images/campus.jpg",
+    imageUrl: "/images/campus.webp",
     link: "/mbbs-in-mongolia",
   },
   {
     tag: "PHILIPPINES • MANILA HUB",
     tagColor: "text-[#00c0f3]",
     title: "AMA School of Medicine, Makati: English-Speaking US-Patterned MD Campus",
-    imageUrl: "/images/destinations/philippines-bg.jpg",
+    imageUrl: "/images/destinations/philippines-bg.webp",
     link: "/mbbs-in-philippines",
   },
   {
     tag: "ALL 8 PARTNER UNIVERSITIES",
     tagColor: "text-rose-300",
     title: "Modern Clinical Simulation Labs, Teaching Hospitals & Dedicated Indian Support",
-    imageUrl: "/images/campus.jpg",
+    imageUrl: "/images/campus.webp",
     link: "/universities",
   },
 ];
@@ -197,7 +197,7 @@ export default function DiscoverCampuses({ cards }: { cards?: CampusCard[] }) {
                     className="relative block h-72 rounded-none overflow-hidden group shadow-md bg-slate-900"
                   >
                     <Image
-                      src={card.imageUrl || "/images/campus.jpg"}
+                      src={card.imageUrl || "/images/campus.webp"}
                       alt={card.title}
                       fill
                       unoptimized={Boolean(
@@ -257,7 +257,7 @@ export default function DiscoverCampuses({ cards }: { cards?: CampusCard[] }) {
                     className="relative block h-72 rounded-none overflow-hidden group shadow-md bg-slate-900"
                   >
                     <Image
-                      src={card.imageUrl || "/images/campus.jpg"}
+                      src={card.imageUrl || "/images/campus.webp"}
                       alt={card.title}
                       fill
                       unoptimized={Boolean(

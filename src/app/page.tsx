@@ -152,7 +152,7 @@ export default async function Home() {
       return {
         name: u.name,
         description: u.description || `${u.city}, ${u.country} • ${u.tuitionFeePerYear}`,
-        image: u.imageUrl || "/images/campus.jpg",
+        image: u.imageUrl || "/images/campus.webp",
         logoUrl: u.logoUrl || "",
         country: u.country || "",
         city: u.city || "",

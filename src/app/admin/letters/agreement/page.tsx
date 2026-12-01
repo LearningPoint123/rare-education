@@ -460,7 +460,7 @@ export default function AgreementLetterWorkflowPage() {
                 {/* Rare Education Letterhead Header */}
                 <div className="text-center mb-1.5">
                   <Image
-                    src="/images/letters/letterhead_logo.png"
+                    src="/images/letters/letterhead_logo.webp"
                     alt="Rare Education Logo"
                     width={40}
                     height={40}
@@ -562,7 +562,7 @@ export default function AgreementLetterWorkflowPage() {
                 <div className="flex items-center justify-between border-b pb-1 border-[#002147] mb-2">
                   <div className="flex items-center gap-1.5">
                     <Image
-                      src="/images/letters/letterhead_logo.png"
+                      src="/images/letters/letterhead_logo.webp"
                       alt="Logo"
                       width={20}
                       height={20}
@@ -596,7 +596,7 @@ export default function AgreementLetterWorkflowPage() {
                         </span>
                         <div className="h-5 flex items-end">
                           <Image
-                            src="/images/letters/signature.png"
+                            src="/images/letters/signature.webp"
                             alt="Rahul Sir Signature"
                             width={60}
                             height={20}

@@ -418,7 +418,7 @@ export default function OxfordMenuOverlay({
             <div className="relative w-full rounded-[8px] overflow-hidden border border-white/10 shadow-2xl flex flex-col justify-end p-8 sm:p-10 min-h-[460px] sm:min-h-[520px] group">
               {/* Background Campus Building Image */}
               <Image
-                src="/images/campus.jpg"
+                src="/images/rare-office.webp"
                 alt="Rare Education Premier Medical Campus"
                 fill
                 sizes="(max-width: 1024px) 100vw, 40vw"

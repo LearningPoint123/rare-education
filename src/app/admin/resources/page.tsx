@@ -40,7 +40,7 @@ export default function AdminResourcesPage() {
     mode: "In-Person",
     countryFocus: "Uzbekistan, Mongolia & Philippines",
     description: "",
-    imageUrl: "/images/about-rare-education.jpg",
+    imageUrl: "/images/about-rare-education.webp",
     status: "Upcoming",
   });
   const [galleryForm, setGalleryForm] = useState({
@@ -127,7 +127,7 @@ export default function AdminResourcesPage() {
       mode: "In-Person",
       countryFocus: "Uzbekistan, Mongolia & Philippines",
       description: "",
-      imageUrl: "/images/about-rare-education.jpg",
+      imageUrl: "/images/about-rare-education.webp",
       status: "Upcoming",
     });
     setGalleryForm({
@@ -161,7 +161,7 @@ export default function AdminResourcesPage() {
       mode: ev.mode || "In-Person",
       countryFocus: ev.countryFocus || "Uzbekistan, Mongolia & Philippines",
       description: ev.description || "",
-      imageUrl: ev.imageUrl || "/images/about-rare-education.jpg",
+      imageUrl: ev.imageUrl || "/images/about-rare-education.webp",
       status: ev.status || "Upcoming",
     });
     setShowAdd(true);
@@ -349,7 +349,7 @@ export default function AdminResourcesPage() {
               <div className="flex gap-3 min-w-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={ev.imageUrl || "/images/campus.jpg"}
+                  src={ev.imageUrl || "/images/campus.webp"}
                   alt={ev.title}
                   className="w-20 h-20 rounded-xl object-cover shrink-0 border border-slate-200"
                 />

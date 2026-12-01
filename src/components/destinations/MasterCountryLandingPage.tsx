@@ -495,7 +495,7 @@ export default function MasterCountryLandingPage({
                     >
                       <div className="relative h-48 sm:h-52 w-full bg-[#0d2139]">
                         {(() => {
-                          const uniImg = u.imageUrl || effectiveHeroImg || "/images/campus.jpg";
+                          const uniImg = u.imageUrl || effectiveHeroImg || "/images/campus.webp";
                           return (
                             <Image
                               src={uniImg}

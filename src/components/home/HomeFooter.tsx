@@ -178,7 +178,7 @@ export default function HomeFooter({
                 Assam 7810022, India
               </p>
               <div className="text-sm text-slate-600 space-y-1 font-dm-sans">
-                <p><span className="font-semibold text-[#002147]">Phone:</span> +91 97075 25025 / 51</p>
+                <p><span className="font-semibold text-[#002147]">Phone:</span> +91 97075 25025 </p>
                 <p><span className="font-semibold text-[#002147]">Email:</span> hello@rareeducation.in</p>
               </div>
             </div>

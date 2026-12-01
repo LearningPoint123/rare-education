@@ -14,7 +14,7 @@ export const DEFAULT_EVENTS = [
     countryFocus: "Uzbekistan, Mongolia & Philippines",
     description:
       "Meet official representatives and senior medical counsellors for on-the-spot eligibility checks, written 6-year fee sheets, and direct seat booking across our 8 partner universities.",
-    imageUrl: "/images/about-rare-education.jpg",
+    imageUrl: "/images/about-rare-education.webp",
     registrationLink: "/contact",
     status: "Upcoming",
     isActive: true,

@@ -28,7 +28,7 @@ export default function BrandingPage() {
   const [faviconUrl, setFaviconUrl] = useState("/images/logo/fav.webp");
 
   // 2. Dynamic Login Banner
-  const [loginBannerUrl, setLoginBannerUrl] = useState("/images/login-banner.png");
+  const [loginBannerUrl, setLoginBannerUrl] = useState("/images/login-banner.webp");
   const [loginBannerHeading, setLoginBannerHeading] = useState("Shaping Medical Careers Through Global Admissions");
   const [loginBannerSubheading, setLoginBannerSubheading] = useState(
     "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Russia, and Europe."
@@ -65,7 +65,7 @@ export default function BrandingPage() {
           if (data.settings) {
             setLogoUrl(data.settings.logoUrl || "/images/logo/main-logo.webp");
             setFaviconUrl(data.settings.faviconUrl || "/images/logo/fav.webp");
-            setLoginBannerUrl(data.settings.loginBannerUrl || "/images/login-banner.png");
+            setLoginBannerUrl(data.settings.loginBannerUrl || "/images/login-banner.webp");
             if (data.settings.loginBannerHeading) setLoginBannerHeading(data.settings.loginBannerHeading);
             if (data.settings.loginBannerSubheading) setLoginBannerSubheading(data.settings.loginBannerSubheading);
             if (data.settings.socialLinks) {

@@ -17,35 +17,35 @@ const UNIVERSITIES: UniversityItem[] = [
     name: "Samarkand State Medical University",
     description:
       "One of the oldest and most prestigious medical universities in Central Asia with 6 teaching hospitals, 3,000+ beds, and separate Indian hostels.",
-    image: "/images/campus.jpg",
+    image: "/images/campus.webp",
     link: "/university/samarkand-state-medical-university",
   },
   {
     name: "Tashkent State Medical University",
     description:
       "Apex government medical university located in Tashkent with advanced simulation centers, robotic surgery units, and international medical faculty.",
-    image: "/images/campus.jpg",
+    image: "/images/campus.webp",
     link: "/university/tashkent-state-medical-university",
   },
   {
     name: "Bukhara State University (BSU)",
     description:
       "Historic university named after Avicenna in Bukhara, featuring modern clinical dissection labs, smart hospital wards, and high clinical patient exposure.",
-    image: "/images/campus.jpg",
+    image: "/images/campus.webp",
     link: "/university/bukhara-state-university",
   },
   {
     name: "Andijan State Medical Institute",
     description:
       "Leading institute in the Fergana Valley with state-of-the-art diagnostic clinics, English medium faculty, and dedicated Indian student mess.",
-    image: "/images/campus.jpg",
+    image: "/images/campus.webp",
     link: "/university/andijan-state-medical-institute",
   },
   {
     name: "Kursk State Medical University (KSMU)",
     description:
       "Renowned international branch in Tashkent providing European-standard clinical education, English-medium instruction, and dedicated Indian student support.",
-    image: "/images/campus.jpg",
+    image: "/images/campus.webp",
     link: "/university/kursk-state-medical-university",
   },
 ];
@@ -258,7 +258,7 @@ export default function TopUniversities({
                 <div>
                   <div className="relative h-56 w-full overflow-hidden bg-slate-100 shadow-xs">
                     <Image
-                      src={univ.image || "/images/campus.jpg"}
+                      src={univ.image || "/images/campus.webp"}
                       alt={univ.name}
                       fill
                       unoptimized={Boolean(
