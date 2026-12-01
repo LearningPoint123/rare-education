@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
 import BlogPost from "@/models/BlogPost";
 
@@ -65,6 +66,18 @@ export async function PUT(
       );
     }
 
+    try {
+      revalidateTag("blogs", "max");
+      revalidatePath("/blog");
+      revalidatePath(`/blog/${slug}`);
+      if (updated.slug && updated.slug !== slug) {
+        revalidatePath(`/blog/${updated.slug}`);
+      }
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Ignore revalidation errors
+    }
+
     return NextResponse.json({
       success: true,
       message: "Blog article updated successfully",
@@ -97,6 +110,15 @@ export async function DELETE(
         { error: "Blog article not found" },
         { status: 404 }
       );
+    }
+
+    try {
+      revalidateTag("blogs", "max");
+      revalidatePath("/blog");
+      revalidatePath(`/blog/${slug}`);
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Ignore revalidation errors
     }
 
     return NextResponse.json({

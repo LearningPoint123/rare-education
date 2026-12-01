@@ -19,6 +19,8 @@ import {
   X,
   FileText,
   Sparkles,
+  Pencil,
+  Upload,
 } from "lucide-react";
 
 interface AdminBlog {
@@ -47,10 +49,11 @@ export default function AdminBlogsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
 
-  // New Blog Form State
-  const [formData, setFormData] = useState({
+  const DEFAULT_FORM = {
     title: "",
     slug: "",
     excerpt: "",
@@ -61,10 +64,66 @@ export default function AdminBlogsPage() {
     readTime: "5 min read",
     authorName: "Dr. Rekib Uddin",
     authorRole: "Chief Admissions Advisor",
+    authorAvatar:
+      "https://images.unsplash.com/photo-1622253692010-333f2da6031d?q=80&w=200&auto=format&fit=crop",
+    tagsText: "",
     featured: false,
-  });
+  };
+
+  // Blog Form State (used for both Create & Edit)
+  const [formData, setFormData] = useState(DEFAULT_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const openCreateModal = () => {
+    setEditingSlug(null);
+    setFormError(null);
+    setFormData(DEFAULT_FORM);
+    setIsModalOpen(true);
+  };
+
+  const openEditModal = (blog: AdminBlog) => {
+    setEditingSlug(blog.slug);
+    setFormError(null);
+    setFormData({
+      title: blog.title || "",
+      slug: blog.slug || "",
+      excerpt: blog.excerpt || "",
+      content: blog.content || "",
+      category: blog.category || "Country Guide",
+      coverImage: blog.coverImage || DEFAULT_FORM.coverImage,
+      readTime: blog.readTime || "5 min read",
+      authorName: blog.author?.name || "Dr. Rekib Uddin",
+      authorRole: blog.author?.role || "Chief Admissions Advisor",
+      authorAvatar: blog.author?.avatar || DEFAULT_FORM.authorAvatar,
+      tagsText: Array.isArray(blog.tags) ? blog.tags.join(", ") : "",
+      featured: Boolean(blog.featured),
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleCoverUpload = async (file: File) => {
+    setUploadingCover(true);
+    try {
+      const fd = new FormData();
+      fd.append("files", file);
+      fd.append("folder", "media");
+      fd.append("convertToWebp", "true");
+      fd.append("quality", "82");
+      const res = await fetch("/api/media", { method: "POST", body: fd });
+      const data = await res.json();
+      if (data.success && data.uploaded?.[0]?.url) {
+        setFormData((prev) => ({ ...prev, coverImage: data.uploaded[0].url }));
+        showToast("Cover image uploaded & converted to WebP!");
+      } else {
+        setFormError(data.error || "Failed to upload cover image.");
+      }
+    } catch {
+      setFormError("Cover image upload error.");
+    } finally {
+      setUploadingCover(false);
+    }
+  };
 
   const fetchBlogs = async () => {
     setLoading(true);
@@ -104,7 +163,7 @@ export default function AdminBlogsPage() {
     }
   };
 
-  const handleCreateBlog = async (e: React.FormEvent) => {
+  const handleSaveBlog = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -113,54 +172,64 @@ export default function AdminBlogsPage() {
       return;
     }
 
+    const computedSlug =
+      formData.slug.trim() ||
+      formData.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)+/g, "");
+
+    const parsedTags = formData.tagsText
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const payload = {
+      title: formData.title.trim(),
+      slug: computedSlug,
+      excerpt: formData.excerpt.trim(),
+      content: formData.content,
+      category: formData.category,
+      coverImage: formData.coverImage.trim(),
+      readTime: formData.readTime.trim() || "5 min read",
+      featured: formData.featured,
+      tags: parsedTags,
+      author: {
+        name: formData.authorName.trim() || "Dr. Rekib Uddin",
+        role: formData.authorRole.trim() || "Chief Admissions Advisor",
+        avatar: formData.authorAvatar || DEFAULT_FORM.authorAvatar,
+      },
+    };
+
     setSubmitting(true);
     try {
-      const res = await fetch("/api/blogs", {
-        method: "POST",
+      const url = editingSlug
+        ? `/api/blogs/${encodeURIComponent(editingSlug)}`
+        : "/api/blogs";
+      const method = editingSlug ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: formData.title,
-          slug:
-            formData.slug ||
-            formData.title
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/(^-|-$)+/g, ""),
-          excerpt: formData.excerpt,
-          content: formData.content,
-          category: formData.category,
-          coverImage: formData.coverImage,
-          readTime: formData.readTime,
-          featured: formData.featured,
-          author: {
-            name: formData.authorName,
-            role: formData.authorRole,
-            avatar:
-              "https://images.unsplash.com/photo-1622253692010-333f2da6031d?q=80&w=200&auto=format&fit=crop",
-          },
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to create blog post");
+        throw new Error(
+          data.error ||
+            (editingSlug ? "Failed to update blog post" : "Failed to create blog post")
+        );
       }
 
-      showToast("New blog post published successfully!");
+      showToast(
+        editingSlug
+          ? "Blog post updated successfully!"
+          : "New blog post published successfully!"
+      );
       setIsModalOpen(false);
-      setFormData({
-        title: "",
-        slug: "",
-        excerpt: "",
-        content: "",
-        category: "Country Guide",
-        coverImage:
-          "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop",
-        readTime: "5 min read",
-        authorName: "Dr. Rekib Uddin",
-        authorRole: "Chief Admissions Advisor",
-        featured: false,
-      });
+      setEditingSlug(null);
+      setFormData(DEFAULT_FORM);
       fetchBlogs();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Something went wrong");
@@ -238,7 +307,7 @@ export default function AdminBlogsPage() {
           </Link>
 
           <button
-            onClick={() => setIsModalOpen(true)}
+            onClick={openCreateModal}
             className="inline-flex items-center space-x-2 px-5 py-3 rounded-xl bg-[#ffdf00] hover:bg-[#ffe633] text-slate-950 text-xs font-extrabold shadow-md shadow-[#ffdf00]/20 transition-all cursor-pointer hover:scale-[1.02]"
           >
             <Plus className="w-4 h-4 text-slate-950 stroke-[3]" />
@@ -397,6 +466,16 @@ export default function AdminBlogsPage() {
                     {/* Actions */}
                     <td className="px-5 py-4 text-right">
                       <div className="flex items-center justify-end space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(b)}
+                          title="Edit Article"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+
                         <Link
                           href={`/blog/${b.slug}`}
                           target="_blank"
@@ -423,7 +502,7 @@ export default function AdminBlogsPage() {
         </div>
       </div>
 
-      {/* New Blog Modal */}
+      {/* Create / Edit Blog Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
           <div className="relative w-full max-w-3xl bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
@@ -431,15 +510,17 @@ export default function AdminBlogsPage() {
             <div className="px-6 py-4 bg-gradient-to-r from-[#002147] via-[#092c57] to-[#001733] text-white flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-bold text-[#ffdf00] uppercase tracking-wider">
-                  CMS Publishing
+                  {editingSlug ? "Edit Article" : "CMS Publishing"}
                 </span>
                 <h3 className="text-lg font-bold text-white tracking-tight">
-                  Write & Publish New Medical Article
+                  {editingSlug
+                    ? "Edit & Update Medical Article"
+                    : "Write & Publish New Medical Article"}
                 </h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10"
+                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -454,21 +535,38 @@ export default function AdminBlogsPage() {
             )}
 
             {/* Form */}
-            <form onSubmit={handleCreateBlog} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Article Title *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Complete Guide to Studying MBBS in Uzbekistan (2026 Intake)"
-                  value={formData.title}
-                  onChange={(e) =>
-                    setFormData({ ...formData, title: e.target.value })
-                  }
-                  className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
-                />
+            <form onSubmit={handleSaveBlog} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Article Title *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Complete Guide to Studying MBBS in Uzbekistan (2026 Intake)"
+                    value={formData.title}
+                    onChange={(e) =>
+                      setFormData({ ...formData, title: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    URL Slug (SEO)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="auto-generated-from-title"
+                    value={formData.slug}
+                    onChange={(e) =>
+                      setFormData({ ...formData, slug: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900 font-mono"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -509,17 +607,67 @@ export default function AdminBlogsPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Cover Image URL
+                  Cover Image URL (or Upload WebP)
                 </label>
-                <input
-                  type="text"
-                  placeholder="https://images.unsplash.com/photo-..."
-                  value={formData.coverImage}
-                  onChange={(e) =>
-                    setFormData({ ...formData, coverImage: e.target.value })
-                  }
-                  className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
-                />
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="/uploads/media/... or https://..."
+                    value={formData.coverImage}
+                    onChange={(e) =>
+                      setFormData({ ...formData, coverImage: e.target.value })
+                    }
+                    className="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+                  />
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer shrink-0">
+                    {uploadingCover ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    <span>{uploadingCover ? "Uploading..." : "Upload"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingCover}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleCoverUpload(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    SEO Tags (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="MBBS in Uzbekistan, NMC Guidelines, NEET 2026"
+                    value={formData.tagsText}
+                    onChange={(e) =>
+                      setFormData({ ...formData, tagsText: e.target.value })
+                    }
+                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+                  />
+                </div>
+
+                <label className="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formData.featured}
+                    onChange={(e) =>
+                      setFormData({ ...formData, featured: e.target.checked })
+                    }
+                    className="w-4 h-4 accent-[#002147] rounded"
+                  />
+                  <span>Mark as Featured Article</span>
+                </label>
               </div>
 
               <div>
@@ -600,12 +748,12 @@ export default function AdminBlogsPage() {
                   {submitting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Publishing...</span>
+                      <span>{editingSlug ? "Saving..." : "Publishing..."}</span>
                     </>
                   ) : (
                     <>
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Publish Article</span>
+                      <span>{editingSlug ? "Save Changes" : "Publish Article"}</span>
                     </>
                   )}
                 </button>
