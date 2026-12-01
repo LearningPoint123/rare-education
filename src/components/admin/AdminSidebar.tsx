@@ -21,6 +21,7 @@ import {
   Truck,
   CreditCard,
   Calendar,
+  Briefcase,
   Users,
   ShieldCheck,
   Sliders,
@@ -976,10 +977,28 @@ export default function AdminSidebar() {
                 >
                   <div className="flex items-center gap-2.5">
                     <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>Events, Gallery &amp; Careers</span>
+                    <span>Events &amp; Gallery</span>
                   </div>
                   <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
                     CMS
+                  </span>
+                </Link>
+
+                <Link
+                  href="/admin/careers"
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
+                    pathname === "/admin/careers"
+                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Briefcase className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span>Careers</span>
+                  </div>
+                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                    Jobs
                   </span>
                 </Link>
 
