@@ -21,6 +21,7 @@ import AdmissionProcess from "@/components/home/AdmissionProcess";
 import AdmissionStepsStrip from "@/components/home/AdmissionStepsStrip";
 import AdmissionInquirySection from "@/components/home/AdmissionInquirySection";
 import PartnerUniversityLogosSlider from "@/components/home/PartnerUniversityLogosSlider";
+import ImpactStatsStrip from "@/components/home/ImpactStatsStrip";
 import HomeFaqSection from "@/components/home/HomeFaqSection";
 import HomePopupModal from "@/components/home/HomePopupModal";
 import HomeFooter from "@/components/home/HomeFooter";
@@ -266,6 +267,9 @@ export default async function Home() {
 
       {/* 14. Frequently Asked Questions (Managed via Admin Panel) */}
       <HomeFaqSection faqs={faqs} whatsappClean={whatsappClean} />
+
+      {/* 14b. Global Impact Stats Counter (Countries, Counsellors, Universities, Students) */}
+      <ImpactStatsStrip />
 
       {/* 15. Direct Online Admission & Lead Capture Form */}
       <AdmissionInquirySection />
