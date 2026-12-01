@@ -35,8 +35,8 @@ export default function HomeFaqSection({
 }: HomeFaqSectionProps) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-  // Open first question by default
-  const [openIndexes, setOpenIndexes] = useState<number[]>([0]);
+  // Keep all questions closed by default
+  const [openIndexes, setOpenIndexes] = useState<number[]>([]);
 
   // Extract unique categories from active FAQs
   const categories = useMemo(() => {

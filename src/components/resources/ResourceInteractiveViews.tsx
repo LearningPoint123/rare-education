@@ -388,7 +388,7 @@ export interface FaqItemView {
 
 export function FaqClientView({ faqs }: { faqs: FaqItemView[] }) {
   const [search, setSearch] = useState("");
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   const filtered = faqs.filter((f) =>
     `${f.question} ${f.answer}`.toLowerCase().includes(search.toLowerCase())
