@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Users,
   GraduationCap,
@@ -29,6 +30,8 @@ import {
   Filter,
   Check,
   UserCheck,
+  Zap,
+  RotateCcw,
 } from "lucide-react";
 import NewLeadModal from "@/components/admin/NewLeadModal";
 import ConvertLeadModal from "@/components/admin/ConvertLeadModal";
@@ -109,6 +112,7 @@ const DESTINATION_QUOTAS = [
 ];
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const { destinations: activeDestinations } = useDestinations();
   const [leads, setLeads] = useState<ClientLead[]>([]);
   const [stats, setStats] = useState<LeadStats | null>(null);
@@ -116,6 +120,59 @@ export default function AdminDashboardPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [convertingLead, setConvertingLead] = useState<ClientLead | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [cacheMenuOpen, setCacheMenuOpen] = useState(false);
+  const [clearingCache, setClearingCache] = useState<string | null>(null);
+  const cacheMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (cacheMenuRef.current && !cacheMenuRef.current.contains(e.target as Node)) {
+        setCacheMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  const handleClearCache = async (scope: "all" | "cms" | "universities" | "resources" | "browser") => {
+    setClearingCache(scope);
+    try {
+      if (scope === "browser") {
+        if (typeof window !== "undefined") {
+          window.sessionStorage.clear();
+          if ("caches" in window) {
+            const keys = await window.caches.keys();
+            await Promise.all(keys.map((k) => window.caches.delete(k)));
+          }
+        }
+        router.refresh();
+        showToast("Browser & React router cache cleared!");
+        setCacheMenuOpen(false);
+        return;
+      }
+
+      const res = await fetch("/api/admin/clear-cache", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        if (scope === "all" && typeof window !== "undefined") {
+          window.sessionStorage.clear();
+        }
+        router.refresh();
+        showToast(data.message || "Cache cleared successfully!");
+        setCacheMenuOpen(false);
+      } else {
+        showToast(data.error || "Failed to clear cache.");
+      }
+    } catch {
+      showToast("Error clearing cache.");
+    } finally {
+      setClearingCache(null);
+    }
+  };
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState("");
@@ -313,10 +370,12 @@ export default function AdminDashboardPage() {
       )}
 
       {/* 1. Oxford Royal Navy Executive Hero Card */}
-      <div className="relative rounded-2xl bg-gradient-to-r from-[#002147] via-[#082a54] to-[#001733] text-white p-6 sm:p-8 shadow-sm overflow-hidden border border-[#002147]">
+      <div className="relative rounded-2xl bg-gradient-to-r from-[#002147] via-[#082a54] to-[#001733] text-white p-6 sm:p-8 shadow-sm border border-[#002147]">
         {/* Subtle geometric pattern overlay */}
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+          <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
+          <div className="absolute -top-12 -right-12 w-64 h-64 bg-indigo-500/10 rounded-full blur-2xl" />
+        </div>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -334,7 +393,7 @@ export default function AdminDashboardPage() {
               Overseas Medical Admissions & CRM Hub
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Direct student enrollment tracker, official university quota manager, and visa documentation pipeline across 7 abroad medical destinations.
+              Direct student enrollment tracker, official university quota manager, and visa documentation pipeline across Uzbekistan, Mongolia &amp; the Philippines.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-300">
@@ -354,7 +413,7 @@ export default function AdminDashboardPage() {
           </div>
 
           {/* Quick Header Actions */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={fetchLeads}
               disabled={loading}
@@ -365,6 +424,81 @@ export default function AdminDashboardPage() {
                 className={`w-4 h-4 ${loading ? "animate-spin text-[#ffdf00]" : ""}`}
               />
             </button>
+
+            {/* Compact Clear Cache Control */}
+            <div className="relative" ref={cacheMenuRef}>
+              <button
+                type="button"
+                onClick={() => setCacheMenuOpen((v) => !v)}
+                disabled={!!clearingCache}
+                title="Clear Next.js & Browser Cache"
+                className="inline-flex items-center space-x-1.5 px-3.5 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-xs font-bold transition-all border border-emerald-400/30 cursor-pointer shadow-xs"
+              >
+                {clearingCache ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-emerald-300" />
+                ) : (
+                  <Zap className="w-4 h-4 text-emerald-300" />
+                )}
+                <span>Clear Cache</span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${cacheMenuOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {cacheMenuOpen && (
+                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 py-1.5 z-40">
+                  <div className="px-3 py-1.5 border-b border-slate-100">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Quick Cache Purge
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleClearCache("all")}
+                    className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 flex items-center justify-between cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Zap className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Clear All Site Cache</span>
+                    </span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">
+                      Full
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleClearCache("cms")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-blue-500" />
+                    <span>Homepage, Banners &amp; FAQs</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleClearCache("universities")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Building2 className="w-3.5 h-3.5 text-indigo-500" />
+                    <span>Universities &amp; Countries</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleClearCache("resources")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Blogs, Events &amp; Gallery</span>
+                  </button>
+                  <div className="my-1 border-t border-slate-100" />
+                  <button
+                    type="button"
+                    onClick={() => handleClearCache("browser")}
+                    className="w-full text-left px-3 py-2 text-xs text-slate-600 hover:bg-rose-50 hover:text-rose-700 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                    <span>Clear Browser &amp; Router Cache</span>
+                  </button>
+                </div>
+              )}
+            </div>
 
             <button
               onClick={exportCSV}
