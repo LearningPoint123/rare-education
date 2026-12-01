@@ -25,6 +25,21 @@ export default function PartnerUniversityLogosSlider({
 
   if (!universities || universities.length === 0) return null;
 
+  // Never show campus building photos here — only show uploaded university logos
+  const universitiesWithLogos = universities.filter((u) => Boolean(u.logoUrl && u.logoUrl.trim()));
+  const activeList = universitiesWithLogos.length > 0 ? universitiesWithLogos : universities;
+
+  const getInitials = (name: string) => {
+    const paren = name.match(/\(([^)]+)\)/);
+    if (paren && paren[1].length <= 6) return paren[1].toUpperCase();
+    return name
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !/^(of|and|the|for)$/i.test(w))
+      .slice(0, 4)
+      .map((w) => w[0].toUpperCase())
+      .join("");
+  };
+
   const scrollByAmount = (direction: "left" | "right") => {
     if (!scrollRef.current) return;
     scrollRef.current.scrollBy({
@@ -34,7 +49,7 @@ export default function PartnerUniversityLogosSlider({
   };
 
   // Duplicate list for seamless marquee feel on desktop while keeping manual scroll smooth
-  const sliderItems = universities.length >= 4 ? [...universities, ...universities] : universities;
+  const sliderItems = activeList.length >= 4 ? [...activeList, ...activeList] : activeList;
 
   return (
     <section
@@ -95,7 +110,7 @@ export default function PartnerUniversityLogosSlider({
             className="flex items-stretch gap-4 sm:gap-5 w-max"
             style={{
               animation:
-                universities.length >= 4
+                activeList.length >= 4
                   ? "partnerLogoMarquee 36s linear infinite"
                   : undefined,
               animationPlayState: isPaused ? "paused" : "running",
@@ -116,15 +131,15 @@ export default function PartnerUniversityLogosSlider({
                     alt={`${uni.name} logo`}
                     className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   />
-                ) : uni.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={uni.imageUrl}
-                    alt={uni.name}
-                    className="w-full h-full object-contain rounded-lg group-hover:scale-105 transition-transform duration-300"
-                  />
                 ) : (
-                  <Building2 className="w-10 h-10 text-[#002147]/40" />
+                  <div className="flex flex-col items-center justify-center gap-1.5 text-[#002147]">
+                    <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-200/80 flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <Building2 className="w-6 h-6 text-[#1e3e8a]" />
+                    </div>
+                    <span className="text-xs font-extrabold tracking-widest uppercase text-[#002147]">
+                      {getInitials(uni.name)}
+                    </span>
+                  </div>
                 )}
               </Link>
             ))}

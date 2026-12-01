@@ -442,6 +442,7 @@ export async function POST(request: NextRequest) {
       imageUrl:
         body.imageUrl ||
         "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
+      logoUrl: body.logoUrl || "",
       description: body.description || "",
       ranking: body.ranking || "Recognized Government Medical University",
       websiteUrl: body.websiteUrl || "",
