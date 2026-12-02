@@ -36,6 +36,13 @@ export const ADMIN_PERMISSIONS: PermissionDefinition[] = [
     colorClass: "bg-amber-50 text-amber-800 border-amber-200",
   },
   {
+    key: "office_expenses",
+    label: "Office Expenses",
+    description: "Add, edit, view, export, and print daily office expenses",
+    routes: ["/admin/expenses"],
+    colorClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  {
     key: "inventory",
     label: "Kitchen Store & Inventory",
     description: "Manage hostel mess stock, inspections, market slips, suppliers & purchase payments",
@@ -103,7 +110,7 @@ export const PERMISSION_PRESETS: { name: string; keys: string[] }[] = [
   },
   {
     name: "Accountant & Billing",
-    keys: ["dashboard", "invoices", "fees_salaries", "notifications", "self_attendance"],
+    keys: ["dashboard", "invoices", "fees_salaries", "office_expenses", "notifications", "self_attendance"],
   },
   {
     name: "Kitchen / Hostel Manager",

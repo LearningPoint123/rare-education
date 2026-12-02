@@ -48,6 +48,7 @@ import {
   Clock,
   CalendarCheck,
   Image as ImageIcon,
+  Receipt,
 } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 
@@ -356,6 +357,28 @@ export default function AdminSidebar() {
                   )}
                 </nav>
               )}
+            </div>
+            )}
+
+            {/* ========================================== */}
+            {/* SECTION 1B: OFFICE EXPENSES (DIRECT LINK)  */}
+            {/* ========================================== */}
+            {can("office_expenses") && (
+            <div>
+              <Link
+                href="/admin/expenses"
+                onClick={() => setMobileOpen(false)}
+                className={`w-full px-3 py-2 flex items-center justify-between group cursor-pointer rounded-xl transition-all ${
+                  pathname.startsWith("/admin/expenses")
+                    ? "bg-[#2563eb] text-white shadow-xs"
+                    : "hover:bg-[#18181b] text-slate-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Receipt className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span className="text-xs font-medium tracking-tight">Office Expenses</span>
+                </div>
+              </Link>
             </div>
             )}
 

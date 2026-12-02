@@ -353,6 +353,10 @@ export default function CourseSearch() {
   const [dragStartX, setDragStartX] = useState(0);
   const [dragOffset, setDragOffset] = useState(0);
   const [hasDragged, setHasDragged] = useState(false);
+  const touchStartXRef = useRef(0);
+  const touchStartYRef = useRef(0);
+  const touchActiveRef = useRef(false);
+  const touchDirectionRef = useRef<"none" | "horizontal" | "vertical">("none");
 
   useEffect(() => {
     const handleResize = () => {
@@ -383,16 +387,20 @@ export default function CourseSearch() {
   }, [currentSlide, maxSlide]);
 
   const prevSlide = () => {
+    setHoveredCountry(null);
     setCurrentSlide((prev) => (prev <= 0 ? maxSlide : prev - 1));
   };
 
   const nextSlide = () => {
+    setHoveredCountry(null);
     setCurrentSlide((prev) => (prev >= maxSlide ? 0 : prev + 1));
   };
 
   // Mouse Drag Handlers
   const handleMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
+    // Don't start mouse drag when clicking links or buttons
+    if ((e.target as HTMLElement).closest("a, button")) return;
     setIsDragging(true);
     setDragStartX(e.clientX);
     setDragOffset(0);
@@ -429,36 +437,58 @@ export default function CourseSearch() {
     }
   };
 
-  // Touch Handlers for Mobile
+  // Touch Handlers for Mobile (distinguishes tap vs vertical scroll vs horizontal swipe)
   const handleTouchStart = (e: React.TouchEvent) => {
-    setIsDragging(true);
-    setDragStartX(e.touches[0].clientX);
+    if (e.touches.length !== 1) return;
+    touchActiveRef.current = true;
+    touchDirectionRef.current = "none";
+    touchStartXRef.current = e.touches[0].clientX;
+    touchStartYRef.current = e.touches[0].clientY;
     setDragOffset(0);
     setHasDragged(false);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging) return;
-    const diff = e.touches[0].clientX - dragStartX;
-    setDragOffset(diff);
-    if (Math.abs(diff) > 8) {
-      setHasDragged(true);
+    if (!touchActiveRef.current || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - touchStartXRef.current;
+    const dy = e.touches[0].clientY - touchStartYRef.current;
+
+    if (touchDirectionRef.current === "none") {
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+        touchDirectionRef.current = "horizontal";
+        setIsDragging(true);
+        setHasDragged(true);
+      } else if (Math.abs(dy) > 12) {
+        touchDirectionRef.current = "vertical";
+        return;
+      } else {
+        return;
+      }
+    }
+
+    if (touchDirectionRef.current === "horizontal") {
+      setDragOffset(dx);
     }
   };
 
   const handleTouchEnd = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
-    const threshold = 40;
-    if (dragOffset < -threshold) {
-      nextSlide();
-    } else if (dragOffset > threshold) {
-      prevSlide();
+    if (!touchActiveRef.current) return;
+    touchActiveRef.current = false;
+
+    if (touchDirectionRef.current === "horizontal") {
+      setIsDragging(false);
+      const threshold = 40;
+      if (dragOffset < -threshold) {
+        nextSlide();
+      } else if (dragOffset > threshold) {
+        prevSlide();
+      }
+      setDragOffset(0);
+      setTimeout(() => {
+        setHasDragged(false);
+      }, 120);
     }
-    setDragOffset(0);
-    setTimeout(() => {
-      setHasDragged(false);
-    }, 100);
+    touchDirectionRef.current = "none";
   };
 
   useEffect(() => {
@@ -694,60 +724,16 @@ export default function CourseSearch() {
 
               {/* Right Controls: Radios + Search Input & Cyan Button */}
               <div ref={dropdownRef} className="flex flex-col space-y-3 sm:space-y-3.5 w-full min-w-0 lg:w-auto relative">
-                {/* Radio Selectors (MBBS / MD vs Postgraduate) */}
+                {/* Radio Selector (MBBS Only) */}
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:gap-x-7 text-white text-xs sm:text-[15px] font-medium font-dm-sans">
-                  {/* MBBS / MD Radio */}
                   <label
                     onClick={() => setStudyLevel("MBBS/MD")}
                     className="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer group select-none"
                   >
-                    <span
-                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all shrink-0 ${
-                        studyLevel === "MBBS/MD"
-                          ? "border-2 border-[#00c0f3] bg-transparent"
-                          : "border border-sky-400/60 bg-transparent group-hover:border-sky-300"
-                      }`}
-                    >
-                      {studyLevel === "MBBS/MD" && (
-                        <span className="w-2 h-2 rounded-full bg-[#00c0f3]" />
-                      )}
+                    <span className="w-4 h-4 rounded-full flex items-center justify-center transition-all shrink-0 border-2 border-[#00c0f3] bg-transparent">
+                      <span className="w-2 h-2 rounded-full bg-[#00c0f3]" />
                     </span>
-                    <span
-                      className={
-                        studyLevel === "MBBS/MD"
-                          ? "text-white font-semibold"
-                          : "text-white/90 group-hover:text-white"
-                      }
-                    >
-                      MBBS / MD
-                    </span>
-                  </label>
-
-                  {/* Postgraduate Radio */}
-                  <label
-                    onClick={() => setStudyLevel("Postgraduate")}
-                    className="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer group select-none"
-                  >
-                    <span
-                      className={`w-4 h-4 rounded-full flex items-center justify-center transition-all shrink-0 ${
-                        studyLevel === "Postgraduate"
-                          ? "border-2 border-[#00c0f3] bg-transparent"
-                          : "border border-sky-400/60 bg-transparent group-hover:border-sky-300"
-                      }`}
-                    >
-                      {studyLevel === "Postgraduate" && (
-                        <span className="w-2 h-2 rounded-full bg-[#00c0f3]" />
-                      )}
-                    </span>
-                    <span
-                      className={
-                        studyLevel === "Postgraduate"
-                          ? "text-white font-semibold"
-                          : "text-white/90 group-hover:text-white"
-                      }
-                    >
-                      Postgraduate
-                    </span>
+                    <span className="text-white font-semibold">MBBS</span>
                   </label>
                 </div>
 
@@ -896,7 +882,7 @@ export default function CourseSearch() {
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#00c0f3] animate-pulse" />
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#00c0f3] font-dm-sans">
-                  {studyLevel === "MBBS/MD" ? "Accredited MBBS / MD Destinations" : "Postgraduate Medical Specialties Abroad"}
+                  Accredited MBBS Destinations
                 </span>
               </div>
               <h2 className="heading-tiempos-h2 font-tiempos">
@@ -992,19 +978,23 @@ export default function CourseSearch() {
                     }}
                   >
                     <div
-                      onMouseEnter={() => {
-                        if (!isDragging) {
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === "mouse" && !isDragging) {
                           setHoveredCountry(c.slug || c.country);
                         }
                       }}
-                      onMouseLeave={() => setHoveredCountry(null)}
+                      onPointerLeave={(e) => {
+                        if (e.pointerType === "mouse") {
+                          setHoveredCountry(null);
+                        }
+                      }}
                       onClick={() => {
                         if (hasDragged) return;
                         setHoveredCountry((prev) =>
                           prev === (c.slug || c.country) ? null : c.slug || c.country
                         );
                       }}
-                      className="group relative h-[410px] sm:h-[430px] rounded-xl overflow-hidden bg-[#1c3a60] border border-cyan-400/25 hover:border-cyan-300/60 shadow-xl hover:shadow-cyan-900/30 transition-all duration-300 flex flex-col justify-between"
+                      className="group relative h-[410px] sm:h-[430px] rounded-xl overflow-hidden bg-[#1c3a60] border border-cyan-400/25 hover:border-cyan-300/60 shadow-xl hover:shadow-cyan-900/30 transition-all duration-300 flex flex-col justify-between cursor-pointer"
                     >
                       {/* Top Vibrant Cover Image */}
                       <div className="relative h-[235px] sm:h-[250px] w-full overflow-hidden bg-slate-800 shrink-0">
@@ -1063,24 +1053,38 @@ export default function CourseSearch() {
                           HOVER / TAP REVEAL OVERLAY (LIGHTER SLATE GLASSMORPHISM)
                           ======================================================== */}
                       <div
+                        onClick={(e) => e.stopPropagation()}
                         className={`absolute inset-0 z-30 bg-[#142e4e]/98 backdrop-blur-md border-2 border-cyan-400/50 p-5 rounded-xl flex flex-col justify-between transition-all duration-300 shadow-2xl ${
                           isHovered && !isDragging
                             ? "opacity-100 pointer-events-auto"
-                            : "opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto"
+                            : "opacity-0 pointer-events-none"
                         }`}
                       >
                         {/* Overlay Header */}
                         <div className="border-b border-white/15 pb-3">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xl">{c.flag || "🌐"}</span>
-                              <h4 className="font-bold text-white text-base">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-xl shrink-0">{c.flag || "🌐"}</span>
+                              <h4 className="font-bold text-white text-base truncate">
                                 {c.country} Universities
                               </h4>
                             </div>
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/40">
-                              {c.universities ? c.universities.length : 0} Listed
-                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/40">
+                                {c.universities ? c.universities.length : 0} Listed
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setHoveredCountry(null);
+                                }}
+                                aria-label="Close universities list"
+                                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                           <p className="text-[11px] text-slate-300 mt-1 font-dm-sans">
                             {studyLevel === "MBBS/MD"

@@ -74,6 +74,7 @@ export default function AdminLayoutShell({
     if (pathname === "/admin/invoices/settings") return "Company & Bank Settings";
     if (pathname === "/admin/fees") return "Student Fees & Accounts Portal";
     if (pathname === "/admin/salaries") return "Staff & Coordinator Salary Management";
+    if (pathname === "/admin/expenses" || pathname.startsWith("/admin/expenses/")) return "Office Expenses";
     if (pathname.startsWith("/admin/invoices/")) return "Invoice Details";
 
     // Store & Inventory
