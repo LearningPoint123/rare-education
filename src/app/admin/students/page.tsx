@@ -37,9 +37,21 @@ interface StudentRecord {
   fullName: string;
   passportNumber: string;
   dateOfBirth: string;
+  gender?: string;
+  aadhaarNumber?: string;
+  panNumber?: string;
   email: string;
   phone: string;
   password?: string;
+  fatherName?: string;
+  fatherPhone?: string;
+  motherName?: string;
+  motherPhone?: string;
+  emergencyContactName?: string;
+  emergencyContactRelation?: string;
+  emergencyContactPhone?: string;
+  address?: string;
+  pincode?: string;
   state: string;
   city: string;
   country: string;
@@ -94,33 +106,50 @@ export default function AdminStudentsPage() {
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
   const [letterStudent, setLetterStudent] = useState<StudentRecord | null>(null);
   const [uniLogoMap, setUniLogoMap] = useState<Record<string, string>>({});
+  const [portalCountries, setPortalCountries] = useState<
+    Array<{ name: string; currencyCode?: string; flag?: string }>
+  >([]);
+  const [portalUnis, setPortalUnis] = useState<
+    Array<{ name: string; countryName: string; logoUrl?: string }>
+  >([]);
 
   // Form State for Student Registration & Editing
   const [formFullName, setFormFullName] = useState("");
   const [formPassport, setFormPassport] = useState("");
   const [formDOB, setFormDOB] = useState("2004-01-01");
+  const [formGender, setFormGender] = useState("");
+  const [formAadhaar, setFormAadhaar] = useState("");
+  const [formPan, setFormPan] = useState("");
   const [formEmail, setFormEmail] = useState("");
   const [formPhone, setFormPhone] = useState("");
-  const [formPassword, setFormPassword] = useState("123456");
-  const [formState, setFormState] = useState("Uttar Pradesh");
-  const [formCity, setFormCity] = useState("Lucknow");
-  const [formCountry, setFormCountry] = useState("Uzbekistan");
-  const [formUniversity, setFormUniversity] = useState("Samarkand State Medical University");
-  const [formCourse, setFormCourse] = useState("General Medicine - MD Physician (NMC Compliant)");
+  const [formPassword, setFormPassword] = useState("");
+  const [formFatherName, setFormFatherName] = useState("");
+  const [formFatherPhone, setFormFatherPhone] = useState("");
+  const [formMotherName, setFormMotherName] = useState("");
+  const [formMotherPhone, setFormMotherPhone] = useState("");
+  const [formEmergencyName, setFormEmergencyName] = useState("");
+  const [formEmergencyRelation, setFormEmergencyRelation] = useState("");
+  const [formEmergencyPhone, setFormEmergencyPhone] = useState("");
+  const [formAddress, setFormAddress] = useState("");
+  const [formPincode, setFormPincode] = useState("");
+  const [formState, setFormState] = useState("");
+  const [formCity, setFormCity] = useState("");
+  const [formCountry, setFormCountry] = useState("Mongolia");
+  const [formUniversity, setFormUniversity] = useState("Mongolian National University");
+  const [formCourse, setFormCourse] = useState("MBBS");
   const [formIntakeYear, setFormIntakeYear] = useState("2026-2027");
   const [formRefNo, setFormRefNo] = useState("");
   const [formStage, setFormStage] = useState("Admission Letter Issued");
 
-  // Fee Structure State
-  const [formTuitionINR, setFormTuitionINR] = useState(285000);
-  const [formHostelINR, setFormHostelINR] = useState(50000);
-  const [formMessINR, setFormMessINR] = useState(100000);
-  const [formRegINR, setFormRegINR] = useState(65000);
-  const [formPaidINR, setFormPaidINR] = useState(0);
+  // Dynamic Currency Fee Structure State (stored in active country currency — e.g. USD or INR)
+  const [formTuition, setFormTuition] = useState(3300);
+  const [formHostel, setFormHostel] = useState(650);
+  const [formMess, setFormMess] = useState(1200);
+  const [formReg, setFormReg] = useState(600);
+  const [formPaid, setFormPaid] = useState(0);
 
   // Welfare & Security
   const [formCoordinator, setFormCoordinator] = useState("Dr. Farrukh (On-ground Tashkent/Samarkand Head)");
-  const [formEmergency, setFormEmergency] = useState("+91 98765 43210 (Parent)");
   const [formIsActive, setFormIsActive] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
@@ -157,18 +186,35 @@ export default function AdminStudentsPage() {
     fetch("/api/portal/master", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && Array.isArray(data.universities)) {
-          const map: Record<string, string> = {};
-          for (const u of data.universities as Array<{ name?: string; logoUrl?: string }>) {
-            if (u.name && u.logoUrl) {
-              map[u.name.trim().toLowerCase()] = u.logoUrl;
-            }
+        if (data.success) {
+          if (Array.isArray(data.countries)) {
+            setPortalCountries(data.countries);
           }
-          setUniLogoMap(map);
+          if (Array.isArray(data.universities)) {
+            setPortalUnis(data.universities);
+            const map: Record<string, string> = {};
+            for (const u of data.universities as Array<{ name?: string; logoUrl?: string }>) {
+              if (u.name && u.logoUrl) {
+                map[u.name.trim().toLowerCase()] = u.logoUrl;
+              }
+            }
+            setUniLogoMap(map);
+          }
         }
       })
       .catch(() => {});
   }, []);
+
+  const getCurrencyForCountry = (countryName: string) => {
+    const matched = portalCountries.find(
+      (c) => c.name.trim().toLowerCase() === (countryName || "").trim().toLowerCase()
+    );
+    if (matched?.currencyCode) return matched.currencyCode.toUpperCase();
+    if ((countryName || "").trim().toLowerCase() === "india") return "INR";
+    return "USD";
+  };
+
+  const activeCurrency = getCurrencyForCountry(formCountry);
 
   const getUniversityLogo = (universityName?: string, country?: string) => {
     const key = (universityName || "").trim().toLowerCase();
@@ -202,40 +248,65 @@ export default function AdminStudentsPage() {
     setFormFullName("");
     setFormPassport("");
     setFormDOB("2004-01-01");
+    setFormGender("");
+    setFormAadhaar("");
+    setFormPan("");
     setFormEmail("");
     setFormPhone("");
-    setFormPassword("123456");
-    setFormState("Uttar Pradesh");
-    setFormCity("Lucknow");
-    setFormCountry("Uzbekistan");
-    setFormUniversity("Samarkand State Medical University");
-    setFormCourse("General Medicine - MD Physician (NMC Compliant)");
+    setFormPassword("");
+    setFormFatherName("");
+    setFormFatherPhone("");
+    setFormMotherName("");
+    setFormMotherPhone("");
+    setFormEmergencyName("");
+    setFormEmergencyRelation("");
+    setFormEmergencyPhone("");
+    setFormAddress("");
+    setFormPincode("");
+    setFormState("");
+    setFormCity("");
+    setFormCountry(portalCountries[0]?.name || "Mongolia");
+    setFormUniversity(portalUnis[0]?.name || "Mongolian National University");
+    setFormCourse("MBBS");
     setFormIntakeYear("2026-2027");
     setFormRefNo("");
     setFormStage("Admission Letter Issued");
-    setFormTuitionINR(285000);
-    setFormHostelINR(50000);
-    setFormMessINR(100000);
-    setFormRegINR(65000);
-    setFormPaidINR(0);
+    setFormTuition(3300);
+    setFormHostel(650);
+    setFormMess(1200);
+    setFormReg(600);
+    setFormPaid(0);
     setFormCoordinator("Dr. Farrukh (On-ground Tashkent/Samarkand Head)");
-    setFormEmergency("+91 98765 43210 (Parent)");
     setFormIsActive(true);
     setRegisterModalOpen(true);
   };
 
   // Open Edit Modal
   const openEditModal = (s: StudentRecord) => {
+    const curr = getCurrencyForCountry(s.country);
+    const isINR = curr === "INR";
     setEditingStudent(s);
     setErrorMsg("");
     setSuccessMsg("");
     setFormFullName(s.fullName);
     setFormPassport(s.passportNumber);
-    setFormDOB(s.dateOfBirth);
-    setFormEmail(s.email);
-    setFormPhone(s.phone);
+    setFormDOB(s.dateOfBirth || "");
+    setFormGender(s.gender || "");
+    setFormAadhaar(s.aadhaarNumber || "");
+    setFormPan(s.panNumber || "");
+    setFormEmail(s.email || "");
+    setFormPhone(s.phone || "");
     setFormPassword("");
-    setFormState(s.state || "India");
+    setFormFatherName(s.fatherName || "");
+    setFormFatherPhone(s.fatherPhone || "");
+    setFormMotherName(s.motherName || "");
+    setFormMotherPhone(s.motherPhone || "");
+    setFormEmergencyName(s.emergencyContactName || "");
+    setFormEmergencyRelation(s.emergencyContactRelation || "");
+    setFormEmergencyPhone(s.emergencyContactPhone || s.emergencyContact || "");
+    setFormAddress(s.address || "");
+    setFormPincode(s.pincode || "");
+    setFormState(s.state || "");
     setFormCity(s.city || "");
     setFormCountry(s.country);
     setFormUniversity(s.university);
@@ -243,13 +314,28 @@ export default function AdminStudentsPage() {
     setFormIntakeYear(s.intakeYear);
     setFormRefNo(s.admissionRefNo);
     setFormStage(s.stage);
-    setFormTuitionINR(s.feeStructure?.tuitionINR || 285000);
-    setFormHostelINR(s.feeStructure?.hostelINR || 50000);
-    setFormMessINR(s.feeStructure?.messINR || 100000);
-    setFormRegINR(s.feeStructure?.registrationINR || 65000);
-    setFormPaidINR(s.paidFeesINR || 0);
-    setFormCoordinator(s.assignedCoordinator || "Dr. Farrukh");
-    setFormEmergency(s.emergencyContact || "");
+    if (isINR) {
+      setFormTuition(s.feeStructure?.tuitionINR || 0);
+      setFormHostel(s.feeStructure?.hostelINR || 0);
+      setFormMess(s.feeStructure?.messINR || 0);
+      setFormReg(s.feeStructure?.registrationINR || 0);
+      setFormPaid(s.paidFeesINR || 0);
+    } else {
+      setFormTuition(
+        s.feeStructure?.tuitionUSD ?? Math.round((s.feeStructure?.tuitionINR || 0) / 84)
+      );
+      setFormHostel(
+        s.feeStructure?.hostelUSD ?? Math.round((s.feeStructure?.hostelINR || 0) / 84)
+      );
+      setFormMess(
+        s.feeStructure?.messUSD ?? Math.round((s.feeStructure?.messINR || 0) / 84)
+      );
+      setFormReg(
+        s.feeStructure?.registrationUSD ?? Math.round((s.feeStructure?.registrationINR || 0) / 84)
+      );
+      setFormPaid(s.paidFeesUSD ?? Math.round((s.paidFeesINR || 0) / 84));
+    }
+    setFormCoordinator(s.assignedCoordinator || "");
     setFormIsActive(s.isActive);
     setRegisterModalOpen(true);
   };
@@ -259,16 +345,46 @@ export default function AdminStudentsPage() {
     setSubmitting(true);
     setErrorMsg("");
 
-    const totalCalculatedINR = formTuitionINR + formHostelINR + formMessINR + formRegINR;
-    const totalCalculatedUSD = Math.round(totalCalculatedINR / 83.5);
+    const isINR = activeCurrency === "INR";
+    const totalActive = formTuition + formHostel + formMess + formReg;
+    const fx = 84;
+
+    const tuitionUSD = isINR ? Math.round(formTuition / fx) : formTuition;
+    const hostelUSD = isINR ? Math.round(formHostel / fx) : formHostel;
+    const messUSD = isINR ? Math.round(formMess / fx) : formMess;
+    const registrationUSD = isINR ? Math.round(formReg / fx) : formReg;
+    const totalFeesUSD = isINR ? Math.round(totalActive / fx) : totalActive;
+    const paidFeesUSD = isINR ? Math.round(formPaid / fx) : formPaid;
+
+    const tuitionINR = isINR ? formTuition : Math.round(formTuition * fx);
+    const hostelINR = isINR ? formHostel : Math.round(formHostel * fx);
+    const messINR = isINR ? formMess : Math.round(formMess * fx);
+    const registrationINR = isINR ? formReg : Math.round(formReg * fx);
+    const totalFeesINR = isINR ? totalActive : Math.round(totalActive * fx);
+    const paidFeesINR = isINR ? formPaid : Math.round(formPaid * fx);
 
     const payload = {
       fullName: formFullName,
       passportNumber: formPassport.toUpperCase().trim(),
       dateOfBirth: formDOB,
+      gender: formGender,
+      aadhaarNumber: formAadhaar.trim(),
+      panNumber: formPan.trim().toUpperCase(),
       email: formEmail,
       phone: formPhone,
       password: formPassword,
+      fatherName: formFatherName.trim(),
+      fatherPhone: formFatherPhone.trim(),
+      motherName: formMotherName.trim(),
+      motherPhone: formMotherPhone.trim(),
+      emergencyContactName: formEmergencyName.trim(),
+      emergencyContactRelation: formEmergencyRelation.trim(),
+      emergencyContactPhone: formEmergencyPhone.trim(),
+      emergencyContact: [formEmergencyName, formEmergencyPhone, formEmergencyRelation]
+        .filter(Boolean)
+        .join(" • "),
+      address: formAddress.trim(),
+      pincode: formPincode.trim(),
       state: formState,
       city: formCity,
       country: formCountry,
@@ -278,21 +394,20 @@ export default function AdminStudentsPage() {
       admissionRefNo: formRefNo,
       stage: formStage,
       feeStructure: {
-        tuitionINR: formTuitionINR,
-        hostelINR: formHostelINR,
-        messINR: formMessINR,
-        registrationINR: formRegINR,
-        tuitionUSD: Math.round(formTuitionINR / 83.5),
-        hostelUSD: Math.round(formHostelINR / 83.5),
-        messUSD: Math.round(formMessINR / 83.5),
-        registrationUSD: Math.round(formRegINR / 83.5),
+        tuitionINR,
+        hostelINR,
+        messINR,
+        registrationINR,
+        tuitionUSD,
+        hostelUSD,
+        messUSD,
+        registrationUSD,
       },
-      totalFeesINR: totalCalculatedINR,
-      totalFeesUSD: totalCalculatedUSD,
-      paidFeesINR: formPaidINR,
-      paidFeesUSD: Math.round(formPaidINR / 83.5),
+      totalFeesINR,
+      totalFeesUSD,
+      paidFeesINR,
+      paidFeesUSD,
       assignedCoordinator: formCoordinator,
-      emergencyContact: formEmergency,
       isActive: formIsActive,
     };
 
@@ -351,10 +466,23 @@ export default function AdminStudentsPage() {
       ? ["All", ...Object.values(universitiesByCountry).flat()]
       : ["All", ...(universitiesByCountry[selectedCountry] || [])];
 
-  const modalAvailableUnis = universitiesByCountry[formCountry] || [
-    "Samarkand State Medical University",
-    "Tashkent Medical Academy",
-  ];
+  const modalCountryOptions = Array.from(
+    new Set([
+      ...portalCountries.map((c) => c.name),
+      ...activeCountries,
+      ...(formCountry ? [formCountry] : []),
+    ])
+  );
+
+  const modalAvailableUnis = Array.from(
+    new Set([
+      ...portalUnis
+        .filter((u) => u.countryName.toLowerCase() === (formCountry || "").toLowerCase())
+        .map((u) => u.name),
+      ...(universitiesByCountry[formCountry] || []),
+      ...(formUniversity ? [formUniversity] : []),
+    ])
+  );
 
   return (
     <div className="space-y-6">
@@ -573,18 +701,32 @@ export default function AdminStudentsPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">
-                      <div>₹{s.totalFeesINR?.toLocaleString()}</div>
-                      <span className="text-[10px] text-slate-500 font-normal font-mono">
-                        ~${s.totalFeesUSD?.toLocaleString()} USD
-                      </span>
+                      {(() => {
+                        const curr = getCurrencyForCountry(s.country);
+                        const isINR = curr === "INR";
+                        const totalVal = isINR ? s.totalFeesINR : s.totalFeesUSD;
+                        return (
+                          <div>
+                            {isINR ? `₹${(totalVal || 0).toLocaleString()}` : `${curr} ${(totalVal || 0).toLocaleString()}`}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="font-bold text-emerald-700">
-                        Paid: ₹{s.paidFeesINR?.toLocaleString()}
-                      </div>
-                      <div className="text-[10px] font-bold text-amber-700">
-                        Due: ₹{s.dueFeesINR?.toLocaleString()}
-                      </div>
+                      {(() => {
+                        const curr = getCurrencyForCountry(s.country);
+                        const isINR = curr === "INR";
+                        const paidVal = isINR ? s.paidFeesINR : s.paidFeesUSD;
+                        const dueVal = isINR ? s.dueFeesINR : s.dueFeesUSD;
+                        const fmt = (v: number) =>
+                          isINR ? `₹${(v || 0).toLocaleString()}` : `${curr} ${(v || 0).toLocaleString()}`;
+                        return (
+                          <>
+                            <div className="font-bold text-emerald-700">Paid: {fmt(paidVal)}</div>
+                            <div className="text-[10px] font-bold text-amber-700">Due: {fmt(dueVal)}</div>
+                          </>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-800 text-[11px] truncate max-w-[140px]">
@@ -637,7 +779,7 @@ export default function AdminStudentsPage() {
       {/* 5. Modal: Register New Student & Edit Student (Comprehensive Super Admin Form) */}
       {registerModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] flex flex-col">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] flex flex-col">
             <div className="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
               <h3 className="text-sm font-bold text-slate-900 flex items-center space-x-2">
                 <GraduationCap className="w-5 h-5 text-[#002147]" />
@@ -660,103 +802,264 @@ export default function AdminStudentsPage() {
                 </div>
               )}
 
-              {/* Section 1: Candidate Personal Details */}
-              <div className="space-y-3">
-                <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-1 flex items-center space-x-1.5 text-xs text-[#002147]">
+              {/* Section 1: Candidate Personal & Identification */}
+              <div className="space-y-4">
+                <div className="font-extrabold border-b border-slate-100 pb-1 flex items-center space-x-1.5 text-xs text-[#002147]">
                   <Users className="w-3.5 h-3.5" />
                   <span>1. Candidate Personal &amp; Identification</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Full Name (as per Passport):</label>
-                    <input
-                      type="text"
-                      required
-                      value={formFullName}
-                      onChange={(e) => setFormFullName(e.target.value)}
-                      placeholder="e.g. Dr. Amanullah Khan"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
-                    />
+                {/* A. Personal Information */}
+                <div className="space-y-3">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    A. Personal Information
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Passport Number (Unique ID):</label>
-                    <input
-                      type="text"
-                      required
-                      value={formPassport}
-                      onChange={(e) => setFormPassport(e.target.value.toUpperCase())}
-                      placeholder="e.g. Z5829104"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-bold uppercase"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Full Name (as per Passport) *</label>
+                      <input
+                        type="text"
+                        required
+                        value={formFullName}
+                        onChange={(e) => setFormFullName(e.target.value)}
+                        placeholder="e.g. Shohrab"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Passport Number *</label>
+                      <input
+                        type="text"
+                        required
+                        value={formPassport}
+                        onChange={(e) => setFormPassport(e.target.value.toUpperCase())}
+                        placeholder="e.g. Z5829104"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-bold uppercase"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Date of Birth *</label>
+                      <input
+                        type="date"
+                        required
+                        value={formDOB}
+                        onChange={(e) => setFormDOB(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Gender</label>
+                      <select
+                        value={formGender}
+                        onChange={(e) => setFormGender(e.target.value)}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      >
+                        <option value="">Select</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Aadhaar Number</label>
+                      <input
+                        type="text"
+                        maxLength={14}
+                        value={formAadhaar}
+                        onChange={(e) => setFormAadhaar(e.target.value)}
+                        placeholder="XXXX XXXX XXXX"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">PAN Number</label>
+                      <input
+                        type="text"
+                        maxLength={10}
+                        value={formPan}
+                        onChange={(e) => setFormPan(e.target.value.toUpperCase())}
+                        placeholder="ABCDE1234F"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono uppercase"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Student Phone / WhatsApp *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={formPhone}
+                        onChange={(e) => setFormPhone(e.target.value)}
+                        placeholder="+91 98765 43210"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Student Email</label>
+                      <input
+                        type="email"
+                        value={formEmail}
+                        onChange={(e) => setFormEmail(e.target.value)}
+                        placeholder="student@example.com"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Date of Birth:</label>
-                    <input
-                      type="date"
-                      required
-                      value={formDOB}
-                      onChange={(e) => setFormDOB(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
-                    />
+                {/* B. Parent Information */}
+                <div className="space-y-2.5 pt-1 border-t border-slate-100">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    B. Parent Information
                   </div>
-
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Student Phone / WhatsApp:</label>
-                    <input
-                      type="tel"
-                      required
-                      value={formPhone}
-                      onChange={(e) => setFormPhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Student Email:</label>
-                    <input
-                      type="email"
-                      value={formEmail}
-                      onChange={(e) => setFormEmail(e.target.value)}
-                      placeholder="student@example.com"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Father&apos;s Name</label>
+                      <input
+                        type="text"
+                        value={formFatherName}
+                        onChange={(e) => setFormFatherName(e.target.value)}
+                        placeholder="Father's full name"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Father&apos;s Phone</label>
+                      <input
+                        type="tel"
+                        value={formFatherPhone}
+                        onChange={(e) => setFormFatherPhone(e.target.value)}
+                        placeholder="+91 ..."
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Mother&apos;s Name</label>
+                      <input
+                        type="text"
+                        value={formMotherName}
+                        onChange={(e) => setFormMotherName(e.target.value)}
+                        placeholder="Mother's full name"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Mother&apos;s Phone</label>
+                      <input
+                        type="tel"
+                        value={formMotherPhone}
+                        onChange={(e) => setFormMotherPhone(e.target.value)}
+                        placeholder="+91 ..."
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* C. Emergency Contact */}
+                <div className="space-y-2.5 pt-1 border-t border-slate-100">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    C. Emergency Contact
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Contact Name</label>
+                      <input
+                        type="text"
+                        value={formEmergencyName}
+                        onChange={(e) => setFormEmergencyName(e.target.value)}
+                        placeholder="Guardian / Relative"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Relationship</label>
+                      <input
+                        type="text"
+                        value={formEmergencyRelation}
+                        onChange={(e) => setFormEmergencyRelation(e.target.value)}
+                        placeholder="e.g. Father / Uncle"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Emergency Phone</label>
+                      <input
+                        type="tel"
+                        value={formEmergencyPhone}
+                        onChange={(e) => setFormEmergencyPhone(e.target.value)}
+                        placeholder="+91 98765 43210"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* D. Address */}
+                <div className="space-y-2.5 pt-1 border-t border-slate-100">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    D. Address
+                  </div>
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Home State (India):</label>
+                    <label className="font-semibold text-slate-700">Street / House No. / Landmark</label>
                     <input
                       type="text"
-                      value={formState}
-                      onChange={(e) => setFormState(e.target.value)}
-                      placeholder="e.g. Uttar Pradesh / Bihar / Assam"
+                      value={formAddress}
+                      onChange={(e) => setFormAddress(e.target.value)}
+                      placeholder="Complete residential address"
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
                     />
                   </div>
-
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">City / District:</label>
-                    <input
-                      type="text"
-                      value={formCity}
-                      onChange={(e) => setFormCity(e.target.value)}
-                      placeholder="e.g. Lucknow / Patna"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Home State</label>
+                      <input
+                        type="text"
+                        value={formState}
+                        onChange={(e) => setFormState(e.target.value)}
+                        placeholder="e.g. New Delhi / Assam"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">City / District</label>
+                      <input
+                        type="text"
+                        value={formCity}
+                        onChange={(e) => setFormCity(e.target.value)}
+                        placeholder="e.g. Delhi / Guwahati"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="font-semibold text-slate-700">Pincode</label>
+                      <input
+                        type="text"
+                        maxLength={10}
+                        value={formPincode}
+                        onChange={(e) => setFormPincode(e.target.value)}
+                        placeholder="e.g. 110001"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Section 2: University & Admission Parameters */}
               <div className="space-y-3 pt-2">
-                <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-1 flex items-center space-x-1.5 text-xs text-[#002147]">
+                <div className="font-extrabold border-b border-slate-100 pb-1 flex items-center space-x-1.5 text-xs text-[#002147]">
                   <Building2 className="w-3.5 h-3.5" />
                   <span>2. Admission &amp; University Setup</span>
                 </div>
@@ -767,15 +1070,20 @@ export default function AdminStudentsPage() {
                     <select
                       value={formCountry}
                       onChange={(e) => {
-                        setFormCountry(e.target.value);
-                        const unis = universitiesByCountry[e.target.value] || [];
-                        if (unis.length > 0) setFormUniversity(unis[0]);
+                        const nextCountry = e.target.value;
+                        setFormCountry(nextCountry);
+                        const unisForCountry = portalUnis
+                          .filter((u) => u.countryName.toLowerCase() === nextCountry.toLowerCase())
+                          .map((u) => u.name);
+                        const fallbackUnis = universitiesByCountry[nextCountry] || [];
+                        const firstUni = unisForCountry[0] || fallbackUnis[0];
+                        if (firstUni) setFormUniversity(firstUni);
                       }}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
                     >
-                      {activeCountries.map((c) => (
+                      {modalCountryOptions.map((c) => (
                         <option key={c} value={c}>
-                          {c}
+                          {c} ({getCurrencyForCountry(c)})
                         </option>
                       ))}
                     </select>
@@ -805,7 +1113,7 @@ export default function AdminStudentsPage() {
                       required
                       value={formCourse}
                       onChange={(e) => setFormCourse(e.target.value)}
-                      placeholder="General Medicine - MD Physician"
+                      placeholder="MBBS"
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
                     />
                   </div>
@@ -846,69 +1154,82 @@ export default function AdminStudentsPage() {
                     type="text"
                     value={formRefNo}
                     onChange={(e) => setFormRefNo(e.target.value)}
-                    placeholder="e.g. UG/MBBS/SSMU/2026/042"
+                    placeholder="e.g. UG/MBBS/MNU/2026/029"
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono"
                   />
                 </div>
               </div>
 
-              {/* Section 3: Fee Structure Setup */}
+              {/* Section 3: Dynamic Currency Fee Structure Configuration */}
               <div className="space-y-3 pt-2">
-                <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-1 flex items-center justify-between text-xs text-[#002147]">
+                <div className="font-extrabold border-b border-slate-100 pb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[#002147]">
                   <span className="flex items-center space-x-1.5">
                     <CreditCard className="w-3.5 h-3.5" />
-                    <span>3. Complete Fee Structure Configuration</span>
+                    <span>3. Direct-to-University Fee Structure ({activeCurrency})</span>
                   </span>
-                  <span className="text-emerald-700 font-black">
-                    Total: ₹{(formTuitionINR + formHostelINR + formMessINR + formRegINR).toLocaleString()} INR
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-emerald-700 font-black">
+                      Total: {activeCurrency} {(formTuition + formHostel + formMess + formReg).toLocaleString()}
+                    </span>
+                    <span className="text-amber-700 font-bold">
+                      Due: {activeCurrency} {Math.max(0, formTuition + formHostel + formMess + formReg - formPaid).toLocaleString()}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 text-[11px]">Tuition Fee (₹):</label>
+                    <label className="font-semibold text-slate-700 text-[11px]">
+                      Tuition Fee ({activeCurrency}):
+                    </label>
                     <input
                       type="number"
                       required
                       min={0}
-                      value={formTuitionINR}
-                      onChange={(e) => setFormTuitionINR(Number(e.target.value))}
+                      value={formTuition}
+                      onChange={(e) => setFormTuition(Number(e.target.value))}
                       className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 text-[11px]">Hostel Fee (₹):</label>
+                    <label className="font-semibold text-slate-700 text-[11px]">
+                      Hostel Fee ({activeCurrency}):
+                    </label>
                     <input
                       type="number"
                       required
                       min={0}
-                      value={formHostelINR}
-                      onChange={(e) => setFormHostelINR(Number(e.target.value))}
+                      value={formHostel}
+                      onChange={(e) => setFormHostel(Number(e.target.value))}
                       className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 text-[11px]">Daily Mess Fee (₹):</label>
+                    <label className="font-semibold text-slate-700 text-[11px]">
+                      Mess Fee ({activeCurrency}):
+                    </label>
                     <input
                       type="number"
                       required
                       min={0}
-                      value={formMessINR}
-                      onChange={(e) => setFormMessINR(Number(e.target.value))}
+                      value={formMess}
+                      onChange={(e) => setFormMess(Number(e.target.value))}
                       className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700 text-[11px]">Visa &amp; Reg. (₹):</label>
+                    <label className="font-semibold text-slate-700 text-[11px]">
+                      Visa &amp; Reg. ({activeCurrency}):
+                    </label>
                     <input
                       type="number"
                       required
                       min={0}
-                      value={formRegINR}
-                      onChange={(e) => setFormRegINR(Number(e.target.value))}
+                      value={formReg}
+                      onChange={(e) => setFormReg(Number(e.target.value))}
                       className="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
                     />
                   </div>
@@ -916,14 +1237,18 @@ export default function AdminStudentsPage() {
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <label className="font-bold text-slate-800 text-[11px]">Initial Paid Fee Amount (₹):</label>
-                    <p className="text-[10px] text-slate-500">Record amount already deposited by student</p>
+                    <label className="font-bold text-slate-800 text-[11px]">
+                      Approved Paid Amount ({activeCurrency}):
+                    </label>
+                    <p className="text-[10px] text-slate-500">
+                      Currency auto-synced with {formCountry} ({activeCurrency})
+                    </p>
                   </div>
                   <input
                     type="number"
                     min={0}
-                    value={formPaidINR}
-                    onChange={(e) => setFormPaidINR(Number(e.target.value))}
+                    value={formPaid}
+                    onChange={(e) => setFormPaid(Number(e.target.value))}
                     className="w-36 px-3 py-1.5 border border-slate-300 rounded-xl bg-white text-slate-900 font-bold text-sm text-right"
                   />
                 </div>
@@ -931,7 +1256,7 @@ export default function AdminStudentsPage() {
 
               {/* Section 4: Coordinator & Portal Access */}
               <div className="space-y-3 pt-2">
-                <div className="font-extrabold text-slate-900 border-b border-slate-100 pb-1 flex items-center space-x-1.5 text-xs text-[#002147]">
+                <div className="font-extrabold border-b border-slate-100 pb-1 flex items-center space-x-1.5 text-xs text-[#002147]">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>4. On-Ground Coordinator &amp; Student Portal Access</span>
                 </div>
@@ -943,19 +1268,18 @@ export default function AdminStudentsPage() {
                       type="text"
                       value={formCoordinator}
                       onChange={(e) => setFormCoordinator(e.target.value)}
-                      placeholder="e.g. Dr. Farrukhbek Usmanov"
+                      placeholder="e.g. On-ground Campus Head"
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Next of Kin / Parent Phone:</label>
+                    <label className="font-semibold text-slate-700">Student Portal Login ID (Auto-Synced):</label>
                     <input
                       type="text"
-                      value={formEmergency}
-                      onChange={(e) => setFormEmergency(e.target.value)}
-                      placeholder="+91 98765 43210 (Father)"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                      readOnly
+                      value={formPhone || "Enter Student Phone above"}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-100 text-slate-700 font-mono font-bold"
                     />
                   </div>
                 </div>
@@ -969,7 +1293,7 @@ export default function AdminStudentsPage() {
                       type="text"
                       value={formPassword}
                       onChange={(e) => setFormPassword(e.target.value)}
-                      placeholder={editingStudent ? "Leave blank to keep unchanged" : "Default: 123456"}
+                      placeholder={editingStudent ? "Leave blank to keep unchanged" : "Set custom login password"}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono text-xs"
                     />
                   </div>

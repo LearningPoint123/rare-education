@@ -271,9 +271,23 @@ export async function PUT(req: NextRequest) {
     if (body.fullName !== undefined) student.fullName = body.fullName;
     if (body.passportNumber !== undefined) student.passportNumber = String(body.passportNumber).toUpperCase();
     if (body.dateOfBirth !== undefined) student.dateOfBirth = body.dateOfBirth;
+    if (body.gender !== undefined) student.gender = body.gender;
+    if (body.aadhaarNumber !== undefined) student.aadhaarNumber = String(body.aadhaarNumber).trim();
+    if (body.panNumber !== undefined) student.panNumber = String(body.panNumber).trim().toUpperCase();
     if (body.email !== undefined) student.email = body.email;
     if (body.phone !== undefined) student.phone = body.phone;
-    if (body.password !== undefined && body.password.trim() !== "") student.password = body.password;
+    if (body.password !== undefined && String(body.password).trim() !== "") {
+      const cleanPass = String(body.password).trim();
+      student.password = await bcrypt.hash(cleanPass, 10);
+    }
+    if (body.fatherName !== undefined) student.fatherName = body.fatherName;
+    if (body.fatherPhone !== undefined) student.fatherPhone = body.fatherPhone;
+    if (body.motherName !== undefined) student.motherName = body.motherName;
+    if (body.motherPhone !== undefined) student.motherPhone = body.motherPhone;
+    if (body.emergencyContactName !== undefined) student.emergencyContactName = body.emergencyContactName;
+    if (body.emergencyContactRelation !== undefined) student.emergencyContactRelation = body.emergencyContactRelation;
+    if (body.address !== undefined) student.address = body.address;
+    if (body.pincode !== undefined) student.pincode = body.pincode;
     if (body.state !== undefined) student.state = body.state;
     if (body.city !== undefined) student.city = body.city;
     if (body.country !== undefined) student.country = body.country;
