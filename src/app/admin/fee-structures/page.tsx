@@ -1,0 +1,1370 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import {
+  Layers,
+  Plus,
+  Trash2,
+  Edit2,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  Calendar,
+  Tag,
+  Copy,
+  History,
+  X,
+  Building2,
+  Power,
+  RefreshCw,
+} from "lucide-react";
+
+type PaymentFrequency = "One Time" | "Annual" | "Semester Wise" | "Instalment Wise";
+
+interface YearComponentItem {
+  componentId?: string;
+  componentName: string;
+  amount: number;
+  currency: string;
+  isCompulsory: boolean;
+  paymentFrequency: PaymentFrequency;
+  dueDate?: string;
+  instalmentsCount?: number;
+  isActive: boolean;
+}
+
+interface AcademicYearBlock {
+  yearNumber: number;
+  yearLabel: string;
+  components: YearComponentItem[];
+  yearTotal?: number;
+  compulsoryTotal?: number;
+  optionalTotal?: number;
+}
+
+interface FeeStructureDoc {
+  _id: string;
+  packageCode: string;
+  title: string;
+  countryName: string;
+  universityName: string;
+  courseName: string;
+  durationYears: number;
+  sessionName: string;
+  currency: string;
+  effectiveFrom?: string;
+  years: AcademicYearBlock[];
+  totalCompulsoryAmount: number;
+  totalOptionalAmount: number;
+  grandTotalAmount: number;
+  currentVersion: number;
+  versions?: Array<{
+    versionNumber: number;
+    grandTotalAmount: number;
+    changeSummary: string;
+    updatedBy: string;
+    updatedAt: string;
+  }>;
+  isActive: boolean;
+}
+
+interface SessionDoc {
+  _id: string;
+  sessionName: string;
+  admissionYear: string;
+  intake: string;
+  startDate?: string;
+  endDate?: string;
+  admissionStatus: "Active" | "Upcoming" | "Closed";
+  isActive: boolean;
+}
+
+interface FeeComponentDoc {
+  _id: string;
+  name: string;
+  code: string;
+  isCompulsory: boolean;
+  defaultFrequency: PaymentFrequency;
+  isActive: boolean;
+}
+
+interface CountryOption {
+  _id: string;
+  country: string;
+  flag?: string;
+}
+
+interface UniversityOption {
+  _id: string;
+  name: string;
+  country: string;
+}
+
+interface CourseOption {
+  _id: string;
+  courseName: string;
+  courseCode: string;
+  duration?: string;
+}
+
+const CURRENCIES = ["USD", "INR", "RUB", "MNT", "PHP", "EUR", "UZS"];
+const FREQUENCIES: PaymentFrequency[] = [
+  "Annual",
+  "One Time",
+  "Semester Wise",
+  "Instalment Wise",
+];
+
+function createEmptyYears(count: number, currency: string): AcademicYearBlock[] {
+  return Array.from({ length: count }, (_, idx) => ({
+    yearNumber: idx + 1,
+    yearLabel: `Year ${idx + 1}`,
+    components: [
+      {
+        componentName: "Tuition Fee",
+        amount: 0,
+        currency,
+        isCompulsory: true,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+      {
+        componentName: "Hostel Fee",
+        amount: 0,
+        currency,
+        isCompulsory: true,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+      {
+        componentName: "Mess Fee",
+        amount: 0,
+        currency,
+        isCompulsory: false,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+      {
+        componentName: "Medical Fee",
+        amount: 0,
+        currency,
+        isCompulsory: true,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+    ],
+  }));
+}
+
+export default function AdminFeeStructuresPage() {
+  const [activeTab, setActiveTab] = useState<"structures" | "sessions" | "components">("structures");
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  // Master Data
+  const [structures, setStructures] = useState<FeeStructureDoc[]>([]);
+  const [sessions, setSessions] = useState<SessionDoc[]>([]);
+  const [components, setComponents] = useState<FeeComponentDoc[]>([]);
+  const [countries, setCountries] = useState<CountryOption[]>([]);
+  const [universities, setUniversities] = useState<UniversityOption[]>([]);
+  const [courses, setCourses] = useState<CourseOption[]>([]);
+
+  // Builder Modal State
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [activeYearIdx, setActiveYearIdx] = useState(0);
+
+  const [countryName, setCountryName] = useState("");
+  const [universityName, setUniversityName] = useState("");
+  const [courseName, setCourseName] = useState("MBBS (General Medicine - MD Physician)");
+  const [sessionName, setSessionName] = useState("2027-2028");
+  const [durationYears, setDurationYears] = useState(6);
+  const [currency, setCurrency] = useState("USD");
+  const [effectiveFrom, setEffectiveFrom] = useState(new Date().toISOString().slice(0, 10));
+  const [changeSummary, setChangeSummary] = useState("");
+  const [years, setYears] = useState<AcademicYearBlock[]>(() => createEmptyYears(6, "USD"));
+
+  // Version History Modal
+  const [historyDoc, setHistoryDoc] = useState<FeeStructureDoc | null>(null);
+
+  // New Session Form
+  const [newSession, setNewSession] = useState({
+    sessionName: "",
+    admissionYear: "2027",
+    intake: "September",
+    startDate: "",
+    endDate: "",
+    admissionStatus: "Active" as "Active" | "Upcoming" | "Closed",
+  });
+
+  // New Component Form
+  const [newComp, setNewComp] = useState({
+    name: "",
+    code: "",
+    isCompulsory: true,
+    defaultFrequency: "Annual" as PaymentFrequency,
+  });
+
+  const notify = (text: string, type: "success" | "error" = "success") => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const loadAll = async () => {
+    setLoading(true);
+    try {
+      const [sRes, sesRes, cRes, destRes, uniRes, crsRes] = await Promise.all([
+        fetch("/api/portal/fee-structures", { cache: "no-store" }),
+        fetch("/api/portal/sessions", { cache: "no-store" }),
+        fetch("/api/portal/fee-components", { cache: "no-store" }),
+        fetch("/api/destinations"),
+        fetch("/api/universities"),
+        fetch("/api/admin/courses"),
+      ]);
+
+      const [sData, sesData, cData, destData, uniData, crsData] = await Promise.all([
+        sRes.json(),
+        sesRes.json(),
+        cRes.json(),
+        destRes.json(),
+        uniRes.json(),
+        crsRes.json(),
+      ]);
+
+      if (sData.success) setStructures(sData.structures || []);
+      if (sesData.success) setSessions(sesData.sessions || []);
+      if (cData.success) setComponents(cData.components || []);
+      if (destData.destinations) setCountries(destData.destinations);
+      if (uniData.universities) setUniversities(uniData.universities);
+      if (crsData.courses) setCourses(crsData.courses);
+    } catch {
+      notify("Failed to load fee structure master data", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const filteredUniversities = useMemo(() => {
+    if (!countryName) return universities;
+    return universities.filter(
+      (u) => u.country?.toLowerCase() === countryName.toLowerCase()
+    );
+  }, [universities, countryName]);
+
+  const liveTotals = useMemo(() => {
+    let compulsory = 0;
+    let optional = 0;
+    const perYear = years.map((yr) => {
+      let yComp = 0;
+      let yOpt = 0;
+      yr.components.forEach((c) => {
+        if (c.isActive !== false) {
+          const amt = Number(c.amount || 0);
+          if (c.isCompulsory) yComp += amt;
+          else yOpt += amt;
+        }
+      });
+      compulsory += yComp;
+      optional += yOpt;
+      return { yComp, yOpt, yTotal: yComp + yOpt };
+    });
+    return { compulsory, optional, grand: compulsory + optional, perYear };
+  }, [years]);
+
+  const openCreateBuilder = () => {
+    setEditingId(null);
+    const defaultCountry = countries[0]?.country || "Uzbekistan";
+    setCountryName(defaultCountry);
+    const matchingUni = universities.find(
+      (u) => u.country?.toLowerCase() === defaultCountry.toLowerCase()
+    );
+    setUniversityName(matchingUni?.name || "");
+    setCourseName(courses[0]?.courseName || "MBBS (General Medicine - MD Physician)");
+    setSessionName(sessions[0]?.sessionName || "2027-2028");
+    setDurationYears(6);
+    setCurrency("USD");
+    setEffectiveFrom(new Date().toISOString().slice(0, 10));
+    setChangeSummary("Initial year-wise fee structure");
+    setYears(createEmptyYears(6, "USD"));
+    setActiveYearIdx(0);
+    setBuilderOpen(true);
+  };
+
+  const openEditBuilder = (doc: FeeStructureDoc) => {
+    setEditingId(doc._id);
+    setCountryName(doc.countryName);
+    setUniversityName(doc.universityName);
+    setCourseName(doc.courseName);
+    setSessionName(doc.sessionName);
+    setDurationYears(doc.durationYears || doc.years.length || 6);
+    setCurrency(doc.currency || "USD");
+    setEffectiveFrom(doc.effectiveFrom || new Date().toISOString().slice(0, 10));
+    setChangeSummary("");
+    setYears(
+      doc.years.map((y) => ({
+        yearNumber: y.yearNumber,
+        yearLabel: y.yearLabel || `Year ${y.yearNumber}`,
+        components: y.components.map((c) => ({ ...c })),
+      }))
+    );
+    setActiveYearIdx(0);
+    setBuilderOpen(true);
+  };
+
+  const handleDurationChange = (nextDuration: number) => {
+    const clamped = Math.min(8, Math.max(1, nextDuration));
+    setDurationYears(clamped);
+    setYears((prev) => {
+      if (clamped === prev.length) return prev;
+      if (clamped < prev.length) {
+        if (activeYearIdx >= clamped) setActiveYearIdx(clamped - 1);
+        return prev.slice(0, clamped);
+      }
+      const extra: AcademicYearBlock[] = [];
+      for (let i = prev.length; i < clamped; i++) {
+        extra.push({
+          yearNumber: i + 1,
+          yearLabel: `Year ${i + 1}`,
+          components: [
+            {
+              componentName: "Tuition Fee",
+              amount: 0,
+              currency,
+              isCompulsory: true,
+              paymentFrequency: "Annual",
+              dueDate: "",
+              instalmentsCount: 1,
+              isActive: true,
+            },
+          ],
+        });
+      }
+      return [...prev, ...extra];
+    });
+  };
+
+  const copyYearOneToAll = () => {
+    if (!years[0]) return;
+    const template = years[0].components;
+    setYears((prev) =>
+      prev.map((yr, idx) =>
+        idx === 0
+          ? yr
+          : {
+              ...yr,
+              components: template.map((c) => ({ ...c })),
+            }
+      )
+    );
+    notify("Copied Year 1 fee components to all years!");
+  };
+
+  const addComponentRow = (yearIdx: number) => {
+    const firstActiveComp = components.find((c) => c.isActive);
+    setYears((prev) =>
+      prev.map((yr, idx) =>
+        idx !== yearIdx
+          ? yr
+          : {
+              ...yr,
+              components: [
+                ...yr.components,
+                {
+                  componentId: firstActiveComp?._id || "",
+                  componentName: firstActiveComp?.name || "Other Charges",
+                  amount: 0,
+                  currency,
+                  isCompulsory: firstActiveComp?.isCompulsory ?? true,
+                  paymentFrequency: firstActiveComp?.defaultFrequency || "Annual",
+                  dueDate: "",
+                  instalmentsCount: 1,
+                  isActive: true,
+                },
+              ],
+            }
+      )
+    );
+  };
+
+  const updateComponentRow = (
+    yearIdx: number,
+    compIdx: number,
+    patch: Partial<YearComponentItem>
+  ) => {
+    setYears((prev) =>
+      prev.map((yr, yIdx) =>
+        yIdx !== yearIdx
+          ? yr
+          : {
+              ...yr,
+              components: yr.components.map((c, cIdx) =>
+                cIdx === compIdx ? { ...c, ...patch } : c
+              ),
+            }
+      )
+    );
+  };
+
+  const removeComponentRow = (yearIdx: number, compIdx: number) => {
+    setYears((prev) =>
+      prev.map((yr, yIdx) =>
+        yIdx !== yearIdx
+          ? yr
+          : {
+              ...yr,
+              components: yr.components.filter((_, cIdx) => cIdx !== compIdx),
+            }
+      )
+    );
+  };
+
+  const handleSaveStructure = async () => {
+    if (!countryName || !universityName || !courseName || !sessionName) {
+      notify("Country, University, Course & Academic Session are required.", "error");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const method = editingId ? "PATCH" : "POST";
+      const payload = {
+        id: editingId || undefined,
+        countryName,
+        universityName,
+        courseName,
+        sessionName,
+        durationYears,
+        currency,
+        effectiveFrom,
+        changeSummary: changeSummary || (editingId ? "Updated fee structure" : "Initial version"),
+        years,
+      };
+
+      const res = await fetch("/api/portal/fee-structures", {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        notify(data.error || "Failed to save fee structure", "error");
+        return;
+      }
+
+      notify(
+        editingId
+          ? `Fee structure updated to v${data.structure?.currentVersion}. Existing student snapshots remain unchanged.`
+          : `Created year-wise fee structure (${data.structure?.packageCode})!`
+      );
+      setBuilderOpen(false);
+      await loadAll();
+    } catch {
+      notify("Error saving fee structure", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleStructureActive = async (doc: FeeStructureDoc) => {
+    try {
+      const res = await fetch("/api/portal/fee-structures", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: doc._id, isActive: !doc.isActive }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        notify(`${doc.packageCode} ${!doc.isActive ? "activated" : "deactivated"}`);
+        await loadAll();
+      }
+    } catch {
+      notify("Failed to toggle status", "error");
+    }
+  };
+
+  const handleAddSession = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSession.sessionName.trim()) return;
+    try {
+      const res = await fetch("/api/portal/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newSession),
+      });
+      const data = await res.json();
+      if (data.success) {
+        notify(`Academic session ${newSession.sessionName} created!`);
+        setNewSession({
+          sessionName: "",
+          admissionYear: "2027",
+          intake: "September",
+          startDate: "",
+          endDate: "",
+          admissionStatus: "Active",
+        });
+        await loadAll();
+      } else {
+        notify(data.error || "Failed to add session", "error");
+      }
+    } catch {
+      notify("Error adding session", "error");
+    }
+  };
+
+  const handleAddComponent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComp.name.trim()) return;
+    try {
+      const res = await fetch("/api/portal/fee-components", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newComp),
+      });
+      const data = await res.json();
+      if (data.success) {
+        notify(`Fee component "${newComp.name}" added!`);
+        setNewComp({
+          name: "",
+          code: "",
+          isCompulsory: true,
+          defaultFrequency: "Annual",
+        });
+        await loadAll();
+      } else {
+        notify(data.error || "Failed to add component", "error");
+      }
+    } catch {
+      notify("Error adding component", "error");
+    }
+  };
+
+  const currentYear = years[activeYearIdx] || years[0];
+
+  return (
+    <div className="min-h-screen bg-slate-50/80 p-4 sm:p-6 lg:p-8">
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold ${
+            toast.type === "success"
+              ? "bg-emerald-950 text-emerald-50 border-emerald-700"
+              : "bg-rose-950 text-rose-50 border-rose-700"
+          }`}
+        >
+          {toast.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          )}
+          <span>{toast.text}</span>
+        </div>
+      )}
+
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-bold uppercase tracking-wider mb-2">
+              <Layers className="w-3.5 h-3.5" />
+              <span>Super Admin Master Config</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              University Year-Wise Fee Structures
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Configure Country → University → Course → Academic Session → Year 1–N Fee Components with automatic snapshots &amp; versioning.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={loadAll}
+              className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+              title="Refresh"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+            </button>
+            <button
+              type="button"
+              onClick={openCreateBuilder}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Build Year-Wise Fee Structure</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
+          {[
+            { id: "structures" as const, label: `Fee Structures (${structures.length})`, icon: Layers },
+            { id: "sessions" as const, label: `Academic Sessions (${sessions.length})`, icon: Calendar },
+            { id: "components" as const, label: `Fee Components (${components.length})`, icon: Tag },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                  activeTab === tab.id
+                    ? "bg-[#002147] text-white shadow-xs"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* TAB 1: FEE STRUCTURES */}
+        {activeTab === "structures" && (
+          <div className="space-y-4">
+            {loading ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-16 text-center text-slate-500">
+                <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-600" />
+                Loading university fee structures...
+              </div>
+            ) : structures.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-14 text-center space-y-3">
+                <Building2 className="w-10 h-10 text-slate-300 mx-auto" />
+                <p className="text-base font-bold text-slate-800">No Year-Wise Fee Structures Yet</p>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  Create your first university fee structure (Country → University → Course → Session → Year 1..6) so employees can automatically attach it during student registration.
+                </p>
+                <button
+                  type="button"
+                  onClick={openCreateBuilder}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002147] text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Create First Fee Structure</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {structures.map((doc) => (
+                  <div
+                    key={doc._id}
+                    className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md transition-all space-y-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
+                            {doc.packageCode}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold">
+                            v{doc.currentVersion || 1}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-bold">
+                            {doc.sessionName}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                              doc.isActive
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-rose-50 text-rose-700"
+                            }`}
+                          >
+                            {doc.isActive ? "Active" : "Inactive"}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-bold text-slate-900 truncate">
+                          {doc.universityName}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {doc.countryName} • {doc.courseName} ({doc.durationYears} Years)
+                        </p>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <p className="text-[10px] uppercase font-bold text-slate-400">Grand Total</p>
+                        <p className="text-lg font-extrabold text-[#002147]">
+                          {doc.currency} {doc.grandTotalAmount.toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Year-wise Mini Summary Grid */}
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-slate-100">
+                      {doc.years.map((y) => (
+                        <div
+                          key={y.yearNumber}
+                          className="rounded-xl bg-slate-50 border border-slate-200/70 p-2 text-center"
+                        >
+                          <p className="text-[10px] font-bold text-slate-500">{y.yearLabel}</p>
+                          <p className="text-xs font-bold text-slate-900 mt-0.5">
+                            {doc.currency} {(y.yearTotal || 0).toLocaleString()}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Card Footer Actions */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                      <span className="text-slate-400">
+                        Compulsory: {doc.currency} {doc.totalCompulsoryAmount.toLocaleString()} | Optional: {doc.currency} {doc.totalOptionalAmount.toLocaleString()}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setHistoryDoc(doc)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                          <span>Versions</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEditBuilder(doc)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold cursor-pointer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleStructureActive(doc)}
+                          className={`p-1.5 rounded-lg cursor-pointer ${
+                            doc.isActive
+                              ? "bg-rose-50 text-rose-600 hover:bg-rose-100"
+                              : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
+                          }`}
+                          title={doc.isActive ? "Deactivate" : "Activate"}
+                        >
+                          <Power className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: ACADEMIC SESSIONS */}
+        {activeTab === "sessions" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form
+              onSubmit={handleAddSession}
+              className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit"
+            >
+              <h2 className="text-sm font-bold text-slate-900">Add Academic Session</h2>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Session Name * (e.g. 2027-2028)
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newSession.sessionName}
+                  onChange={(e) => setNewSession({ ...newSession, sessionName: e.target.value })}
+                  placeholder="2027-2028"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Admission Year</label>
+                  <input
+                    type="text"
+                    value={newSession.admissionYear}
+                    onChange={(e) => setNewSession({ ...newSession, admissionYear: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Intake</label>
+                  <select
+                    value={newSession.intake}
+                    onChange={(e) => setNewSession({ ...newSession, intake: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                  >
+                    <option value="September">September</option>
+                    <option value="February">February</option>
+                    <option value="Fall">Fall</option>
+                    <option value="Spring">Spring</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Start Date</label>
+                  <input
+                    type="date"
+                    value={newSession.startDate}
+                    onChange={(e) => setNewSession({ ...newSession, startDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">End Date</label>
+                  <input
+                    type="date"
+                    value={newSession.endDate}
+                    onChange={(e) => setNewSession({ ...newSession, endDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+                <select
+                  value={newSession.admissionStatus}
+                  onChange={(e) =>
+                    setNewSession({
+                      ...newSession,
+                      admissionStatus: e.target.value as "Active" | "Upcoming" | "Closed",
+                    })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                >
+                  <option value="Active">Active</option>
+                  <option value="Upcoming">Upcoming</option>
+                  <option value="Closed">Closed</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
+              >
+                Create Session
+              </button>
+            </form>
+
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th className="py-3 px-4">Session</th>
+                    <th className="py-3 px-4">Intake</th>
+                    <th className="py-3 px-4">Dates</th>
+                    <th className="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {sessions.map((s) => (
+                    <tr key={s._id}>
+                      <td className="py-3 px-4 font-bold text-slate-900">{s.sessionName}</td>
+                      <td className="py-3 px-4 text-slate-600">{s.intake}</td>
+                      <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">
+                        {s.startDate || "—"} → {s.endDate || "—"}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded-md font-bold text-[10px] ${
+                            s.admissionStatus === "Active"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : s.admissionStatus === "Upcoming"
+                                ? "bg-blue-50 text-blue-700"
+                                : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {s.admissionStatus}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: DYNAMIC FEE COMPONENTS */}
+        {activeTab === "components" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form
+              onSubmit={handleAddComponent}
+              className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit"
+            >
+              <h2 className="text-sm font-bold text-slate-900">Add Dynamic Fee Component</h2>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Component Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newComp.name}
+                  onChange={(e) => setNewComp({ ...newComp, name: e.target.value })}
+                  placeholder="e.g. Library & Lab Fee"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Default Payment Frequency
+                </label>
+                <select
+                  value={newComp.defaultFrequency}
+                  onChange={(e) =>
+                    setNewComp({ ...newComp, defaultFrequency: e.target.value as PaymentFrequency })
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                >
+                  {FREQUENCIES.map((f) => (
+                    <option key={f} value={f}>
+                      {f}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newComp.isCompulsory}
+                  onChange={(e) => setNewComp({ ...newComp, isCompulsory: e.target.checked })}
+                  className="w-4 h-4 accent-[#002147]"
+                />
+                <span>Compulsory by default</span>
+              </label>
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
+              >
+                Add Component
+              </button>
+            </form>
+
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th className="py-3 px-4">Component</th>
+                    <th className="py-3 px-4">Code</th>
+                    <th className="py-3 px-4">Type</th>
+                    <th className="py-3 px-4">Default Frequency</th>
+                    <th className="py-3 px-4">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {components.map((c) => (
+                    <tr key={c._id}>
+                      <td className="py-3 px-4 font-bold text-slate-900">{c.name}</td>
+                      <td className="py-3 px-4 font-mono text-[11px] text-slate-500">{c.code}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                            c.isCompulsory
+                              ? "bg-blue-50 text-blue-700"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {c.isCompulsory ? "Compulsory" : "Optional"}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{c.defaultFrequency}</td>
+                      <td className="py-3 px-4">
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                          {c.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* YEAR-WISE FEE STRUCTURE BUILDER MODAL */}
+      {builderOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div className="bg-white rounded-2xl w-full max-w-5xl shadow-2xl border border-slate-200 overflow-hidden my-6">
+            {/* Modal Header */}
+            <div className="px-6 py-4 bg-[#002147] text-white flex items-center justify-between">
+              <div>
+                <p className="text-[11px] uppercase tracking-wider font-bold text-[#ffdf00]">
+                  {editingId ? "Edit Master Structure (Creates New Version)" : "New University Fee Structure"}
+                </p>
+                <h2 className="text-lg font-bold">Year-Wise University Fee Structure Builder</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBuilderOpen(false)}
+                className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+              {/* Hierarchy Selector Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">1. Country *</label>
+                  <select
+                    value={countryName}
+                    onChange={(e) => {
+                      const nextC = e.target.value;
+                      setCountryName(nextC);
+                      const firstUni = universities.find(
+                        (u) => u.country?.toLowerCase() === nextC.toLowerCase()
+                      );
+                      setUniversityName(firstUni?.name || "");
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                  >
+                    <option value="">Select Country</option>
+                    {countries.map((c) => (
+                      <option key={c._id} value={c.country}>
+                        {c.flag ? `${c.flag} ` : ""}{c.country}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">2. University *</label>
+                  <select
+                    value={universityName}
+                    onChange={(e) => setUniversityName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                  >
+                    <option value="">Select University</option>
+                    {filteredUniversities.map((u) => (
+                      <option key={u._id} value={u.name}>
+                        {u.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">3. Course *</label>
+                  <input
+                    type="text"
+                    list="rare-courses-list"
+                    value={courseName}
+                    onChange={(e) => setCourseName(e.target.value)}
+                    placeholder="MBBS (General Medicine)"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                  />
+                  <datalist id="rare-courses-list">
+                    <option value="MBBS (General Medicine - MD Physician)" />
+                    {courses.map((c) => (
+                      <option key={c._id} value={c.courseName} />
+                    ))}
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">4. Academic Session *</label>
+                  <select
+                    value={sessionName}
+                    onChange={(e) => setSessionName(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                  >
+                    {sessions.map((s) => (
+                      <option key={s._id} value={s.sessionName}>
+                        {s.sessionName} ({s.intake})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    5. Course Duration (Academic Years)
+                  </label>
+                  <select
+                    value={durationYears}
+                    onChange={(e) => handleDurationChange(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                      <option key={n} value={n}>
+                        {n} Academic {n === 1 ? "Year" : "Years"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Currency</label>
+                    <select
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                    >
+                      {CURRENCIES.map((cur) => (
+                        <option key={cur} value={cur}>
+                          {cur}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Effective Date</label>
+                    <input
+                      type="date"
+                      value={effectiveFrom}
+                      onChange={(e) => setEffectiveFrom(e.target.value)}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Year Selector Tabs */}
+              <div className="bg-slate-50 rounded-2xl border border-slate-200 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {years.map((yr, idx) => (
+                      <button
+                        key={yr.yearNumber}
+                        type="button"
+                        onClick={() => setActiveYearIdx(idx)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                          activeYearIdx === idx
+                            ? "bg-[#002147] text-white"
+                            : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
+                        }`}
+                      >
+                        {yr.yearLabel} ({currency}{" "}
+                        {(liveTotals.perYear[idx]?.yTotal || 0).toLocaleString()})
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={copyYearOneToAll}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Year 1 → All Years</span>
+                  </button>
+                </div>
+
+                {/* Active Year Components Table */}
+                {currentYear && (
+                  <div className="space-y-2.5">
+                    {currentYear.components.map((comp, cIdx) => (
+                      <div
+                        key={cIdx}
+                        className="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-slate-200"
+                      >
+                        <div className="col-span-12 sm:col-span-3">
+                          <select
+                            value={comp.componentName}
+                            onChange={(e) =>
+                              updateComponentRow(activeYearIdx, cIdx, {
+                                componentName: e.target.value,
+                              })
+                            }
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-900 bg-white"
+                          >
+                            {components.map((mc) => (
+                              <option key={mc._id} value={mc.name}>
+                                {mc.name}
+                              </option>
+                            ))}
+                            {!components.some((mc) => mc.name === comp.componentName) && (
+                              <option value={comp.componentName}>{comp.componentName}</option>
+                            )}
+                          </select>
+                        </div>
+
+                        <div className="col-span-6 sm:col-span-2">
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={comp.amount}
+                            onChange={(e) =>
+                              updateComponentRow(activeYearIdx, cIdx, {
+                                amount: Number(e.target.value || 0),
+                              })
+                            }
+                            placeholder="Amount"
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-900"
+                          />
+                        </div>
+
+                        <div className="col-span-6 sm:col-span-2">
+                          <select
+                            value={comp.paymentFrequency}
+                            onChange={(e) =>
+                              updateComponentRow(activeYearIdx, cIdx, {
+                                paymentFrequency: e.target.value as PaymentFrequency,
+                              })
+                            }
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white"
+                          >
+                            {FREQUENCIES.map((f) => (
+                              <option key={f} value={f}>
+                                {f}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="col-span-6 sm:col-span-2">
+                          <input
+                            type="date"
+                            value={comp.dueDate || ""}
+                            onChange={(e) =>
+                              updateComponentRow(activeYearIdx, cIdx, {
+                                dueDate: e.target.value,
+                              })
+                            }
+                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700"
+                          />
+                        </div>
+
+                        <div className="col-span-4 sm:col-span-2">
+                          <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={comp.isCompulsory}
+                              onChange={(e) =>
+                                updateComponentRow(activeYearIdx, cIdx, {
+                                  isCompulsory: e.target.checked,
+                                })
+                              }
+                              className="w-3.5 h-3.5 accent-[#002147]"
+                            />
+                            <span>{comp.isCompulsory ? "Compulsory" : "Optional"}</span>
+                          </label>
+                        </div>
+
+                        <div className="col-span-2 sm:col-span-1 text-right">
+                          <button
+                            type="button"
+                            onClick={() => removeComponentRow(activeYearIdx, cIdx)}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                            title="Remove row"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => addComponentRow(activeYearIdx)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-500 text-xs font-semibold text-slate-700 hover:text-blue-700 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Fee Component to {currentYear.yearLabel}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Summary Strip + Change Note */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center bg-blue-50/70 border border-blue-200 rounded-2xl p-4">
+                <div className="space-y-1">
+                  <p className="text-[11px] uppercase font-bold text-blue-800">
+                    Complete Course Fee Summary ({durationYears} Years)
+                  </p>
+                  <p className="text-xl font-extrabold text-[#002147]">
+                    {currency} {liveTotals.grand.toLocaleString()}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Compulsory: <strong>{currency} {liveTotals.compulsory.toLocaleString()}</strong> • Optional: <strong>{currency} {liveTotals.optional.toLocaleString()}</strong>
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Version Note / Change Summary
+                  </label>
+                  <input
+                    type="text"
+                    value={changeSummary}
+                    onChange={(e) => setChangeSummary(e.target.value)}
+                    placeholder="e.g. Updated Year 2 tuition fee for 2027-2028 session"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setBuilderOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSaveStructure}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                <span>{editingId ? "Save New Version" : "Publish Fee Structure"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* VERSION HISTORY MODAL */}
+      {historyDoc && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-5 py-4 bg-[#002147] text-white flex items-center justify-between">
+              <div>
+                <p className="text-[11px] text-[#ffdf00] font-bold">{historyDoc.packageCode}</p>
+                <h3 className="text-sm font-bold">Fee Structure Version History</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryDoc(null)}
+                className="p-1 text-slate-300 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 max-h-[60vh] overflow-y-auto">
+              {(historyDoc.versions || []).slice().reverse().map((v) => (
+                <div
+                  key={v.versionNumber}
+                  className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      Version {v.versionNumber} — {historyDoc.currency} {v.grandTotalAmount.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-600 mt-0.5">{v.changeSummary}</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      By {v.updatedBy} • {new Date(v.updatedAt).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

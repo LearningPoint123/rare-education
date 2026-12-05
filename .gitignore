@@ -42,3 +42,6 @@ atlas-credentials.env
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Private student documents & receipts
+/storage/private/

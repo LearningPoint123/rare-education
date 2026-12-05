@@ -622,6 +622,22 @@ export default function AdminSidebar() {
                     </div>
                   </Link>
 
+                  {/* 1b. Register New Student */}
+                  <Link
+                    href="/admin/students/register"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/students/register"
+                        ? "bg-[#2563eb] text-white font-medium"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <PlusCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>Register New Student</span>
+                    </div>
+                  </Link>
+
                   {/* 2. Letters Hub */}
                   <Link
                     href="/admin/letters"
@@ -674,6 +690,24 @@ export default function AdminSidebar() {
                   </Link>
 
                   {/* 4. Reports & History */}
+                  <Link
+                    href="/admin/fee-structures"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/fee-structures"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>University Fee Structures</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      Years
+                    </span>
+                  </Link>
+
                   <Link
                     href="/admin/reports"
                     onClick={() => setMobileOpen(false)}
