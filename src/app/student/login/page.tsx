@@ -146,16 +146,16 @@ export default function StudentLoginPage() {
           <form onSubmit={handleLogin} className="space-y-4 text-xs">
             <div className="space-y-1">
               <label className="font-bold text-slate-700 flex items-center justify-between">
-                <span>Passport Number or Application Ref:</span>
-                <span className="text-[10px] text-slate-400 font-normal">e.g. Z5829104</span>
+                <span>Student Phone Number (or Student ID / Passport):</span>
+                <span className="text-[10px] text-slate-400 font-normal">e.g. +91 98765 43210</span>
               </label>
               <input
                 type="text"
                 required
                 value={identifier}
-                onChange={(e) => setIdentifier(e.target.value.toUpperCase())}
-                placeholder="ENTER PASSPORT NUMBER"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-sm tracking-wider focus:outline-hidden focus:ring-2 focus:ring-[#002147] focus:bg-white transition-all uppercase"
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="Enter Student Phone Number or Student ID"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-sm tracking-wider focus:outline-hidden focus:ring-2 focus:ring-[#002147] focus:bg-white transition-all"
               />
             </div>
 
