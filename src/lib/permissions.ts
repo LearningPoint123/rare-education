@@ -16,9 +16,16 @@ export const ADMIN_PERMISSIONS: PermissionDefinition[] = [
   },
   {
     key: "students",
-    label: "Students, Letters & Reports",
-    description: "Manage enrolled students directory, official admission/agreement letters & reports",
-    routes: ["/admin/students", "/admin/letters", "/admin/reports"],
+    label: "Students, University Fees, Letters & Reports",
+    description: "Register students, manage enrolled students directory, submit university fee updates, view fee structures & generate letters",
+    routes: [
+      "/admin/students",
+      "/admin/students/register-portal",
+      "/admin/university-fees",
+      "/admin/fee-structures",
+      "/admin/letters",
+      "/admin/reports",
+    ],
     colorClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   {
@@ -159,8 +166,17 @@ export function canAccessPath(
   pathname: string
 ): boolean {
   if (role === "admin") return true;
-  // Every authenticated staff member can access their own attendance portal
-  if (pathname === "/admin/attendance" || pathname.startsWith("/admin/attendance/")) {
+  // Every authenticated employee can access their own employee dashboard, attendance, student registration, university fee submission, and notifications
+  if (
+    pathname === "/employee" ||
+    pathname.startsWith("/employee/") ||
+    pathname === "/admin/attendance" ||
+    pathname.startsWith("/admin/attendance/") ||
+    pathname === "/admin/students/register-portal" ||
+    pathname === "/admin/university-fees" ||
+    pathname === "/admin/fee-structures" ||
+    pathname === "/admin/notifications"
+  ) {
     return true;
   }
   const required = getPermissionForPath(pathname);
