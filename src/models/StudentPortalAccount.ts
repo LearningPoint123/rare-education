@@ -11,19 +11,47 @@ export interface IFeeStructure {
   registrationINR: number;
 }
 
+export interface IStudentEducation {
+  tenthBoard?: string;
+  tenthYear?: string;
+  tenthMarks?: string;
+  twelfthBoard?: string;
+  twelfthYear?: string;
+  twelfthMarks?: string;
+  physicsMarks?: string;
+  chemistryMarks?: string;
+  biologyMarks?: string;
+  neetYear?: string;
+  neetScore?: string;
+}
+
 export interface IStudentPortalAccount extends Document {
+  studentCode?: string; // e.g. RARE-2027-0001
+  username?: string;
+  mustChangePassword?: boolean;
   fullName: string;
+  fatherName?: string;
+  motherName?: string;
+  gender?: string;
+  nationality?: string;
   passportNumber: string;
+  passportIssueDate?: string;
+  passportExpiryDate?: string;
+  passportPlaceOfIssue?: string;
   dateOfBirth: string; // YYYY-MM-DD
   email: string;
   phone: string;
+  whatsapp?: string;
+  address?: string;
   password?: string;
   state: string;
   city: string;
-  country: string; // e.g. Uzbekistan, Russia, Kazakhstan, etc.
+  country: string; // e.g. Uzbekistan, Mongolia, Philippines
   university: string; // e.g. Samarkand State Medical University
   course: string; // e.g. MD Physician / MBBS (English Medium)
   intakeYear: string; // e.g. 2026-2027
+  academicSession?: string;
+  currentAcademicYear?: number;
   admissionRefNo: string; // e.g. UG/MBBS/ADMN/2026/088
   admissionType?: "fresh" | "transfer";
   previousInstitution?: string;
@@ -33,6 +61,9 @@ export interface IStudentPortalAccount extends Document {
     | "Admission Letter Issued"
     | "Visa Approved"
     | "Enrolled & Studying";
+  education?: IStudentEducation;
+  assignedEmployeeId?: mongoose.Types.ObjectId | null;
+  registeredBy?: string;
   totalFeesUSD: number;
   totalFeesINR: number;
   paidFeesUSD: number;
@@ -64,11 +95,34 @@ const FeeStructureSchema = new Schema<IFeeStructure>(
 
 const StudentPortalAccountSchema = new Schema<IStudentPortalAccount>(
   {
+    studentCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      uppercase: true,
+      trim: true,
+      index: true,
+    },
+    username: {
+      type: String,
+      unique: true,
+      sparse: true,
+      lowercase: true,
+      trim: true,
+    },
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
     fullName: {
       type: String,
       required: [true, "Full name is required"],
       trim: true,
     },
+    fatherName: { type: String, default: "", trim: true },
+    motherName: { type: String, default: "", trim: true },
+    gender: { type: String, default: "", trim: true },
+    nationality: { type: String, default: "Indian", trim: true },
     passportNumber: {
       type: String,
       required: [true, "Passport number is required"],
@@ -77,6 +131,9 @@ const StudentPortalAccountSchema = new Schema<IStudentPortalAccount>(
       trim: true,
       index: true,
     },
+    passportIssueDate: { type: String, default: "" },
+    passportExpiryDate: { type: String, default: "" },
+    passportPlaceOfIssue: { type: String, default: "" },
     dateOfBirth: {
       type: String,
       required: [true, "Date of birth is required"],
@@ -93,10 +150,37 @@ const StudentPortalAccountSchema = new Schema<IStudentPortalAccount>(
       required: true,
       trim: true,
     },
+    whatsapp: { type: String, default: "", trim: true },
+    address: { type: String, default: "", trim: true },
     password: {
       type: String,
-      default: "123456",
+      default: "",
     },
+    academicSession: { type: String, default: "2026-2027", trim: true },
+    currentAcademicYear: { type: Number, default: 1, min: 1, max: 10 },
+    education: {
+      type: {
+        tenthBoard: { type: String, default: "" },
+        tenthYear: { type: String, default: "" },
+        tenthMarks: { type: String, default: "" },
+        twelfthBoard: { type: String, default: "" },
+        twelfthYear: { type: String, default: "" },
+        twelfthMarks: { type: String, default: "" },
+        physicsMarks: { type: String, default: "" },
+        chemistryMarks: { type: String, default: "" },
+        biologyMarks: { type: String, default: "" },
+        neetYear: { type: String, default: "" },
+        neetScore: { type: String, default: "" },
+      },
+      default: () => ({}),
+    },
+    assignedEmployeeId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true,
+    },
+    registeredBy: { type: String, default: "" },
     state: {
       type: String,
       default: "Uttar Pradesh",

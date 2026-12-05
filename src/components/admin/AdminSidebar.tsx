@@ -689,7 +689,22 @@ export default function AdminSidebar() {
                     </div>
                   </Link>
 
-                  {/* 4. Reports & History */}
+                  {/* 4. University Fee Structures & Direct Fee Approval Hub */}
+                  <Link
+                    href="/admin/students/register-portal"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/students/register-portal"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <PlusCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Register Student (Portal)</span>
+                    </div>
+                  </Link>
+
                   <Link
                     href="/admin/fee-structures"
                     onClick={() => setMobileOpen(false)}
@@ -705,6 +720,24 @@ export default function AdminSidebar() {
                     </div>
                     <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
                       Years
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/admin/university-fees"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/university-fees"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>University Fee Approvals</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Ledger
                     </span>
                   </Link>
 

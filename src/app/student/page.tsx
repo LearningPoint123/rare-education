@@ -137,12 +137,20 @@ export default function StudentDashboardPage() {
           {/* Quick Action Button Pill */}
           <div className="shrink-0 flex flex-col sm:flex-row md:flex-col gap-2.5">
             <Link
-              href="/student/fees"
+              href="/student/university-fees"
               className="inline-flex items-center justify-center space-x-2 px-5 py-3 rounded-2xl bg-[#ffdf00] hover:bg-[#ffe533] text-slate-950 font-black text-xs shadow-lg hover:shadow-xl transition-all cursor-pointer"
             >
               <CreditCard className="w-4 h-4 text-slate-950" />
-              <span>Pay Fees / View Dues</span>
+              <span>University Fee Account</span>
               <ArrowRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              href="/student/fees"
+              className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 transition-all cursor-pointer"
+            >
+              <CreditCard className="w-4 h-4 text-[#ffdf00]" />
+              <span>Pay Fees / View Dues</span>
             </Link>
 
             <Link

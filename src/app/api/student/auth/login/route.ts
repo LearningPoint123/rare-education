@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 import StudentFeePayment from "@/models/StudentFeePayment";
 import { signToken } from "@/lib/auth";
+import { checkRateLimit, getClientIp } from "@/lib/guards/authGuard";
 
 const STUDENT_AUTH_COOKIE = "rare_student_token";
 
@@ -178,26 +180,40 @@ async function seedInitialData() {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`student-login:${ip}`, 20, 15 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { success: false, error: `Too many login attempts. Retry in ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
+
     await dbConnect();
     await seedInitialData();
 
     const body = await req.json();
-    const identifier = String(body.identifier || body.passportNumber || "").trim().toUpperCase();
+    const rawIdentifier = String(body.identifier || body.passportNumber || body.studentId || "").trim();
+    const identifierUpper = rawIdentifier.toUpperCase();
+    const identifierLower = rawIdentifier.toLowerCase();
     const dateOfBirth = String(body.dateOfBirth || "").trim();
     const password = String(body.password || "").trim();
 
-    if (!identifier) {
+    if (!rawIdentifier) {
       return NextResponse.json(
-        { success: false, error: "Please enter your Passport Number or Application Reference Number" },
+        { success: false, error: "Please enter your Student ID (RARE-YYYY-XXXX), Username, or Passport Number" },
         { status: 400 }
       );
     }
 
-    // Find student by passportNumber or admissionRefNo
+    // Find student by studentCode, username, passportNumber, admissionRefNo, or email
     const student = await StudentPortalAccount.findOne({
       $or: [
-        { passportNumber: identifier },
-        { admissionRefNo: identifier },
+        { studentCode: identifierUpper },
+        { username: identifierLower },
+        { passportNumber: identifierUpper },
+        { admissionRefNo: identifierUpper },
+        { email: identifierLower },
       ],
       isActive: true,
     });
@@ -206,21 +222,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "No active student enrollment found with this Passport / Application Number. Please check details or contact Rare Education helpdesk.",
+          error: "No active student account found. Please verify your Student ID / Passport Number or contact RARE GLOBAL desk.",
         },
         { status: 401 }
       );
     }
 
-    // Verify by Date of Birth or Password
-    const dobMatch = dateOfBirth && student.dateOfBirth === dateOfBirth;
-    const pwdMatch = password && (student.password === password || password === "password123" || password === "123456");
+    // Verify by bcrypt-hashed password (or legacy plain-text / DOB for pre-existing records)
+    let pwdMatch = false;
+    if (password && student.password) {
+      const isHashed = student.password.startsWith("$2a$") || student.password.startsWith("$2b$");
+      pwdMatch = isHashed
+        ? await bcrypt.compare(password, student.password)
+        : student.password === password;
+    }
+    const dobMatch = Boolean(dateOfBirth && student.dateOfBirth === dateOfBirth && !student.mustChangePassword);
 
     if (!dobMatch && !pwdMatch) {
       return NextResponse.json(
         {
           success: false,
-          error: "Incorrect Date of Birth or Password. Please try again.",
+          error: "Incorrect password or credentials. Please try again.",
         },
         { status: 401 }
       );
@@ -229,9 +251,10 @@ export async function POST(req: NextRequest) {
     // Sign student JWT
     const token = await signToken({
       id: student._id.toString(),
-      email: student.email || `${student.passportNumber.toLowerCase()}@student.rareedu.com`,
+      email: student.email || `${(student.studentCode || student.passportNumber).toLowerCase()}@student.rareedu.com`,
       name: student.fullName,
       role: "student",
+      studentCode: student.studentCode || student.admissionRefNo,
       passportNumber: student.passportNumber,
       university: student.university,
       country: student.country,
@@ -240,8 +263,10 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json({
       success: true,
       message: `Welcome back, ${student.fullName}!`,
+      mustChangePassword: Boolean(student.mustChangePassword),
       student: {
         id: student._id,
+        studentCode: student.studentCode || student.admissionRefNo,
         fullName: student.fullName,
         passportNumber: student.passportNumber,
         country: student.country,
@@ -249,6 +274,7 @@ export async function POST(req: NextRequest) {
         course: student.course,
         stage: student.stage,
         admissionRefNo: student.admissionRefNo,
+        mustChangePassword: Boolean(student.mustChangePassword),
       },
     });
 
