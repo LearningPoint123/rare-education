@@ -185,6 +185,7 @@ export default function RegisterNewCandidatePage() {
   const [formIsActive, setFormIsActive] = useState(true);
 
   // 5. Optional Student Documents (Private Storage)
+  const [activeDocTabIdx, setActiveDocTabIdx] = useState(0);
   const [uploadedDocs, setUploadedDocs] = useState<Record<string, UploadedDocRecord>>({});
   const [uploadingDocKey, setUploadingDocKey] = useState<string | null>(null);
 
@@ -912,6 +913,141 @@ export default function RegisterNewCandidatePage() {
             </div>
           </div>
 
+          {/* Student Documents (Single-Row Tabs right below D. Address — All Optional) */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <div className="font-extrabold border-b border-slate-100 pb-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[#002147]">
+              <span className="flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-600" />
+                <span>Student Documents (All Optional — Secure Private Storage)</span>
+              </span>
+              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                {Object.keys(uploadedDocs).length} Uploaded
+              </span>
+            </div>
+
+            {/* Single-Row Document Category Tabs */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+              {DOCUMENT_GROUPS.map((group, idx) => {
+                const countInGroup = group.items.filter((it) => Boolean(uploadedDocs[it.key])).length;
+                const isActive = activeDocTabIdx === idx;
+                return (
+                  <button
+                    key={group.category}
+                    type="button"
+                    onClick={() => setActiveDocTabIdx(idx)}
+                    className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                      isActive
+                        ? "bg-[#002147] text-white border-[#002147] shadow-xs"
+                        : "bg-slate-50 hover:bg-blue-50/70 text-slate-700 border-slate-200"
+                    }`}
+                  >
+                    <span className="text-[11px] font-bold leading-tight truncate">
+                      {group.category}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                        isActive
+                          ? "bg-white/20 text-[#ffdf00]"
+                          : countInGroup > 0
+                            ? "bg-emerald-100 text-emerald-700"
+                            : "bg-slate-200 text-slate-600"
+                      }`}
+                    >
+                      {countInGroup}/{group.items.length}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Document Tab Upload Cards */}
+            {DOCUMENT_GROUPS[activeDocTabIdx] && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+                {DOCUMENT_GROUPS[activeDocTabIdx].items.map((item) => {
+                  const group = DOCUMENT_GROUPS[activeDocTabIdx];
+                  const uploaded = uploadedDocs[item.key];
+                  const isUploading = uploadingDocKey === item.key;
+                  return (
+                    <div
+                      key={item.key}
+                      className={`rounded-xl border p-3 flex flex-col justify-between gap-2 transition-colors ${
+                        uploaded
+                          ? "border-emerald-300 bg-emerald-50/40"
+                          : "border-slate-200 bg-slate-50/60"
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900">{item.label}</p>
+                        {uploaded ? (
+                          <p
+                            className="text-[11px] text-emerald-700 font-medium truncate mt-0.5"
+                            title={uploaded.fileName}
+                          >
+                            ✓ {uploaded.fileName}
+                          </p>
+                        ) : (
+                          <p className="text-[10px] text-slate-400 mt-0.5">
+                            Optional • JPG, PNG, WEBP, PDF
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-700 hover:text-blue-700 text-[11px] font-semibold cursor-pointer">
+                          {isUploading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                          ) : (
+                            <Upload className="w-3.5 h-3.5" />
+                          )}
+                          <span>{uploaded ? "Replace" : "Upload"}</span>
+                          <input
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,.webp"
+                            className="hidden"
+                            disabled={isUploading}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleDocumentUpload(item.key, group.category, item.label, f);
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+
+                        {uploaded && (
+                          <>
+                            <a
+                              href={`/api/portal/files/${uploaded.storageKey}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800"
+                              title="Preview Document"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setUploadedDocs((prev) => {
+                                  const next = { ...prev };
+                                  delete next[item.key];
+                                  return next;
+                                })
+                              }
+                              className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                              title="Remove"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
           {/* Section 2: Admission & University Setup */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
             <div className="font-extrabold border-b border-slate-100 pb-2.5 flex items-center gap-2 text-sm text-[#002147]">
@@ -1391,113 +1527,6 @@ export default function RegisterNewCandidatePage() {
                   <option value="false">Inactive / Suspended</option>
                 </select>
               </div>
-            </div>
-          </div>
-
-          {/* Section 5: Optional Student Documents (Section-Wise, Private Storage) */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
-            <div className="font-extrabold border-b border-slate-100 pb-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-[#002147]">
-              <span className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-blue-600" />
-                <span>5. Student Documents (All Optional — Secure Private Storage)</span>
-              </span>
-              <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                {Object.keys(uploadedDocs).length} Uploaded
-              </span>
-            </div>
-
-            <div className="space-y-5">
-              {DOCUMENT_GROUPS.map((group) => (
-                <div key={group.category} className="space-y-2.5">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
-                    {group.category} <span className="text-slate-400 font-normal">(Optional)</span>
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {group.items.map((item) => {
-                      const uploaded = uploadedDocs[item.key];
-                      const isUploading = uploadingDocKey === item.key;
-                      return (
-                        <div
-                          key={item.key}
-                          className={`rounded-xl border p-3 flex flex-col justify-between gap-2 transition-colors ${
-                            uploaded
-                              ? "border-emerald-300 bg-emerald-50/40"
-                              : "border-slate-200 bg-slate-50/60"
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-slate-900">{item.label}</p>
-                              {uploaded ? (
-                                <p
-                                  className="text-[11px] text-emerald-700 font-medium truncate mt-0.5"
-                                  title={uploaded.fileName}
-                                >
-                                  ✓ {uploaded.fileName}
-                                </p>
-                              ) : (
-                                <p className="text-[10px] text-slate-400 mt-0.5">
-                                  JPG, PNG, WEBP, PDF (Max 10MB)
-                                </p>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 pt-1">
-                            <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-slate-700 hover:text-blue-700 text-[11px] font-semibold cursor-pointer">
-                              {isUploading ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
-                              ) : (
-                                <Upload className="w-3.5 h-3.5" />
-                              )}
-                              <span>{uploaded ? "Replace" : "Upload"}</span>
-                              <input
-                                type="file"
-                                accept=".pdf,.jpg,.jpeg,.png,.webp"
-                                className="hidden"
-                                disabled={isUploading}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0];
-                                  if (f) handleDocumentUpload(item.key, group.category, item.label, f);
-                                  e.target.value = "";
-                                }}
-                              />
-                            </label>
-
-                            {uploaded && (
-                              <>
-                                <a
-                                  href={`/api/portal/files/${uploaded.storageKey}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="p-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800"
-                                  title="Preview Document"
-                                >
-                                  <ExternalLink className="w-3.5 h-3.5" />
-                                </a>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setUploadedDocs((prev) => {
-                                      const next = { ...prev };
-                                      delete next[item.key];
-                                      return next;
-                                    })
-                                  }
-                                  className="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
-                                  title="Remove"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
 
