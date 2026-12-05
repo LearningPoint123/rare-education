@@ -119,18 +119,33 @@ export default function PortalStudentRegisterPage() {
 
   useEffect(() => {
     Promise.all([
-      fetch("/api/destinations").then((r) => r.json()),
-      fetch("/api/universities").then((r) => r.json()),
-      fetch("/api/portal/sessions").then((r) => r.json()),
+      fetch("/api/portal/master", { cache: "no-store" }).then((r) => r.json()),
+      fetch("/api/portal/sessions", { cache: "no-store" }).then((r) => r.json()),
     ])
-      .then(([d, u, s]) => {
-        if (d.destinations) {
-          setCountries(d.destinations);
-          if (d.destinations[0]?.country) {
-            setForm((p) => ({ ...p, country: d.destinations[0].country }));
+      .then(([m, s]) => {
+        if (m.success) {
+          const mappedCountries = (m.countries || []).map(
+            (c: { _id: string; name: string; flag?: string }) => ({
+              _id: c._id,
+              country: c.name,
+              flag: c.flag,
+            })
+          );
+          const mappedUnis = (m.universities || []).map(
+            (u: { _id: string; name: string; countryName: string }) => ({
+              _id: u._id,
+              name: u.name,
+              country: u.countryName,
+            })
+          );
+          setCountries(mappedCountries);
+          setUniversities(mappedUnis);
+          if (mappedCountries[0]?.country) {
+            const firstC = mappedCountries[0].country;
+            const firstU = mappedUnis.find((u: UniOpt) => u.country === firstC)?.name || "";
+            setForm((p) => ({ ...p, country: firstC, university: firstU }));
           }
         }
-        if (u.universities) setUniversities(u.universities);
         if (s.sessions) {
           setSessions(s.sessions);
           if (s.sessions[0]?.sessionName) {

@@ -606,22 +606,22 @@ export default function AdminSidebar() {
 
               {studentsOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
-                  {/* 0. Countries, Universities & Courses Master */}
+                  {/* 0. Portal Countries, Universities & Courses Master (Separate from Website CMS) */}
                   <Link
-                    href="/admin/universities"
+                    href="/admin/portal-master"
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
-                      pathname === "/admin/universities"
+                      pathname === "/admin/portal-master"
                         ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
                         : "text-slate-300 hover:text-white hover:bg-[#18181b]"
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>Countries, Unis &amp; Courses</span>
+                      <span>Portal Countries &amp; Unis</span>
                     </div>
-                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-400/15 text-amber-400 border border-amber-400/30">
-                      Master
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Portal
                     </span>
                   </Link>
 
@@ -961,6 +961,24 @@ export default function AdminSidebar() {
 
               {cmsOpen && (
                 <nav className="mt-1 pl-4 space-y-0.5 border-l-2 border-[#27272a] ml-4">
+                  <Link
+                    href="/admin/universities"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/universities"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Website Countries &amp; Unis</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-400/15 text-amber-400 border border-amber-400/30">
+                      CMS
+                    </span>
+                  </Link>
+
                   <Link
                     href="/admin/blogs"
                     onClick={() => setMobileOpen(false)}

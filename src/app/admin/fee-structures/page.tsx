@@ -225,30 +225,40 @@ export default function AdminFeeStructuresPage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const [sRes, sesRes, cRes, destRes, uniRes, crsRes] = await Promise.all([
+      const [sRes, sesRes, cRes, masterRes] = await Promise.all([
         fetch("/api/portal/fee-structures", { cache: "no-store" }),
         fetch("/api/portal/sessions", { cache: "no-store" }),
         fetch("/api/portal/fee-components", { cache: "no-store" }),
-        fetch("/api/destinations"),
-        fetch("/api/universities"),
-        fetch("/api/admin/courses"),
+        fetch("/api/portal/master", { cache: "no-store" }),
       ]);
 
-      const [sData, sesData, cData, destData, uniData, crsData] = await Promise.all([
+      const [sData, sesData, cData, masterData] = await Promise.all([
         sRes.json(),
         sesRes.json(),
         cRes.json(),
-        destRes.json(),
-        uniRes.json(),
-        crsRes.json(),
+        masterRes.json(),
       ]);
 
       if (sData.success) setStructures(sData.structures || []);
       if (sesData.success) setSessions(sesData.sessions || []);
       if (cData.success) setComponents(cData.components || []);
-      if (destData.destinations) setCountries(destData.destinations);
-      if (uniData.universities) setUniversities(uniData.universities);
-      if (crsData.courses) setCourses(crsData.courses);
+      if (masterData.success) {
+        setCountries(
+          (masterData.countries || []).map((c: { _id: string; name: string; flag?: string }) => ({
+            _id: c._id,
+            country: c.name,
+            flag: c.flag,
+          }))
+        );
+        setUniversities(
+          (masterData.universities || []).map((u: { _id: string; name: string; countryName: string }) => ({
+            _id: u._id,
+            name: u.name,
+            country: u.countryName,
+          }))
+        );
+        setCourses(masterData.courses || []);
+      }
     } catch {
       notify("Failed to load fee structure master data", "error");
     } finally {
