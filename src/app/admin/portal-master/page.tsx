@@ -15,6 +15,7 @@ import {
   RefreshCw,
   ArrowRight,
   ShieldCheck,
+  Upload,
 } from "lucide-react";
 
 interface CountryDoc {
@@ -34,6 +35,7 @@ interface UniDoc {
   countryId?: string;
   countryName: string;
   city: string;
+  logoUrl?: string;
   website?: string;
   contactDetails?: string;
   partnershipStatus: "Official Contractor" | "Direct Partner" | "Active" | "Paused";
@@ -76,16 +78,51 @@ export default function AdminPortalMasterPage() {
 
   // University Form
   const [editUniId, setEditUniId] = useState<string | null>(null);
+  const [uploadingLogoKey, setUploadingLogoKey] = useState<string | null>(null);
   const [uniForm, setUniForm] = useState({
     name: "",
     countryName: "",
     city: "",
+    logoUrl: "",
     website: "",
     contactDetails: "",
     partnershipStatus: "Official Contractor" as UniDoc["partnershipStatus"],
     internalNotes: "",
     isActive: true,
   });
+
+  const handleLogoUpload = async (file: File, targetUni?: UniDoc) => {
+    const key = targetUni ? targetUni._id : "form";
+    setUploadingLogoKey(key);
+    try {
+      const fd = new FormData();
+      fd.append("files", file);
+      fd.append("folder", "university_logos");
+      fd.append("convertToWebp", "true");
+      fd.append("quality", "85");
+      fd.append("maxWidth", "400");
+
+      const res = await fetch("/api/media", { method: "POST", body: fd });
+      const data = await res.json();
+      const uploadedUrl = data.uploaded?.[0]?.url;
+      if (!data.success || !uploadedUrl) {
+        notify(data.error || "Logo upload failed", "err");
+        return;
+      }
+
+      if (targetUni) {
+        await saveEntity("university", targetUni._id, { logoUrl: uploadedUrl }, () => {});
+        notify(`Logo updated for ${targetUni.name}!`);
+      } else {
+        setUniForm((prev) => ({ ...prev, logoUrl: uploadedUrl }));
+        notify("University logo uploaded (WebP)!");
+      }
+    } catch {
+      notify("Error uploading university logo", "err");
+    } finally {
+      setUploadingLogoKey(null);
+    }
+  };
 
   // Course Form
   const [editCourseId, setEditCourseId] = useState<string | null>(null);
@@ -460,6 +497,7 @@ export default function AdminPortalMasterPage() {
                           name: "",
                           countryName: countries[0]?.name || "",
                           city: "",
+                          logoUrl: "",
                           website: "",
                           contactDetails: "",
                           partnershipStatus: "Official Contractor",
@@ -541,6 +579,49 @@ export default function AdminPortalMasterPage() {
                     </div>
                   </div>
                   <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      University Logo (Displayed on Admission Letters)
+                    </label>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-11 h-11 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+                        {uniForm.logoUrl ? (
+                          <img
+                            src={uniForm.logoUrl}
+                            alt="University Logo"
+                            className="w-full h-full object-contain p-1"
+                          />
+                        ) : (
+                          <Building2 className="w-5 h-5 text-slate-300" />
+                        )}
+                      </div>
+                      <input
+                        value={uniForm.logoUrl}
+                        onChange={(e) => setUniForm({ ...uniForm, logoUrl: e.target.value })}
+                        placeholder="/uploads/university_logos/..."
+                        className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200"
+                      />
+                      <label className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer shrink-0">
+                        {uploadingLogoKey === "form" ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>Upload</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={uploadingLogoKey === "form"}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleLogoUpload(f);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                  <div>
                     <label className="block font-semibold text-slate-700 mb-1">Website / Contact</label>
                     <input
                       value={uniForm.website}
@@ -570,7 +651,24 @@ export default function AdminPortalMasterPage() {
                     <tbody className="divide-y divide-slate-100">
                       {universities.map((u) => (
                         <tr key={u._id}>
-                          <td className="py-3 px-4 font-bold text-slate-900">{u.name}</td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0">
+                                {u.logoUrl ? (
+                                  <img
+                                    src={u.logoUrl}
+                                    alt={u.name}
+                                    className="w-full h-full object-contain p-0.5"
+                                  />
+                                ) : (
+                                  <span className="text-[10px] font-bold text-slate-400">
+                                    {u.name.slice(0, 2).toUpperCase()}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="font-bold text-slate-900">{u.name}</span>
+                            </div>
+                          </td>
                           <td className="py-3 px-4 text-slate-600">
                             {u.countryName} {u.city ? `• ${u.city}` : ""}
                           </td>
@@ -579,7 +677,26 @@ export default function AdminPortalMasterPage() {
                               {u.partnershipStatus}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right space-x-1.5">
+                          <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold cursor-pointer">
+                              {uploadingLogoKey === u._id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Upload className="w-3 h-3" />
+                              )}
+                              <span>Logo</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                disabled={uploadingLogoKey === u._id}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) handleLogoUpload(f, u);
+                                  e.target.value = "";
+                                }}
+                              />
+                            </label>
                             <button
                               type="button"
                               onClick={() => {
@@ -588,6 +705,7 @@ export default function AdminPortalMasterPage() {
                                   name: u.name,
                                   countryName: u.countryName,
                                   city: u.city || "",
+                                  logoUrl: u.logoUrl || "",
                                   website: u.website || "",
                                   contactDetails: u.contactDetails || "",
                                   partnershipStatus: u.partnershipStatus,
