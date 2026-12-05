@@ -3,6 +3,7 @@ import { getStaffSession, requireStudent } from "@/lib/guards/authGuard";
 import { readPrivateFile } from "@/lib/storage/privateStorage";
 import dbConnect from "@/lib/dbConnect";
 import UniversityFeeRequest from "@/models/UniversityFeeRequest";
+import StudentPortalAccount from "@/models/StudentPortalAccount";
 
 /**
  * GET /api/portal/files/[...key]
@@ -30,11 +31,17 @@ export async function GET(
         return NextResponse.json({ error: "Unauthorized file access" }, { status: 401 });
       }
       await dbConnect();
-      const ownsFile = await UniversityFeeRequest.exists({
-        studentId: studentAuth.session.studentObjectId,
-        proofStorageKey: storageKey,
-      });
-      if (!ownsFile) {
+      const [ownsReceipt, ownsDoc] = await Promise.all([
+        UniversityFeeRequest.exists({
+          studentId: studentAuth.session.studentObjectId,
+          proofStorageKey: storageKey,
+        }),
+        StudentPortalAccount.exists({
+          _id: studentAuth.session.studentObjectId,
+          "documents.storageKey": storageKey,
+        }),
+      ]);
+      if (!ownsReceipt && !ownsDoc) {
         return NextResponse.json(
           { error: "Forbidden. You can only access your own documents." },
           { status: 403 }

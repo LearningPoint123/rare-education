@@ -50,6 +50,14 @@ export interface IStudentPortalAccount extends Document {
   pincode?: string;
   emergencyContactName?: string;
   emergencyContactRelation?: string;
+  documents?: Array<{
+    key: string;
+    category: string;
+    label: string;
+    storageKey: string;
+    fileName: string;
+    uploadedAt?: Date;
+  }>;
   password?: string;
   state: string;
   city: string;
@@ -166,6 +174,19 @@ const StudentPortalAccountSchema = new Schema<IStudentPortalAccount>(
     pincode: { type: String, default: "", trim: true },
     emergencyContactName: { type: String, default: "", trim: true },
     emergencyContactRelation: { type: String, default: "", trim: true },
+    documents: {
+      type: [
+        {
+          key: { type: String, required: true },
+          category: { type: String, required: true },
+          label: { type: String, required: true },
+          storageKey: { type: String, required: true },
+          fileName: { type: String, required: true },
+          uploadedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+    },
     password: {
       type: String,
       default: "",

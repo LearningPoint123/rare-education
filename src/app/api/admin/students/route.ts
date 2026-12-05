@@ -141,6 +141,7 @@ export async function POST(req: NextRequest) {
       pincode: String(body.pincode || "").trim(),
       emergencyContactName: String(body.emergencyContactName || "").trim(),
       emergencyContactRelation: String(body.emergencyContactRelation || "").trim(),
+      documents: Array.isArray(body.documents) ? body.documents : [],
       passportNumber,
       dateOfBirth: body.dateOfBirth || "2004-01-01",
       email: body.email || `${passportNumber.toLowerCase()}@student.rareedu.com`,
