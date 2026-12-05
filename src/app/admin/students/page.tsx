@@ -93,6 +93,7 @@ export default function AdminStudentsPage() {
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
   const [letterStudent, setLetterStudent] = useState<StudentRecord | null>(null);
+  const [uniLogoMap, setUniLogoMap] = useState<Record<string, string>>({});
 
   // Form State for Student Registration & Editing
   const [formFullName, setFormFullName] = useState("");
@@ -151,6 +152,42 @@ export default function AdminStudentsPage() {
   useEffect(() => {
     loadStudents();
   }, [selectedCountry, selectedUniversity, selectedStage]);
+
+  useEffect(() => {
+    fetch("/api/portal/master", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.universities)) {
+          const map: Record<string, string> = {};
+          for (const u of data.universities as Array<{ name?: string; logoUrl?: string }>) {
+            if (u.name && u.logoUrl) {
+              map[u.name.trim().toLowerCase()] = u.logoUrl;
+            }
+          }
+          setUniLogoMap(map);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const getUniversityLogo = (universityName?: string, country?: string) => {
+    const key = (universityName || "").trim().toLowerCase();
+    if (key && uniLogoMap[key]) return uniLogoMap[key];
+    // Partial match if university name has slight variation
+    if (key) {
+      const partial = Object.entries(uniLogoMap).find(
+        ([k]) => k.includes(key) || key.includes(k)
+      );
+      if (partial) return partial[1];
+    }
+    if (
+      key.includes("mongol") ||
+      (country || "").trim().toLowerCase() === "mongolia"
+    ) {
+      return "/uploads/university_logos/1796464542073-70-LOGO-NEW_jpg__2_.webp";
+    }
+    return "/images/logo/fav.webp";
+  };
 
   const handleCountryFilter = (c: string) => {
     setSelectedCountry(c);
@@ -346,14 +383,13 @@ export default function AdminStudentsPage() {
             <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
           </Link>
 
-          <button
-            type="button"
-            onClick={openAddModal}
+          <Link
+            href="/admin/students/register"
             className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#ffdf00]" />
             <span>Register New Student</span>
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -974,23 +1010,56 @@ export default function AdminStudentsPage() {
         </div>
       )}
 
-      {/* 6. Modal: Official Verified Admission Letter Print Preview */}
+      {/* 6. Modal: Official Verified Admission Letter Print Preview (A4 Size) */}
       {letterStudent && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] flex flex-col">
-            <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:static print:inset-auto print:bg-white print:p-0 print:block">
+          <style>{`
+            @media print {
+              @page {
+                size: A4 portrait;
+                margin: 10mm;
+              }
+              body * {
+                visibility: hidden !important;
+              }
+              #printable-a4-letter,
+              #printable-a4-letter * {
+                visibility: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+              }
+              #printable-a4-letter {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 190mm !important;
+                min-height: 277mm !important;
+                margin: 0 !important;
+                padding: 10mm 12mm !important;
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                background: #ffffff !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+              }
+            }
+          `}</style>
+          <div className="bg-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden border border-slate-300 animate-in fade-in zoom-in-95 max-h-[94vh] flex flex-col print:bg-white print:border-none print:shadow-none print:max-h-none print:max-w-none print:rounded-none">
+            <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-white flex items-center justify-between shrink-0 print:hidden">
               <span className="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
                 <FileCheck2 className="w-4 h-4 text-emerald-600" />
-                <span>Verified Admission Letter Preview</span>
+                <span>Verified Admission Letter — A4 Print Preview (210 × 297 mm)</span>
               </span>
               <div className="flex items-center space-x-2">
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3 py-1.5 bg-[#002147] text-white rounded-lg font-bold text-xs flex items-center space-x-1 cursor-pointer"
+                  className="px-3.5 py-1.5 bg-[#002147] hover:bg-[#0c396d] text-white rounded-lg font-bold text-xs flex items-center space-x-1.5 cursor-pointer shadow-xs"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print Letter</span>
+                  <Printer className="w-3.5 h-3.5 text-[#ffdf00]" />
+                  <span>Print / Save A4 PDF</span>
                 </button>
                 <button
                   type="button"
@@ -1002,74 +1071,129 @@ export default function AdminStudentsPage() {
               </div>
             </div>
 
-            {/* Printable Document Body */}
-            <div className="p-8 space-y-5 text-slate-900 font-serif overflow-y-auto leading-relaxed flex-1 text-xs">
-              <div className="text-center border-b-2 border-[#002147] pb-4">
-                <h3 className="text-lg font-black tracking-tight text-[#002147] uppercase font-sans">
-                  {letterStudent.university}
-                </h3>
-                <p className="text-[11px] text-slate-600 font-sans font-semibold">
-                  Faculty of General Medicine (MD Physician) • Republic of {letterStudent.country}
-                </p>
-                <p className="text-[10px] text-slate-500 font-sans">
-                  Authorized Central International Admission Desk • Rare Education Contractor
-                </p>
-              </div>
+            {/* A4 Sheet Wrapper */}
+            <div className="overflow-y-auto flex-1 p-4 sm:p-6 flex justify-center print:p-0 print:overflow-visible">
+              <div
+                id="printable-a4-letter"
+                className="w-full max-w-[210mm] min-h-[277mm] bg-white shadow-lg border border-slate-300 px-8 py-10 sm:px-12 sm:py-12 text-slate-900 font-serif leading-relaxed flex flex-col justify-between"
+              >
+                <div className="space-y-6">
+                  {/* Letterhead with University Logo */}
+                  <div className="border-b-2 border-[#002147] pb-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 flex items-center justify-center overflow-hidden">
+                        <img
+                          src={getUniversityLogo(letterStudent.university, letterStudent.country)}
+                          alt={`${letterStudent.university} Logo`}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
 
-              <div className="flex items-center justify-between font-sans text-[11px] text-slate-700 border-b border-slate-100 pb-2">
-                <div>
-                  <span className="text-slate-400">Ref: </span>
-                  <span className="font-mono font-bold text-[#002147]">{letterStudent.admissionRefNo}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Date: </span>
-                  <span className="font-semibold">{new Date().toLocaleDateString("en-GB")}</span>
-                </div>
-              </div>
+                      <div className="text-center flex-1">
+                        <h3 className="text-xl sm:text-2xl font-black tracking-tight text-[#002147] uppercase font-sans leading-tight">
+                          {letterStudent.university}
+                        </h3>
+                        <p className="text-xs text-slate-700 font-sans font-semibold mt-1">
+                          Faculty of General Medicine (MD Physician) • Republic of {letterStudent.country}
+                        </p>
+                        <p className="text-[11px] text-slate-500 font-sans mt-0.5">
+                          Authorized Central International Admission Desk • Rare Education Contractor
+                        </p>
+                      </div>
 
-              <div className="text-center">
-                <h4 className="text-sm font-black tracking-wide text-slate-900 uppercase font-sans inline-block border-b-2 border-slate-900 pb-0.5">
-                  Provisional Letter of Admission &amp; Enrolment
-                </h4>
-                <p className="text-[10px] text-slate-500 font-sans mt-0.5">
-                  Academic Session {letterStudent.intakeYear || "2026-2027"}
-                </p>
-              </div>
-
-              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 font-sans grid grid-cols-2 gap-2 text-[11px]">
-                <div>Candidate: <strong className="text-slate-900">{letterStudent.fullName}</strong></div>
-                <div>Passport: <strong className="font-mono text-blue-900">{letterStudent.passportNumber}</strong></div>
-                <div>DOB: <strong>{letterStudent.dateOfBirth}</strong></div>
-                <div>Nationality: <strong>INDIAN ({letterStudent.state || "India"})</strong></div>
-              </div>
-
-              <p className="text-justify leading-relaxed">
-                This is to officially certify that <strong>{letterStudent.fullName}</strong> has been provisionally enrolled into the <strong>{letterStudent.course}</strong> program at <strong>{letterStudent.university}</strong>. The candidate has met all requisite eligibility benchmarks in compliance with the National Medical Commission (NMC) India guidelines.
-              </p>
-
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 font-sans space-y-1 text-[10px]">
-                <div>• <strong>Degree Awarded:</strong> MD Physician (MBBS Equivalent in India, UK, and WHO)</div>
-                <div>• <strong>Duration:</strong> 5.8 Academic Years (100% English Medium)</div>
-                <div>• <strong>Hostel &amp; Mess:</strong> Dedicated Indian Student Accommodations with on-site Indian Chefs</div>
-              </div>
-
-              <div className="pt-4 border-t border-slate-200 flex items-end justify-between font-sans">
-                <div className="space-y-0.5 text-[10px] text-slate-500">
-                  <div className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-800 font-bold rounded border border-emerald-200 text-[9px]">
-                    OFFICIAL CONTRACTOR DESK
+                      <div className="w-20 h-20 shrink-0 p-1.5 border border-slate-300 rounded-xl bg-slate-50 flex flex-col items-center justify-center">
+                        <QrCode className="w-11 h-11 text-[#002147]" />
+                        <span className="text-[8px] font-mono text-emerald-700 font-black uppercase mt-0.5">
+                          VERIFIED
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <div>Rare Education Overseas Admissions</div>
+
+                  {/* Reference & Date */}
+                  <div className="flex items-center justify-between font-sans text-xs text-slate-700 border-b border-slate-200 pb-3">
+                    <div>
+                      <span className="text-slate-500">Ref: </span>
+                      <span className="font-mono font-bold text-[#002147]">{letterStudent.admissionRefNo}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Date: </span>
+                      <span className="font-semibold">{new Date().toLocaleDateString("en-GB")}</span>
+                    </div>
+                  </div>
+
+                  {/* Document Title */}
+                  <div className="text-center pt-2">
+                    <h4 className="text-base sm:text-lg font-black tracking-wide text-slate-900 uppercase font-sans inline-block border-b-2 border-slate-900 pb-1">
+                      Provisional Letter of Admission &amp; Enrolment
+                    </h4>
+                    <p className="text-xs text-slate-500 font-sans mt-1.5 font-semibold">
+                      Academic Session {letterStudent.intakeYear || "2026-2027"}
+                    </p>
+                  </div>
+
+                  {/* Candidate Particulars */}
+                  <div className="bg-slate-50 rounded-xl p-4 sm:p-5 border border-slate-200 font-sans grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <span className="text-slate-500 block text-[10px] uppercase font-semibold">Candidate Name</span>
+                      <strong className="text-slate-900 text-sm">{letterStudent.fullName}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block text-[10px] uppercase font-semibold">Passport Number</span>
+                      <strong className="font-mono text-blue-900 text-sm">{letterStudent.passportNumber}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block text-[10px] uppercase font-semibold">Date of Birth</span>
+                      <strong className="text-slate-900">{letterStudent.dateOfBirth}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block text-[10px] uppercase font-semibold">Nationality / Domicile</span>
+                      <strong className="text-slate-900">INDIAN ({letterStudent.state || "India"})</strong>
+                    </div>
+                  </div>
+
+                  {/* Body Text */}
+                  <div className="space-y-4 text-sm leading-7 text-slate-800 text-justify">
+                    <p>
+                      This is to officially certify that <strong>{letterStudent.fullName}</strong> has been provisionally enrolled into the <strong>{letterStudent.course}</strong> program at <strong>{letterStudent.university}</strong>. The candidate has met all requisite eligibility benchmarks in compliance with the National Medical Commission (NMC) India guidelines.
+                    </p>
+
+                    <div className="p-4 sm:p-5 bg-slate-50 rounded-xl border border-slate-200 font-sans space-y-2 text-xs">
+                      <div className="font-bold text-[#002147] uppercase tracking-wide text-[11px] mb-1">
+                        Official Program Specifications
+                      </div>
+                      <div>• <strong>Degree Awarded:</strong> MD Physician (MBBS Equivalent in India, UK, and WHO)</div>
+                      <div>• <strong>Duration:</strong> 5.8 Academic Years (100% English Medium)</div>
+                      <div>• <strong>Hostel &amp; Mess:</strong> Dedicated Indian Student Accommodations with on-site Indian Chefs</div>
+                      <div>• <strong>Recognition:</strong> Listed in WDOMS, WHO &amp; compliant with NMC FMGL Regulations</div>
+                    </div>
+
+                    <p>
+                      This provisional admission letter is issued for official visa invitation processing, embassy documentation, and educational loan verification purposes. Final enrolment is subject to original document verification upon arrival at the university campus.
+                    </p>
+                  </div>
                 </div>
 
-                <div className="text-right space-y-0.5">
-                  <div className="font-serif italic font-bold text-blue-900 text-sm">
-                    Dr. Guyen Bayasgalan
+                {/* Footer Signatures */}
+                <div className="pt-8 mt-8 border-t-2 border-slate-200 flex items-end justify-between font-sans">
+                  <div className="space-y-1 text-xs text-slate-600">
+                    <div className="inline-block px-2.5 py-1 bg-emerald-50 text-emerald-800 font-bold rounded border border-emerald-200 text-[10px] uppercase">
+                      OFFICIAL CONTRACTOR DESK
+                    </div>
+                    <div className="font-semibold text-slate-800">Rare Education Overseas Admissions</div>
+                    <div className="text-[10px] text-slate-500">Central International Admission Directorate</div>
                   </div>
-                  <div className="text-[10px] font-black text-slate-900 uppercase">
-                    Director of International Admissions
-                  </div>
-                  <div className="text-[9px] text-slate-500">
-                    {letterStudent.university}
+
+                  <div className="text-right space-y-0.5">
+                    <div className="font-serif italic font-bold text-blue-900 text-lg">
+                      Dr. Guyen Bayasgalan
+                    </div>
+                    <div className="text-xs font-black text-slate-900 uppercase">
+                      Director of International Admissions
+                    </div>
+                    <div className="text-[11px] text-slate-600 font-semibold">
+                      {letterStudent.university}
+                    </div>
                   </div>
                 </div>
               </div>

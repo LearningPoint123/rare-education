@@ -62,6 +62,7 @@ interface OfficialLetterRecord {
 export default function StudentLetterPage() {
   const [student, setStudent] = useState<StudentData | null>(null);
   const [officialLetter, setOfficialLetter] = useState<OfficialLetterRecord | null>(null);
+  const [universityLogo, setUniversityLogo] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -72,6 +73,9 @@ export default function StudentLetterPage() {
           setStudent(data.student);
           if (data.officialLetter) {
             setOfficialLetter(data.officialLetter);
+          }
+          if (data.universityLogo) {
+            setUniversityLogo(data.universityLogo);
           }
         }
       })
@@ -146,18 +150,33 @@ export default function StudentLetterPage() {
         </div>
       </div>
 
-      {/* Official Admission Letter Document Sheet */}
-      <div className="max-w-[850px] mx-auto bg-white rounded-3xl border border-slate-300 shadow-xl p-8 sm:p-14 text-slate-900 font-serif leading-relaxed relative print:border-none print:shadow-none print:p-0 print:rounded-none">
+      {/* Official Admission Letter Document Sheet (A4 Size) */}
+      <style>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 10mm;
+          }
+          #student-a4-letter,
+          #student-a4-letter * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+        }
+      `}</style>
+      <div
+        id="student-a4-letter"
+        className="w-full max-w-[210mm] min-h-[277mm] mx-auto bg-white rounded-3xl border border-slate-300 shadow-xl p-8 sm:p-12 text-slate-900 font-serif leading-relaxed relative flex flex-col justify-between print:border-none print:shadow-none print:p-2 print:rounded-none print:max-w-none"
+      >
+        <div>
         {/* Top Watermark / Seal */}
         <div className="text-center border-b-2 border-[#002147] pb-6 mb-8">
           <div className="flex items-center justify-between gap-4">
-            <div className="w-20 h-20 relative shrink-0">
-              <Image
-                src="/images/logo/fav.webp"
-                alt="Emblem"
-                fill
-                className="object-contain"
-                sizes="80px"
+            <div className="w-20 h-20 sm:w-24 sm:h-24 relative shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 flex items-center justify-center overflow-hidden">
+              <img
+                src={universityLogo || "/images/logo/fav.webp"}
+                alt={`${universityName} Logo`}
+                className="w-full h-full object-contain"
               />
             </div>
 
@@ -267,6 +286,7 @@ export default function StudentLetterPage() {
           <p>
             We look forward to welcoming you to the international medical student community at {universityName}.
           </p>
+        </div>
         </div>
 
         {/* Signature & Seal Block */}
