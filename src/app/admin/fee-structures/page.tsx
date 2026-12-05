@@ -196,7 +196,8 @@ export default function AdminFeeStructuresPage() {
   // Version History Modal
   const [historyDoc, setHistoryDoc] = useState<FeeStructureDoc | null>(null);
 
-  // New Session Form
+  // Session Form (Create / Edit)
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [newSession, setNewSession] = useState({
     sessionName: "",
     admissionYear: "2027",
@@ -206,12 +207,14 @@ export default function AdminFeeStructuresPage() {
     admissionStatus: "Active" as "Active" | "Upcoming" | "Closed",
   });
 
-  // New Component Form
+  // Component Form (Create / Edit)
+  const [editingCompId, setEditingCompId] = useState<string | null>(null);
   const [newComp, setNewComp] = useState({
     name: "",
     code: "",
     isCompulsory: true,
     defaultFrequency: "Annual" as PaymentFrequency,
+    isActive: true,
   });
 
   const notify = (text: string, type: "success" | "error" = "success") => {
@@ -499,14 +502,21 @@ export default function AdminFeeStructuresPage() {
     e.preventDefault();
     if (!newSession.sessionName.trim()) return;
     try {
+      const method = editingSessionId ? "PATCH" : "POST";
+      const payload = editingSessionId ? { id: editingSessionId, ...newSession } : newSession;
       const res = await fetch("/api/portal/sessions", {
-        method: "POST",
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newSession),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (data.success) {
-        notify(`Academic session ${newSession.sessionName} created!`);
+        notify(
+          editingSessionId
+            ? `Academic session ${newSession.sessionName} updated!`
+            : `Academic session ${newSession.sessionName} created!`
+        );
+        setEditingSessionId(null);
         setNewSession({
           sessionName: "",
           admissionYear: "2027",
@@ -517,10 +527,25 @@ export default function AdminFeeStructuresPage() {
         });
         await loadAll();
       } else {
-        notify(data.error || "Failed to add session", "error");
+        notify(data.error || "Failed to save session", "error");
       }
     } catch {
-      notify("Error adding session", "error");
+      notify("Error saving session", "error");
+    }
+  };
+
+  const handleDeleteSession = async (s: SessionDoc) => {
+    if (!window.confirm(`Delete academic session "${s.sessionName}"?`)) return;
+    try {
+      const res = await fetch(`/api/portal/sessions?id=${s._id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.success) {
+        notify(`Deleted session ${s.sessionName}`);
+        if (editingSessionId === s._id) setEditingSessionId(null);
+        await loadAll();
+      }
+    } catch {
+      notify("Failed to delete session", "error");
     }
   };
 
@@ -528,26 +553,34 @@ export default function AdminFeeStructuresPage() {
     e.preventDefault();
     if (!newComp.name.trim()) return;
     try {
+      const method = editingCompId ? "PATCH" : "POST";
+      const payload = editingCompId ? { id: editingCompId, ...newComp } : newComp;
       const res = await fetch("/api/portal/fee-components", {
-        method: "POST",
+        method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newComp),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (data.success) {
-        notify(`Fee component "${newComp.name}" added!`);
+        notify(
+          editingCompId
+            ? `Fee component "${newComp.name}" updated!`
+            : `Fee component "${newComp.name}" added!`
+        );
+        setEditingCompId(null);
         setNewComp({
           name: "",
           code: "",
           isCompulsory: true,
           defaultFrequency: "Annual",
+          isActive: true,
         });
         await loadAll();
       } else {
-        notify(data.error || "Failed to add component", "error");
+        notify(data.error || "Failed to save component", "error");
       }
     } catch {
-      notify("Error adding component", "error");
+      notify("Error saving component", "error");
     }
   };
 
@@ -768,7 +801,30 @@ export default function AdminFeeStructuresPage() {
               onSubmit={handleAddSession}
               className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit"
             >
-              <h2 className="text-sm font-bold text-slate-900">Add Academic Session</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-slate-900">
+                  {editingSessionId ? "Edit Academic Session" : "Add Academic Session"}
+                </h2>
+                {editingSessionId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingSessionId(null);
+                      setNewSession({
+                        sessionName: "",
+                        admissionYear: "2027",
+                        intake: "September",
+                        startDate: "",
+                        endDate: "",
+                        admissionStatus: "Active",
+                      });
+                    }}
+                    className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Session Name * (e.g. 2027-2028)
@@ -847,7 +903,7 @@ export default function AdminFeeStructuresPage() {
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
               >
-                Create Session
+                {editingSessionId ? "Save Session Changes" : "Create Session"}
               </button>
             </form>
 
@@ -859,6 +915,7 @@ export default function AdminFeeStructuresPage() {
                     <th className="py-3 px-4">Intake</th>
                     <th className="py-3 px-4">Dates</th>
                     <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -882,6 +939,36 @@ export default function AdminFeeStructuresPage() {
                           {s.admissionStatus}
                         </span>
                       </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSessionId(s._id);
+                              setNewSession({
+                                sessionName: s.sessionName,
+                                admissionYear: s.admissionYear,
+                                intake: s.intake,
+                                startDate: s.startDate || "",
+                                endDate: s.endDate || "",
+                                admissionStatus: s.admissionStatus,
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold cursor-pointer"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSession(s)}
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                            title="Delete Session"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -897,7 +984,29 @@ export default function AdminFeeStructuresPage() {
               onSubmit={handleAddComponent}
               className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 h-fit"
             >
-              <h2 className="text-sm font-bold text-slate-900">Add Dynamic Fee Component</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-slate-900">
+                  {editingCompId ? "Edit Fee Component" : "Add Dynamic Fee Component"}
+                </h2>
+                {editingCompId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingCompId(null);
+                      setNewComp({
+                        name: "",
+                        code: "",
+                        isCompulsory: true,
+                        defaultFrequency: "Annual",
+                        isActive: true,
+                      });
+                    }}
+                    className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Component Name *
@@ -942,7 +1051,7 @@ export default function AdminFeeStructuresPage() {
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
               >
-                Add Component
+                {editingCompId ? "Save Component Changes" : "Add Component"}
               </button>
             </form>
 
@@ -955,6 +1064,7 @@ export default function AdminFeeStructuresPage() {
                     <th className="py-3 px-4">Type</th>
                     <th className="py-3 px-4">Default Frequency</th>
                     <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -975,9 +1085,34 @@ export default function AdminFeeStructuresPage() {
                       </td>
                       <td className="py-3 px-4 text-slate-600">{c.defaultFrequency}</td>
                       <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-700">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                            c.isActive
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-rose-50 text-rose-700"
+                          }`}
+                        >
                           {c.isActive ? "Active" : "Inactive"}
                         </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCompId(c._id);
+                            setNewComp({
+                              name: c.name,
+                              code: c.code,
+                              isCompulsory: c.isCompulsory,
+                              defaultFrequency: c.defaultFrequency,
+                              isActive: c.isActive,
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold cursor-pointer"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
                       </td>
                     </tr>
                   ))}
