@@ -10,7 +10,7 @@ export interface IPortalUniversity extends Document {
   website?: string;
   contactDetails?: string;
   description?: string;
-  partnershipStatus: "Official Contractor" | "Direct Partner" | "Active" | "Paused";
+  partnershipStatus: "Official Contractor" | "Exclusive" | "Direct Partner" | "Active" | "Paused" | "Other";
   internalNotes?: string;
   isActive: boolean;
   createdAt: Date;
@@ -35,7 +35,7 @@ const PortalUniversitySchema = new Schema<IPortalUniversity>(
     description: { type: String, default: "", trim: true },
     partnershipStatus: {
       type: String,
-      enum: ["Official Contractor", "Direct Partner", "Active", "Paused"],
+      enum: ["Official Contractor", "Exclusive", "Direct Partner", "Active", "Paused", "Other"],
       default: "Official Contractor",
     },
     internalNotes: { type: String, default: "", trim: true },

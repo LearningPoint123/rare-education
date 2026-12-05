@@ -38,7 +38,7 @@ interface UniDoc {
   logoUrl?: string;
   website?: string;
   contactDetails?: string;
-  partnershipStatus: "Official Contractor" | "Direct Partner" | "Active" | "Paused";
+  partnershipStatus: "Official Contractor" | "Exclusive" | "Direct Partner" | "Active" | "Paused" | "Other";
   internalNotes?: string;
   isActive: boolean;
 }
@@ -572,9 +572,11 @@ export default function AdminPortalMasterPage() {
                         className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white"
                       >
                         <option value="Official Contractor">Official Contractor</option>
+                        <option value="Exclusive">Exclusive</option>
                         <option value="Direct Partner">Direct Partner</option>
                         <option value="Active">Active</option>
                         <option value="Paused">Paused</option>
+                        <option value="Other">Other</option>
                       </select>
                     </div>
                   </div>
@@ -673,7 +675,17 @@ export default function AdminPortalMasterPage() {
                             {u.countryName} {u.city ? `• ${u.city}` : ""}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700">
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                                u.partnershipStatus === "Exclusive"
+                                  ? "bg-amber-50 text-amber-800 border border-amber-200"
+                                  : u.partnershipStatus === "Other"
+                                    ? "bg-slate-100 text-slate-700"
+                                    : u.partnershipStatus === "Paused"
+                                      ? "bg-rose-50 text-rose-700"
+                                      : "bg-blue-50 text-blue-700"
+                              }`}
+                            >
                               {u.partnershipStatus}
                             </span>
                           </td>
