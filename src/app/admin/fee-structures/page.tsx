@@ -199,6 +199,36 @@ export default function AdminFeeStructuresPage() {
 
   // Expanded year per fee structure card (key: `${doc._id}:${yearNumber}`)
   const [openYearMap, setOpenYearMap] = useState<Record<string, number | null>>({});
+  const [countryFilter, setCountryFilter] = useState<string>("All");
+
+  const sortedStructures = useMemo(() => {
+    const rank = (country: string) => {
+      const c = (country || "").toLowerCase();
+      if (c === "mongolia") return 0;
+      if (c === "uzbekistan") return 1;
+      if (c === "philippines") return 2;
+      return 3;
+    };
+    return [...structures]
+      .filter((s) => countryFilter === "All" || s.countryName === countryFilter)
+      .sort((a, b) => {
+        const diff = rank(a.countryName) - rank(b.countryName);
+        if (diff !== 0) return diff;
+        return a.universityName.localeCompare(b.universityName);
+      });
+  }, [structures, countryFilter]);
+
+  const structureCountryList = useMemo(() => {
+    const unique = Array.from(new Set(structures.map((s) => s.countryName).filter(Boolean)));
+    const rank = (c: string) => {
+      const l = c.toLowerCase();
+      if (l === "mongolia") return 0;
+      if (l === "uzbekistan") return 1;
+      if (l === "philippines") return 2;
+      return 3;
+    };
+    return unique.sort((a, b) => rank(a) - rank(b));
+  }, [structures]);
 
   // Session Form (Create / Edit)
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
@@ -707,7 +737,29 @@ export default function AdminFeeStructuresPage() {
               </div>
             ) : (
               <div className="space-y-5">
-                {structures.map((doc) => {
+                {/* Country Quick Filter Pills (Mongolia First) */}
+                {structureCountryList.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {["All", ...structureCountryList].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCountryFilter(c)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                          countryFilter === c
+                            ? "bg-[#002147] text-white"
+                            : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
+                        }`}
+                      >
+                        {c === "All"
+                          ? `All Countries (${structures.length})`
+                          : `${c} (${structures.filter((s) => s.countryName === c).length})`}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {sortedStructures.map((doc) => {
                   const selectedYearNum = openYearMap[doc._id] ?? null;
                   const activeYearBlock =
                     selectedYearNum !== null
