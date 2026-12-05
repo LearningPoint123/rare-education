@@ -154,6 +154,14 @@ export default function StudentDashboardPage() {
             </Link>
 
             <Link
+              href="/student/university-fees?submit=1"
+              className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-2xl bg-[#ffdf00] hover:bg-[#ffe73b] text-slate-950 font-extrabold text-xs shadow-md transition-all cursor-pointer"
+            >
+              <CreditCard className="w-4 h-4" />
+              <span>Update Paid Fee (UTR / Receipt)</span>
+            </Link>
+
+            <Link
               href="/student/letters"
               className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/20 transition-all cursor-pointer"
             >
