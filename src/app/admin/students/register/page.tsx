@@ -522,8 +522,8 @@ export default function RegisterNewCandidatePage() {
       },
       totalFeesINR,
       totalFeesUSD:
-        editableYears.length > 0 && feeCurrency === "USD"
-          ? yearWiseSummary.grandTotal
+        editableYears.length > 0 && feeCurrency !== "INR"
+          ? yearWiseSummary.perYear[activeFeeYearIdx] || 0
           : totalCalculatedUSD,
       paidFeesINR: Number(formPaidINR) || 0,
       paidFeesUSD: Math.round((Number(formPaidINR) || 0) / 83.5),
