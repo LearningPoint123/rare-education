@@ -1115,17 +1115,47 @@ export default function AdminSidebar() {
                 </nav>
               )}
 
-              <Link
-                href="/student"
-                target="_blank"
-                className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-300 hover:text-white hover:bg-[#18181b]/70 transition-all border border-emerald-500/20 bg-emerald-500/5 mt-2"
-              >
-                <div className="flex items-center gap-2.5">
-                  <GraduationCap className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="text-emerald-300 font-bold">Student Portal</span>
-                </div>
-                <ExternalLink className="w-3 h-3 text-emerald-400" />
-              </Link>
+              {/* Portal Quick Links: Super Admin, Employee & Student */}
+              <div className="pt-2 mt-2 border-t border-[#27272a] space-y-1.5">
+                <p className="px-3 text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+                  Role Portals
+                </p>
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-200 hover:text-white hover:bg-[#18181b]/70 transition-all border border-blue-500/20 bg-blue-500/5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-blue-400 shrink-0" />
+                    <span className="text-blue-300 font-bold">Super Admin Panel</span>
+                  </div>
+                  <ExternalLink className="w-3 h-3 text-blue-400" />
+                </Link>
+
+                <Link
+                  href="/employee"
+                  target="_blank"
+                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-200 hover:text-white hover:bg-[#18181b]/70 transition-all border border-amber-500/20 bg-amber-500/5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Briefcase className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="text-amber-300 font-bold">Employee Dashboard</span>
+                  </div>
+                  <ExternalLink className="w-3 h-3 text-amber-400" />
+                </Link>
+
+                <Link
+                  href="/student"
+                  target="_blank"
+                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-200 hover:text-white hover:bg-[#18181b]/70 transition-all border border-emerald-500/20 bg-emerald-500/5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <GraduationCap className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="text-emerald-300 font-bold">Student Portal</span>
+                  </div>
+                  <ExternalLink className="w-3 h-3 text-emerald-400" />
+                </Link>
+              </div>
             </div>
             )}
           </div>
