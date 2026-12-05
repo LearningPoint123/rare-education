@@ -778,8 +778,9 @@ export default function RegisterNewCandidatePage() {
               </span>
               {editableYears.length > 0 ? (
                 <span className="text-emerald-700 font-black font-mono">
-                  Complete {editableYears.length}-Year Total: {feeCurrency}{" "}
-                  {yearWiseSummary.grandTotal.toLocaleString()}
+                  {editableYears[activeFeeYearIdx]?.yearLabel || `Year ${selectedAcademicYear}`} Total:{" "}
+                  {feeCurrency}{" "}
+                  {(yearWiseSummary.perYear[activeFeeYearIdx] || 0).toLocaleString()}
                 </span>
               ) : (
                 <span className="text-emerald-700 font-black font-mono">
@@ -1009,10 +1010,10 @@ export default function RegisterNewCandidatePage() {
                 </div>
                 <div className="text-left sm:text-right shrink-0">
                   <p className="text-[10px] font-bold uppercase text-emerald-700">
-                    Total Balance Due ({editableYears.length} Years)
+                    {editableYears[activeFeeYearIdx]?.yearLabel || `Year ${selectedAcademicYear}`} Balance Due
                   </p>
                   <p className="text-base font-extrabold text-[#002147] font-mono">
-                    {feeCurrency} {yearWiseSummary.grandTotal.toLocaleString()}
+                    {feeCurrency} {(yearWiseSummary.perYear[activeFeeYearIdx] || 0).toLocaleString()}
                   </p>
                 </div>
               </div>
