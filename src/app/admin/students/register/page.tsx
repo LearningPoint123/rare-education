@@ -861,7 +861,7 @@ export default function RegisterNewCandidatePage() {
                         key={cIdx}
                         className="grid grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-xl border border-slate-200"
                       >
-                        <div className="col-span-12 sm:col-span-3">
+                        <div className="col-span-12 sm:col-span-4">
                           <input
                             type="text"
                             value={comp.componentName}
@@ -887,7 +887,7 @@ export default function RegisterNewCandidatePage() {
                             className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-extrabold text-[#002147]"
                           />
                         </div>
-                        <div className="col-span-6 sm:col-span-2">
+                        <div className="col-span-6 sm:col-span-3">
                           <select
                             value={comp.paymentFrequency}
                             onChange={(e) =>
@@ -903,19 +903,7 @@ export default function RegisterNewCandidatePage() {
                             <option value="Instalment Wise">Instalment Wise</option>
                           </select>
                         </div>
-                        <div className="col-span-6 sm:col-span-2">
-                          <input
-                            type="date"
-                            value={comp.dueDate || ""}
-                            onChange={(e) =>
-                              updateEditableComp(activeFeeYearIdx, cIdx, {
-                                dueDate: e.target.value,
-                              })
-                            }
-                            className="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700"
-                          />
-                        </div>
-                        <div className="col-span-4 sm:col-span-2">
+                        <div className="col-span-8 sm:col-span-2">
                           <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
                             <input
                               type="checkbox"
@@ -930,7 +918,7 @@ export default function RegisterNewCandidatePage() {
                             <span>{comp.isCompulsory ? "Compulsory" : "Optional"}</span>
                           </label>
                         </div>
-                        <div className="col-span-2 sm:col-span-1 text-right">
+                        <div className="col-span-4 sm:col-span-1 text-right">
                           <button
                             type="button"
                             onClick={() => removeEditableComp(activeFeeYearIdx, cIdx)}
