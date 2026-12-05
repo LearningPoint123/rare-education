@@ -606,6 +606,25 @@ export default function AdminSidebar() {
 
               {studentsOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
+                  {/* 0. Countries, Universities & Courses Master */}
+                  <Link
+                    href="/admin/universities"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/universities"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Countries, Unis &amp; Courses</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-400/15 text-amber-400 border border-amber-400/30">
+                      Master
+                    </span>
+                  </Link>
+
                   {/* 1. Students Directory */}
                   <Link
                     href="/admin/students"
@@ -920,209 +939,193 @@ export default function AdminSidebar() {
 
           
             {/* ========================================== */}
-            {/* SECTION 5: ABROAD ADMISSIONS & CMS */}
+            {/* SECTION 5: WEBSITE CMS (SEPARATE DROPDOWN) */}
             {/* ========================================== */}
             {can("cms") && (
             <div>
-              <p className="px-3 text-[11px] font-medium text-slate-400 uppercase tracking-wider mb-2">
-                Abroad Destinations &amp; CMS
-              </p>
-              <nav className="space-y-0.5">
-                {/* <Link
-                  href="/admin"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+              <button
+                type="button"
+                onClick={() => setCmsOpen(!cmsOpen)}
+                className="w-full px-3 py-2 flex items-center justify-between text-left group cursor-pointer rounded-xl hover:bg-[#18181b] text-slate-200 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Globe className="w-4 h-4 text-violet-400 shrink-0" />
+                  <span className="text-xs font-medium tracking-tight">Website CMS</span>
+                </div>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                    cmsOpen ? "rotate-180 text-white" : ""
                   }`}
-                >
-                  <LayoutDashboard className="w-4 h-4 text-blue-400 shrink-0" />
-                  <span>Admissions &amp; CRM</span>
-                </Link> */}
+                />
+              </button>
 
-                <Link
-                  href="/admin/universities"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/universities"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Countries, Unis &amp; Courses</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-400/15 text-amber-400 border border-amber-400/30">
-                    3 Tiers
-                  </span>
-                </Link>
+              {cmsOpen && (
+                <nav className="mt-1 pl-4 space-y-0.5 border-l-2 border-[#27272a] ml-4">
+                  <Link
+                    href="/admin/blogs"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname.startsWith("/admin/blogs")
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <Newspaper className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span>Blogs</span>
+                  </Link>
 
-                <Link
-                  href="/admin/blogs"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname.startsWith("/admin/blogs")
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <Newspaper className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span> Blogs</span>
-                </Link>
+                  <Link
+                    href="/admin/banners"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/banners"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Sliders className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                      <span>Hero Banners &amp; Slider</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                      Hero
+                    </span>
+                  </Link>
 
-                <Link
-                  href="/admin/banners"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/banners"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Sliders className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>Hero Banners &amp; Slider</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                    Hero
-                  </span>
-                </Link>
+                  <Link
+                    href="/admin/homepage-sections"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/homepage-sections"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                    <span>Homepage Sections</span>
+                  </Link>
 
-                <Link
-                  href="/admin/homepage-sections"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/homepage-sections"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <LayoutGrid className="w-4 h-4 text-violet-400 shrink-0" />
-                  <span>Homepage Sections (CMS)</span>
-                </Link>
+                  <Link
+                    href="/admin/popup"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/popup"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-3.5 h-3.5 text-[#ffdf00] shrink-0" />
+                      <span>Lead &amp; B2B Popup</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-[#ffdf00]/15 text-[#ffdf00] border border-[#ffdf00]/30">
+                      Modal
+                    </span>
+                  </Link>
 
-                <Link
-                  href="/admin/popup"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/popup"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Sparkles className="w-4 h-4 text-[#ffdf00] shrink-0" />
-                    <span>Lead &amp; B2B Popup</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-[#ffdf00]/15 text-[#ffdf00] border border-[#ffdf00]/30">
-                    Modal
-                  </span>
-                </Link>
+                  <Link
+                    href="/admin/testimonials"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/testimonials"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <MessageSquareQuote className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>Testimonials &amp; Reviews</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                      Videos
+                    </span>
+                  </Link>
 
-                <Link
-                  href="/admin/testimonials"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/testimonials"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <MessageSquareQuote className="w-4 h-4 text-sky-400 shrink-0" />
-                    <span>Testimonials &amp; Reviews</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                    Videos
-                  </span>
-                </Link>
+                  <Link
+                    href="/admin/faqs"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/faqs"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <HelpCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Homepage FAQs</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Q&amp;A
+                    </span>
+                  </Link>
 
-                <Link
-                  href="/admin/faqs"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/faqs"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <HelpCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Homepage FAQs</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    Q&amp;A
-                  </span>
-                </Link>
+                  <Link
+                    href="/admin/resources"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/resources"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>Events &amp; Gallery</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      CMS
+                    </span>
+                  </Link>
 
-                <Link
-                  href="/admin/resources"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/resources"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>Events &amp; Gallery</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    CMS
-                  </span>
-                </Link>
+                  <Link
+                    href="/admin/careers"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/careers"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Briefcase className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span>Careers</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                      Jobs
+                    </span>
+                  </Link>
 
-                <Link
-                  href="/admin/careers"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/careers"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Briefcase className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span>Careers</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                    Jobs
-                  </span>
-                </Link>
+                  <Link
+                    href="/admin/media"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/media"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <ImageIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Media Library</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      WebP
+                    </span>
+                  </Link>
+                </nav>
+              )}
 
-                <Link
-                  href="/admin/media"
-                  onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal transition-all ${
-                    pathname === "/admin/media"
-                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <ImageIcon className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Media Library</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    WebP
-                  </span>
-                </Link>
-
-                <Link
-                  href="/student"
-                  target="_blank"
-                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-300 hover:text-white hover:bg-[#18181b]/70 transition-all border border-emerald-500/20 bg-emerald-500/5 my-1"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <GraduationCap className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span className="text-emerald-300 font-bold">Student Portal</span>
-                  </div>
-                  <ExternalLink className="w-3 h-3 text-emerald-400" />
-                </Link>
-              </nav>
+              <Link
+                href="/student"
+                target="_blank"
+                className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-300 hover:text-white hover:bg-[#18181b]/70 transition-all border border-emerald-500/20 bg-emerald-500/5 mt-2"
+              >
+                <div className="flex items-center gap-2.5">
+                  <GraduationCap className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span className="text-emerald-300 font-bold">Student Portal</span>
+                </div>
+                <ExternalLink className="w-3 h-3 text-emerald-400" />
+              </Link>
             </div>
             )}
           </div>
