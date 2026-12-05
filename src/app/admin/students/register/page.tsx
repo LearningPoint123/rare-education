@@ -1151,34 +1151,17 @@ export default function RegisterNewCandidatePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">Admission Stage:</label>
-                <select
-                  value={formStage}
-                  onChange={(e) => setFormStage(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {STAGES.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">
-                  Official Reference Number (Leave blank to auto-generate):
-                </label>
-                <input
-                  type="text"
-                  value={formRefNo}
-                  onChange={(e) => setFormRefNo(e.target.value)}
-                  placeholder="e.g. UG/MBBS/SSMU/2026/042"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+            <div className="space-y-1.5">
+              <label className="font-semibold text-slate-700 block">
+                Official Reference Number (Leave blank to auto-generate):
+              </label>
+              <input
+                type="text"
+                value={formRefNo}
+                onChange={(e) => setFormRefNo(e.target.value)}
+                placeholder="e.g. UG/MBBS/SSMU/2026/042"
+                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
             </div>
           </div>
 

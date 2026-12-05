@@ -397,7 +397,6 @@ export default function AdminFeesPage() {
                 <tr className="border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase tracking-wider bg-slate-50/60">
                   <th className="py-3 px-4">Student &amp; Passport</th>
                   <th className="py-3 px-4">Country &amp; University</th>
-                  <th className="py-3 px-4">Admission Stage</th>
                   <th className="py-3 px-4">Total Fee (INR)</th>
                   <th className="py-3 px-4">Paid (INR)</th>
                   <th className="py-3 px-4">Due Balance</th>
@@ -417,11 +416,6 @@ export default function AdminFeesPage() {
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-900">{s.university}</div>
                       <div className="text-[10px] text-slate-500">{s.country} • {s.intakeYear}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
-                        {s.stage}
-                      </span>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">
                       ₹{s.totalFeesINR?.toLocaleString()}

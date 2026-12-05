@@ -588,7 +588,7 @@ export default function AdminStudentsPage() {
         </div>
 
         {/* Dropdowns & Search Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
           <div className="space-y-1">
             <label className="font-bold text-slate-600">University:</label>
             <select
@@ -599,21 +599,6 @@ export default function AdminStudentsPage() {
               {availableUnis.map((u, i) => (
                 <option key={`${u}-${i}`} value={u}>
                   {u}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="font-bold text-slate-600">Admission Stage:</label>
-            <select
-              value={selectedStage}
-              onChange={(e) => setSelectedStage(e.target.value)}
-              className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
-            >
-              {STAGES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
                 </option>
               ))}
             </select>
@@ -663,7 +648,6 @@ export default function AdminStudentsPage() {
                 <tr className="border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase tracking-wider bg-slate-50/60">
                   <th className="py-3 px-4">Student &amp; Passport</th>
                   <th className="py-3 px-4">Country &amp; University</th>
-                  <th className="py-3 px-4">Admission Stage</th>
                   <th className="py-3 px-4">Fee Package</th>
                   <th className="py-3 px-4">Paid / Balance</th>
                   <th className="py-3 px-4">Coordinator</th>
@@ -684,21 +668,6 @@ export default function AdminStudentsPage() {
                       <div className="font-semibold text-slate-900">{s.university}</div>
                       <div className="text-[10px] text-slate-500">{s.country} • {s.intakeYear}</div>
                       <div className="text-[10px] text-slate-400 truncate max-w-[180px]">{s.course}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          s.stage === "Enrolled & Studying"
-                            ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                            : s.stage === "Visa Approved"
-                            ? "bg-indigo-50 text-indigo-800 border border-indigo-200"
-                            : s.stage === "Admission Letter Issued"
-                            ? "bg-blue-50 text-blue-800 border border-blue-200"
-                            : "bg-amber-50 text-amber-800 border border-amber-200"
-                        }`}
-                      >
-                        {s.stage}
-                      </span>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">
                       {(() => {
@@ -1130,7 +1099,7 @@ export default function AdminStudentsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="font-semibold text-slate-700">Academic Course:</label>
                     <input
@@ -1153,21 +1122,6 @@ export default function AdminStudentsPage() {
                       placeholder="2026-2027"
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
                     />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Admission Stage:</label>
-                    <select
-                      value={formStage}
-                      onChange={(e) => setFormStage(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
-                    >
-                      {STAGES.filter((st) => st !== "All").map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
                   </div>
                 </div>
 
