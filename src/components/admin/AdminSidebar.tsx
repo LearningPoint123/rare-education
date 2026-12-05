@@ -657,56 +657,58 @@ export default function AdminSidebar() {
                     </div>
                   </Link>
 
-                  {/* 2. Letters Hub */}
-                  <Link
-                    href="/admin/letters"
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
-                      pathname === "/admin/letters"
-                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Stamp className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                      <span>Letters (4 Types Hub)</span>
-                    </div>
-                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                      Workflows
-                    </span>
-                  </Link>
+                  {/* 2. Letters Hub & Workflows (Hidden for now — set to true when needed) */}
+                  {false && (
+                    <>
+                      <Link
+                        href="/admin/letters"
+                        onClick={() => setMobileOpen(false)}
+                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                          pathname === "/admin/letters"
+                            ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                            : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Stamp className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                          <span>Letters (4 Types Hub)</span>
+                        </div>
+                        <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                          Workflows
+                        </span>
+                      </Link>
 
-                  {/* 3a. Admission Letter Generator */}
-                  <Link
-                    href="/admin/letters/admission"
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors pl-6 ${
-                      pathname === "/admin/letters/admission"
-                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                        : "text-slate-400 hover:text-white hover:bg-[#18181b]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-3 h-3 text-sky-400 shrink-0" />
-                      <span>Admission Letter (A4)</span>
-                    </div>
-                  </Link>
+                      <Link
+                        href="/admin/letters/admission"
+                        onClick={() => setMobileOpen(false)}
+                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors pl-6 ${
+                          pathname === "/admin/letters/admission"
+                            ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                            : "text-slate-400 hover:text-white hover:bg-[#18181b]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <FileText className="w-3 h-3 text-sky-400 shrink-0" />
+                          <span>Admission Letter (A4)</span>
+                        </div>
+                      </Link>
 
-                  {/* 3b. Partner Agreement Generator */}
-                  <Link
-                    href="/admin/letters/agreement"
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors pl-6 ${
-                      pathname === "/admin/letters/agreement"
-                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                        : "text-slate-400 hover:text-white hover:bg-[#18181b]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Handshake className="w-3 h-3 text-amber-400 shrink-0" />
-                      <span>Agreement Letter (2-Page)</span>
-                    </div>
-                  </Link>
+                      <Link
+                        href="/admin/letters/agreement"
+                        onClick={() => setMobileOpen(false)}
+                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors pl-6 ${
+                          pathname === "/admin/letters/agreement"
+                            ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                            : "text-slate-400 hover:text-white hover:bg-[#18181b]"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Handshake className="w-3 h-3 text-amber-400 shrink-0" />
+                          <span>Agreement Letter (2-Page)</span>
+                        </div>
+                      </Link>
+                    </>
+                  )}
 
                   {/* 4. University Fee Structures & Direct Fee Approval Hub */}
                   <Link

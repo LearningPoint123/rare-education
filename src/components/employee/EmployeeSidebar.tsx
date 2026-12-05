@@ -167,14 +167,16 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
                     <span>Assigned Students</span>
                   </Link>
 
-                  <Link
-                    href="/admin/letters"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span>Admission Letters</span>
-                  </Link>
+                  {false && (
+                    <Link
+                      href="/admin/letters"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>Admission Letters</span>
+                    </Link>
+                  )}
                 </nav>
               )}
             </div>
