@@ -63,6 +63,140 @@ function normalizeYears(rawYears: IAcademicYearFeeBlock[], defaultCurrency: stri
   };
 }
 
+function buildSixYearTemplate(
+  tuitionY1: number,
+  tuitionNext: number,
+  hostel: number,
+  mess: number,
+  medical: number,
+  regY1: number
+): IAcademicYearFeeBlock[] {
+  return [1, 2, 3, 4, 5, 6].map((yr) => {
+    const tuition = yr === 1 ? tuitionY1 : tuitionNext;
+    const components: IYearFeeComponentItem[] = [
+      {
+        componentName: "Tuition Fee",
+        amount: tuition,
+        currency: "USD",
+        isCompulsory: true,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+      {
+        componentName: "Hostel Fee",
+        amount: hostel,
+        currency: "USD",
+        isCompulsory: true,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+      {
+        componentName: "Mess Fee",
+        amount: mess,
+        currency: "USD",
+        isCompulsory: false,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+      {
+        componentName: "Medical Fee",
+        amount: medical,
+        currency: "USD",
+        isCompulsory: true,
+        paymentFrequency: "Annual",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      },
+    ];
+    if (yr === 1 && regY1 > 0) {
+      components.push({
+        componentName: "Registration Fee",
+        amount: regY1,
+        currency: "USD",
+        isCompulsory: true,
+        paymentFrequency: "One Time",
+        dueDate: "",
+        instalmentsCount: 1,
+        isActive: true,
+      });
+    }
+    const compulsoryTotal = components
+      .filter((c) => c.isCompulsory)
+      .reduce((s, c) => s + c.amount, 0);
+    const optionalTotal = components
+      .filter((c) => !c.isCompulsory)
+      .reduce((s, c) => s + c.amount, 0);
+    return {
+      yearNumber: yr,
+      yearLabel: `Year ${yr}`,
+      components,
+      compulsoryTotal,
+      optionalTotal,
+      yearTotal: compulsoryTotal + optionalTotal,
+    };
+  });
+}
+
+async function seedDefaultFeeStructuresIfEmpty() {
+  const count = await UniversityFeeStructure.countDocuments();
+  if (count > 0) return;
+
+  const presets = [
+    { code: "UZ-SSMU-2027", country: "Uzbekistan", uni: "Samarkand State Medical University", t1: 3500, tn: 3500, h: 650, m: 1200, med: 100, reg: 500 },
+    { code: "UZ-TSMU-2027", country: "Uzbekistan", uni: "Tashkent State Medical University", t1: 3600, tn: 3600, h: 700, m: 1200, med: 100, reg: 500 },
+    { code: "UZ-ASMI-2027", country: "Uzbekistan", uni: "Andijan State Medical Institute", t1: 3400, tn: 3400, h: 600, m: 1200, med: 100, reg: 500 },
+    { code: "UZ-BSU-2027", country: "Uzbekistan", uni: "Bukhara State University (BSU)", t1: 3400, tn: 3400, h: 600, m: 1200, med: 100, reg: 500 },
+    { code: "MN-MNU-2027", country: "Mongolia", uni: "Mongolian National University", t1: 3300, tn: 3300, h: 650, m: 1200, med: 100, reg: 500 },
+    { code: "MN-IZIU-2027", country: "Mongolia", uni: "Ikh Zasag International University", t1: 3200, tn: 3200, h: 650, m: 1200, med: 100, reg: 500 },
+    { code: "PH-AMA-2027", country: "Philippines", uni: "AMA School of Medicine", t1: 3600, tn: 3600, h: 800, m: 1200, med: 100, reg: 500 },
+  ];
+
+  const docs = presets.map((p) => {
+    const years = buildSixYearTemplate(p.t1, p.tn, p.h, p.m, p.med, p.reg);
+    const totalCompulsoryAmount = years.reduce((s, y) => s + y.compulsoryTotal, 0);
+    const totalOptionalAmount = years.reduce((s, y) => s + y.optionalTotal, 0);
+    const grandTotalAmount = totalCompulsoryAmount + totalOptionalAmount;
+    return {
+      packageCode: p.code,
+      title: `${p.uni} — MBBS (2027-2028)`,
+      countryName: p.country,
+      universityName: p.uni,
+      courseName: "MBBS (General Medicine - MD Physician)",
+      durationYears: 6,
+      sessionName: "2027-2028",
+      currency: "USD",
+      effectiveFrom: "2027-01-01",
+      years,
+      totalCompulsoryAmount,
+      totalOptionalAmount,
+      grandTotalAmount,
+      currentVersion: 1,
+      versions: [
+        {
+          versionNumber: 1,
+          years,
+          grandTotalAmount,
+          changeSummary: "Initial template (editable by Super Admin)",
+          updatedBy: "Super Admin",
+          updatedAt: new Date(),
+        },
+      ],
+      isActive: true,
+      createdBy: "Super Admin",
+      updatedBy: "Super Admin",
+    };
+  });
+
+  await UniversityFeeStructure.insertMany(docs);
+}
+
 /**
  * GET /api/portal/fee-structures
  * Supports ?resolve=true&country=...&university=...&course=...&session=...
@@ -73,6 +207,7 @@ export async function GET(req: NextRequest) {
 
   try {
     await dbConnect();
+    await seedDefaultFeeStructuresIfEmpty();
     const { searchParams } = new URL(req.url);
     const resolve = searchParams.get("resolve") === "true";
     const country = searchParams.get("country")?.trim() || "";
