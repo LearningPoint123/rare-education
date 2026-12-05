@@ -201,15 +201,22 @@ export default function AdminUniversityFeesPage() {
   };
 
   useEffect(() => {
-    loadData();
-  }, [statusFilter]);
+    const timer = setTimeout(() => {
+      loadData();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [statusFilter, searchQuery]);
 
-  const searchStudents = async () => {
-    if (!studentQuery.trim()) return;
+  const searchStudents = async (qOverride?: string) => {
+    const q = (qOverride !== undefined ? qOverride : studentQuery).trim();
+    if (!q) {
+      setStudentResults([]);
+      return;
+    }
     setSearchingStudents(true);
     try {
       const res = await fetch(
-        `/api/portal/university-fees/requests?studentSearch=${encodeURIComponent(studentQuery.trim())}`
+        `/api/portal/university-fees/requests?studentSearch=${encodeURIComponent(q)}`
       );
       const data = await res.json();
       if (data.success) {
@@ -221,6 +228,18 @@ export default function AdminUniversityFeesPage() {
       setSearchingStudents(false);
     }
   };
+
+  useEffect(() => {
+    const q = studentQuery.trim();
+    if (!q) {
+      setStudentResults([]);
+      return;
+    }
+    const timer = setTimeout(() => {
+      searchStudents(q);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [studentQuery]);
 
   const selectedItem = useMemo(() => {
     if (!selectedStudent?.feeAccount || !selectedItemKey) return null;
@@ -579,7 +598,7 @@ export default function AdminUniversityFeesPage() {
                 />
                 <button
                   type="button"
-                  onClick={searchStudents}
+                  onClick={() => searchStudents()}
                   disabled={searchingStudents}
                   className="px-3.5 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold cursor-pointer"
                 >

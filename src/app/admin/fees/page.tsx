@@ -125,8 +125,11 @@ export default function AdminFeesPage() {
   };
 
   useEffect(() => {
-    loadData();
-  }, [selectedCountry, selectedUniversity]);
+    const timer = setTimeout(() => {
+      loadData();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [selectedCountry, selectedUniversity, search]);
 
   const handleCountryChange = (c: string) => {
     setSelectedCountry(c);

@@ -179,8 +179,11 @@ export default function AdminStudentsPage() {
   };
 
   useEffect(() => {
-    loadStudents();
-  }, [selectedCountry, selectedUniversity, selectedStage]);
+    const timer = setTimeout(() => {
+      loadStudents();
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [selectedCountry, selectedUniversity, selectedStage, search]);
 
   useEffect(() => {
     fetch("/api/portal/master", { cache: "no-store" })
