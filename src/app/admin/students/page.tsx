@@ -704,10 +704,22 @@ export default function AdminStudentsPage() {
                       {(() => {
                         const curr = getCurrencyForCountry(s.country);
                         const isINR = curr === "INR";
-                        const totalVal = isINR ? s.totalFeesINR : s.totalFeesUSD;
+                        const fsSum = s.feeStructure
+                          ? isINR
+                            ? (s.feeStructure.tuitionINR || 0) +
+                              (s.feeStructure.hostelINR || 0) +
+                              (s.feeStructure.messINR || 0) +
+                              (s.feeStructure.registrationINR || 0)
+                            : (s.feeStructure.tuitionUSD || 0) +
+                              (s.feeStructure.hostelUSD || 0) +
+                              (s.feeStructure.messUSD || 0) +
+                              (s.feeStructure.registrationUSD || 0)
+                          : 0;
+                        const totalVal =
+                          fsSum > 0 ? fsSum : isINR ? s.totalFeesINR || 0 : s.totalFeesUSD || 0;
                         return (
                           <div>
-                            {isINR ? `₹${(totalVal || 0).toLocaleString()}` : `${curr} ${(totalVal || 0).toLocaleString()}`}
+                            {isINR ? `₹${totalVal.toLocaleString()}` : `${curr} ${totalVal.toLocaleString()}`}
                           </div>
                         );
                       })()}
@@ -716,10 +728,23 @@ export default function AdminStudentsPage() {
                       {(() => {
                         const curr = getCurrencyForCountry(s.country);
                         const isINR = curr === "INR";
-                        const paidVal = isINR ? s.paidFeesINR : s.paidFeesUSD;
-                        const dueVal = isINR ? s.dueFeesINR : s.dueFeesUSD;
+                        const fsSum = s.feeStructure
+                          ? isINR
+                            ? (s.feeStructure.tuitionINR || 0) +
+                              (s.feeStructure.hostelINR || 0) +
+                              (s.feeStructure.messINR || 0) +
+                              (s.feeStructure.registrationINR || 0)
+                            : (s.feeStructure.tuitionUSD || 0) +
+                              (s.feeStructure.hostelUSD || 0) +
+                              (s.feeStructure.messUSD || 0) +
+                              (s.feeStructure.registrationUSD || 0)
+                          : 0;
+                        const totalVal =
+                          fsSum > 0 ? fsSum : isINR ? s.totalFeesINR || 0 : s.totalFeesUSD || 0;
+                        const paidVal = isINR ? s.paidFeesINR || 0 : s.paidFeesUSD || 0;
+                        const dueVal = Math.max(0, totalVal - paidVal);
                         const fmt = (v: number) =>
-                          isINR ? `₹${(v || 0).toLocaleString()}` : `${curr} ${(v || 0).toLocaleString()}`;
+                          isINR ? `₹${v.toLocaleString()}` : `${curr} ${v.toLocaleString()}`;
                         return (
                           <>
                             <div className="font-bold text-emerald-700">Paid: {fmt(paidVal)}</div>
