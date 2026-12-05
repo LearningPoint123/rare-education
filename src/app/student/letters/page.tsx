@@ -166,153 +166,167 @@ export default function StudentLetterPage() {
       `}</style>
       <div
         id="student-a4-letter"
-        className="w-full max-w-[210mm] min-h-[277mm] mx-auto bg-white rounded-3xl border border-slate-300 shadow-xl p-8 sm:p-12 text-slate-900 font-serif leading-relaxed relative flex flex-col justify-between print:border-none print:shadow-none print:p-2 print:rounded-none print:max-w-none"
+        className="w-[210mm] min-h-[297mm] mx-auto bg-white text-black p-[14mm_18mm_12mm_18mm] rounded-xl border border-slate-300 shadow-2xl relative box-border flex flex-col justify-between print:w-full print:min-h-[277mm] print:border-none print:shadow-none print:rounded-none"
+        style={{ fontFamily: "'Times New Roman', Times, serif" }}
       >
         <div>
-        {/* Top Watermark / Seal */}
-        <div className="text-center border-b-2 border-[#002147] pb-6 mb-8">
+          {/* Official Header: University Logo (Left) + Rare Education Letterhead (Center) + Crest (Right) */}
           <div className="flex items-center justify-between gap-4">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 relative shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 flex items-center justify-center overflow-hidden">
+            <div className="w-20 h-20 shrink-0 flex items-center justify-center">
               <img
                 src={universityLogo || "/images/logo/fav.webp"}
                 alt={`${universityName} Logo`}
-                className="w-full h-full object-contain"
+                className="max-w-full max-h-full object-contain"
               />
             </div>
 
             <div className="text-center flex-1">
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-[#002147] uppercase font-sans">
-                {universityName}
-              </h2>
-              <p className="text-xs text-slate-600 font-sans font-semibold mt-0.5">
-                Faculty of General Medicine (MBBS / MD Physician) • Republic of {student.country}
+              <h1 className="text-[15pt] font-black tracking-wide text-[#002147] uppercase font-serif leading-tight">
+                {officialLetter?.letterData?.organization_name || "RARE EDUCATION CONSULTANCY PVT LTD"}
+              </h1>
+              <p className="text-[9.5pt] font-bold text-slate-800 mt-0.5 font-serif">
+                Overseas Medical Admissions &amp; University Liaison Desk
               </p>
-              <p className="text-[10px] text-slate-500 font-sans mt-0.5">
-                Authorized Central International Admission Desk • Rare Education Overseas Contractor
+              <p className="text-[8.5pt] text-gray-700 mt-1 font-serif">
+                {officialLetter?.letterData?.office_address ||
+                  "H.No.35, Near Canara Bank, PO: Khanapara, Dispur, Kamrup Metro, Assam 781022"}
+              </p>
+              <p className="text-[8pt] text-gray-700 font-serif">
+                Phone: {officialLetter?.letterData?.office_phone || "+91 8707525025"} | E-mail:{" "}
+                {officialLetter?.letterData?.office_email || "info@rareeducation.in"} | Website:{" "}
+                {officialLetter?.letterData?.office_website || "https://rareeducation.in"}
               </p>
             </div>
 
-            {/* Stylized QR Code box */}
-            <div className="w-20 h-20 p-1.5 border border-slate-300 rounded-xl bg-slate-50 flex flex-col items-center justify-center shrink-0">
-              <QrCode className="w-12 h-12 text-[#002147]" />
-              <span className="text-[8px] font-mono text-emerald-700 font-black uppercase mt-0.5">
-                VERIFIED
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Reference & Date Line */}
-        <div className="flex items-center justify-between text-xs font-sans font-bold text-slate-700 border-b border-slate-100 pb-3 mb-6">
-          <div>
-            <span className="text-slate-400 font-normal">Official Reference: </span>
-            <span className="font-mono text-[#002147] font-black">{letterRef}</span>
-          </div>
-          <div>
-            <span className="text-slate-400 font-normal">Date of Issue: </span>
-            <span>{issueDate}</span>
-          </div>
-        </div>
-
-        {/* Letter Heading */}
-        <div className="text-center mb-6">
-          <h3 className="text-lg font-black tracking-wide text-slate-900 uppercase font-sans inline-block border-b-2 border-slate-900 pb-1">
-            {isTransfer ? "Official Credit Transfer & Admission Enrolment Letter" : "Provisional Letter of Admission & Enrolment"}
-          </h3>
-          <p className="text-xs text-slate-500 font-sans mt-1">
-            Academic Session {academicYear}
-          </p>
-        </div>
-
-        {/* Candidate Specifics Box */}
-        <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-5 mb-6 text-xs font-sans space-y-2">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <span className="text-slate-500 block">Candidate Full Name:</span>
-              <span className="font-bold text-slate-900 text-sm">{student.fullName.toUpperCase()}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Passport Number:</span>
-              <span className="font-mono font-bold text-blue-900 text-sm">{student.passportNumber}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Date of Birth:</span>
-              <span className="font-semibold text-slate-900">{student.dateOfBirth}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 block">Nationality / Domicile:</span>
-              <span className="font-semibold text-slate-900">INDIAN ({student.state || "India"})</span>
+            <div className="w-20 h-20 shrink-0 flex items-center justify-center">
+              <img
+                src="/images/letters/letterhead_logo.webp"
+                alt="Rare Education Crest"
+                className="max-w-full max-h-full object-contain"
+              />
             </div>
           </div>
 
-          {isTransfer && prevInstitute && (
-            <div className="pt-2 border-t border-slate-200/80 text-[11px]">
-              <span className="text-slate-500">Transferred from Recognized Institution: </span>
-              <span className="font-bold text-slate-900">{prevInstitute}</span>
-            </div>
-          )}
-        </div>
+          <hr className="border-t-2 border-[#002147] my-3.5" />
 
-        {/* Letter Body Text */}
-        <div className="space-y-4 text-sm leading-relaxed text-slate-800 text-justify">
-          <p>
-            Dear <strong>{student.fullName}</strong>,
-          </p>
-
-          <p>
-            We are pleased to formally confirm your provisional admission to the{" "}
-            <strong>{courseName}</strong> at{" "}
-            <strong>{universityName}</strong> for the upcoming{" "}
-            <strong>Academic Session {academicYear}</strong>.
-          </p>
-
-          <p>
-            This admission has been granted following verification of your academic records, higher secondary qualification with Physics, Chemistry, and Biology (PCB), and your verified National Eligibility cum Entrance Test (NEET-UG) credentials in compliance with National Medical Commission (NMC) regulations.
-          </p>
-
-          <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 text-xs font-sans space-y-1.5 my-4">
-            <div className="font-bold text-slate-900">Official Program Specifications:</div>
-            <div>• <strong>Degree Awarded:</strong> MD Physician (Equivalent to MBBS in India and UK)</div>
-            <div>• <strong>Course Duration:</strong> 5.8 Academic Years (5 Years Theory + 12 Months Hospital Rotations)</div>
-            <div>• <strong>Language of Instruction:</strong> 100% English Medium for entire duration</div>
-            <div>• <strong>Hostel &amp; Mess:</strong> Dedicated Indian Student Hostel with on-site Indian Chefs</div>
-            <div>• <strong>Clinical Affiliation:</strong> Multi-speciality government referral clinical teaching hospitals</div>
+          {/* Ref & Date Row */}
+          <div className="flex justify-between items-center text-[10pt] font-bold font-serif mb-5">
+            <span>Ref: {letterRef}</span>
+            <span>Date: {issueDate}</span>
           </div>
 
-          <p>
-            This official admission letter serves as a valid clearance document for your student study visa application, Ministry of External Affairs (MEA) apostille attestation, and educational loan processing across scheduled Indian banks.
-          </p>
-
-          <p>
-            We look forward to welcoming you to the international medical student community at {universityName}.
-          </p>
-        </div>
-        </div>
-
-        {/* Signature & Seal Block */}
-        <div className="mt-12 pt-6 border-t border-slate-200 flex items-end justify-between font-sans">
-          <div className="space-y-1 text-xs">
-            <div className="inline-block px-3 py-1 bg-emerald-50 text-emerald-800 font-bold rounded-lg border border-emerald-200 text-[10px]">
-              CERTIFIED OFFICIAL CONTRACTOR DESK
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              Authorized Government University Contractor
-            </p>
-            <p className="text-[10px] text-slate-400">
-              Rare Education Central Directorate • New Delhi &amp; Regional Offices
+          {/* Document Title */}
+          <div className="text-center my-4">
+            <h2 className="text-[13.5pt] font-black text-[#002147] tracking-wider uppercase font-serif underline underline-offset-4">
+              {isTransfer ? "PROVISIONAL TRANSFER ADMISSION LETTER" : "PROVISIONAL ADMISSION LETTER"}
+            </h2>
+            <p className="text-[9.5pt] font-semibold text-gray-700 mt-1 font-serif">
+              {universityName} • Republic of {student.country}
             </p>
           </div>
 
-          <div className="text-right space-y-1">
-            <div className="font-serif italic text-lg font-bold text-blue-900">
-              {signatoryName}
+          {/* Letter Content Body */}
+          <div className="text-[10.5pt] text-justify leading-[1.65] space-y-4 font-serif text-black mt-5">
+            <p className="font-semibold">
+              This is to certify that the candidate, as per the verified personal credentials provided below:
+            </p>
+
+            <table className="w-full text-[10.5pt] my-2 font-serif border-collapse">
+              <tbody>
+                <tr>
+                  <td className="w-40 py-1 font-bold">Full Name</td>
+                  <td className="w-4 py-1">:</td>
+                  <td className="py-1 font-bold uppercase text-black">{student.fullName}</td>
+                </tr>
+                <tr>
+                  <td className="py-1 font-bold">Date of Birth</td>
+                  <td className="py-1">:</td>
+                  <td className="py-1">{student.dateOfBirth || "N/A"}</td>
+                </tr>
+                <tr>
+                  <td className="py-1 font-bold">Nationality</td>
+                  <td className="py-1">:</td>
+                  <td className="py-1 uppercase">
+                    INDIAN{student.state ? ` (${student.state})` : ""}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-1 font-bold">Passport Number</td>
+                  <td className="py-1">:</td>
+                  <td className="py-1 font-mono font-bold">{student.passportNumber}</td>
+                </tr>
+                <tr>
+                  <td className="py-1 font-bold">University</td>
+                  <td className="py-1">:</td>
+                  <td className="py-1 font-bold text-[#002147]">{universityName}</td>
+                </tr>
+                <tr>
+                  <td className="py-1 font-bold">Program / Course</td>
+                  <td className="py-1">:</td>
+                  <td className="py-1">{courseName}</td>
+                </tr>
+                <tr>
+                  <td className="py-1 font-bold">Academic Session</td>
+                  <td className="py-1">:</td>
+                  <td className="py-1">{academicYear}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p>
+              has been provisionally enrolled and accepted through <strong>Rare Education Consultancy Pvt Ltd</strong> for admission to <strong>{universityName}</strong>, for the{" "}
+              <strong>{courseName}</strong> Program, conducted in 100% English Medium, for the{" "}
+              <strong>{academicYear}</strong>.
+            </p>
+
+            <p>
+              The partner medical university is fully recognized by the Ministry of Higher Education, the World Directory of Medical Schools (WDOMS / FAIMER), WHO, and adheres to National Medical Commission (NMC) India regulations.
+            </p>
+
+            {isTransfer && prevInstitute && (
+              <p className="bg-blue-50/60 p-3 border border-blue-200 text-[9.5pt]">
+                <strong>Transfer Evaluation:</strong> The applicant previously studied at{" "}
+                <strong>{prevInstitute}</strong>. Academic transcripts and earned credit hours have been received for evaluation and credit migration.
+              </p>
+            )}
+
+            <p>
+              Rare Education confirms that the candidate&apos;s submitted educational certificates, passport, and NEET-UG qualifying score (where applicable) have been authenticated for foreign medical admission, visa invitation processing, and educational loan verification.
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom Signature & Verified QR Code Block */}
+        <div className="pt-6 border-t border-gray-300 mt-6 flex justify-between items-end print:break-inside-avoid">
+          <div className="space-y-1 font-serif">
+            <div className="h-14 flex items-end">
+              <img
+                src="/images/letters/signature.webp"
+                alt="Authorized Signature"
+                className="h-12 w-auto object-contain"
+              />
             </div>
-            <div className="text-xs font-black text-slate-900 uppercase">
-              {signatoryTitle}
+            <p className="text-[11pt] font-black text-black">{signatoryName}</p>
+            <p className="text-[9pt] italic text-gray-800 max-w-xs">{signatoryTitle}</p>
+            <p className="text-[8.5pt] font-bold text-[#002147] uppercase">
+              Rare Education Consultancy Pvt Ltd
+            </p>
+          </div>
+
+          <div className="text-center flex flex-col items-center">
+            <div className="w-24 h-24 p-1.5 border border-gray-400 bg-white rounded flex items-center justify-center">
+              <img
+                src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
+                  `https://rareeducation.in/verify?ref=${letterRef}`
+                )}`}
+                alt="Verification QR Code"
+                className="w-full h-full object-contain"
+              />
             </div>
-            <div className="text-[11px] text-slate-500">
-              Rare Education Consultancy Pvt Ltd • {universityName} Desk
-            </div>
+            <span className="text-[7pt] font-bold uppercase tracking-wider text-gray-700 mt-1 font-serif">
+              Document Verification
+            </span>
+            <span className="text-[6.5pt] font-mono text-gray-500">{letterRef}</span>
           </div>
         </div>
       </div>

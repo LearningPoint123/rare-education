@@ -126,7 +126,7 @@ export default function LetterPreviewPage() {
               <div className="text-center">
                 <div className="mb-2 flex items-center justify-center">
                   <Image
-                    src="/images/letters/letterhead_logo.png"
+                    src="/images/letters/letterhead_logo.webp"
                     alt="Rare Education Letterhead Logo"
                     width={70}
                     height={70}
@@ -240,7 +240,7 @@ export default function LetterPreviewPage() {
               <div className="space-y-1 font-serif">
                 <div className="h-14 flex items-end">
                   <Image
-                    src="/images/letters/signature.png"
+                    src="/images/letters/signature.webp"
                     alt="Rahul Sir Signature"
                     width={140}
                     height={52}
