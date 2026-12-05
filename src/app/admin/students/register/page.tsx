@@ -996,26 +996,48 @@ export default function RegisterNewCandidatePage() {
               </div>
             )}
 
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <label className="font-bold text-slate-800 text-xs block">
-                  Initial Paid Fee Amount (₹):
-                </label>
-                <p className="text-[11px] text-slate-500">
-                  Record amount already deposited by student • Balance Due:{" "}
-                  <strong className="text-amber-700 font-mono">
-                    ₹{dueFeesINR.toLocaleString("en-IN")}
-                  </strong>
-                </p>
+            {editableYears.length > 0 ? (
+              <div className="p-4 bg-emerald-50/70 rounded-xl border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="font-bold text-emerald-900 text-xs">
+                    Direct-to-University Fee Account ({feeCurrency})
+                  </p>
+                  <p className="text-[11px] text-emerald-800/80">
+                    Student pays university directly. Record university payment receipts via{" "}
+                    <strong>University Fee Approvals</strong> after registration (Super Admin approval updates paid balance).
+                  </p>
+                </div>
+                <div className="text-left sm:text-right shrink-0">
+                  <p className="text-[10px] font-bold uppercase text-emerald-700">
+                    Total Balance Due ({editableYears.length} Years)
+                  </p>
+                  <p className="text-base font-extrabold text-[#002147] font-mono">
+                    {feeCurrency} {yearWiseSummary.grandTotal.toLocaleString()}
+                  </p>
+                </div>
               </div>
-              <input
-                type="number"
-                min={0}
-                value={formPaidINR}
-                onChange={(e) => setFormPaidINR(Number(e.target.value))}
-                className="w-full sm:w-44 px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-slate-900 font-bold text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
+            ) : (
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <label className="font-bold text-slate-800 text-xs block">
+                    Initial Paid Fee Amount (₹):
+                  </label>
+                  <p className="text-[11px] text-slate-500">
+                    Record amount already deposited by student • Balance Due:{" "}
+                    <strong className="text-amber-700 font-mono">
+                      ₹{dueFeesINR.toLocaleString("en-IN")}
+                    </strong>
+                  </p>
+                </div>
+                <input
+                  type="number"
+                  min={0}
+                  value={formPaidINR}
+                  onChange={(e) => setFormPaidINR(Number(e.target.value))}
+                  className="w-full sm:w-44 px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-slate-900 font-bold text-sm text-right focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            )}
           </div>
 
           {/* Section 4: On-Ground Coordinator & Student Portal Access */}
