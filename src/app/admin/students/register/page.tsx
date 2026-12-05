@@ -76,10 +76,24 @@ export default function RegisterNewCandidatePage() {
   const [formFullName, setFormFullName] = useState("");
   const [formPassport, setFormPassport] = useState("");
   const [formDOB, setFormDOB] = useState("2004-01-01");
+  const [formGender, setFormGender] = useState("");
+  const [formAadhaar, setFormAadhaar] = useState("");
+  const [formPan, setFormPan] = useState("");
   const [formPhone, setFormPhone] = useState("");
   const [formEmail, setFormEmail] = useState("");
+  // B. Parent Information
+  const [formFatherName, setFormFatherName] = useState("");
+  const [formFatherPhone, setFormFatherPhone] = useState("");
+  const [formMotherName, setFormMotherName] = useState("");
+  const [formMotherPhone, setFormMotherPhone] = useState("");
+  // C. Emergency Contact
+  const [formEmergencyName, setFormEmergencyName] = useState("");
+  const [formEmergencyRelation, setFormEmergencyRelation] = useState("Father");
+  // D. Address
+  const [formAddress, setFormAddress] = useState("");
   const [formState, setFormState] = useState("Uttar Pradesh");
   const [formCity, setFormCity] = useState("Lucknow");
+  const [formPincode, setFormPincode] = useState("");
 
   // 2. Admission & University Setup
   const [portalCountries, setPortalCountries] = useState<PortalCountryItem[]>([]);
@@ -381,8 +395,19 @@ export default function RegisterNewCandidatePage() {
       fullName: formFullName.trim(),
       passportNumber: formPassport.toUpperCase().trim(),
       dateOfBirth: formDOB,
+      gender: formGender,
+      aadhaarNumber: formAadhaar.trim(),
+      panNumber: formPan.toUpperCase().trim(),
       email: formEmail.trim(),
       phone: formPhone.trim(),
+      fatherName: formFatherName.trim(),
+      fatherPhone: formFatherPhone.trim(),
+      motherName: formMotherName.trim(),
+      motherPhone: formMotherPhone.trim(),
+      emergencyContactName: formEmergencyName.trim(),
+      emergencyContactRelation: formEmergencyRelation.trim(),
+      address: formAddress.trim(),
+      pincode: formPincode.trim(),
       password: formPassword || "123456",
       state: formState.trim(),
       city: formCity.trim(),
@@ -534,103 +559,263 @@ export default function RegisterNewCandidatePage() {
           )}
 
           {/* Section 1: Candidate Personal & Identification */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
             <div className="font-extrabold border-b border-slate-100 pb-2.5 flex items-center gap-2 text-sm text-[#002147]">
               <Users className="w-4 h-4" />
               <span>1. Candidate Personal &amp; Identification</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">
-                  Full Name (as per Passport): <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formFullName}
-                  onChange={(e) => setFormFullName(e.target.value)}
-                  placeholder="e.g. Dr. Amanullah Khan"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
+            {/* A. Personal Information */}
+            <div className="space-y-3.5">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
+                A. Personal Information
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="font-semibold text-slate-700 block">
+                    Full Name (as per Passport): <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formFullName}
+                    onChange={(e) => setFormFullName(e.target.value)}
+                    placeholder="e.g. Amanullah Khan"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
 
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">
-                  Passport Number (Unique ID): <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formPassport}
-                  onChange={(e) => setFormPassport(e.target.value.toUpperCase())}
-                  placeholder="e.g. Z5829104"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-bold uppercase text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">
+                    Passport Number: <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formPassport}
+                    onChange={(e) => setFormPassport(e.target.value.toUpperCase())}
+                    placeholder="e.g. Z5829104"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-bold uppercase text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">
+                    Date of Birth: <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={formDOB}
+                    onChange={(e) => setFormDOB(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Gender:</label>
+                  <select
+                    value={formGender}
+                    onChange={(e) => setFormGender(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Aadhaar Number:</label>
+                  <input
+                    type="text"
+                    maxLength={14}
+                    value={formAadhaar}
+                    onChange={(e) => setFormAadhaar(e.target.value)}
+                    placeholder="e.g. 1234 5678 9012"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">PAN Number:</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={formPan}
+                    onChange={(e) => setFormPan(e.target.value.toUpperCase())}
+                    placeholder="e.g. ABCDE1234F"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono uppercase text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">
+                    Student Phone / WhatsApp: <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={formPhone}
+                    onChange={(e) => setFormPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="font-semibold text-slate-700 block">Student Email:</label>
+                  <input
+                    type="email"
+                    value={formEmail}
+                    onChange={(e) => setFormEmail(e.target.value)}
+                    placeholder="student@example.com"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">
-                  Date of Birth: <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={formDOB}
-                  onChange={(e) => setFormDOB(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">
-                  Student Phone / WhatsApp: <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={formPhone}
-                  onChange={(e) => setFormPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">Student Email:</label>
-                <input
-                  type="email"
-                  value={formEmail}
-                  onChange={(e) => setFormEmail(e.target.value)}
-                  placeholder="student@example.com"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+            {/* B. Parent Information */}
+            <div className="pt-4 border-t border-slate-100 space-y-3.5">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
+                B. Parent Information
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Father&apos;s Name:</label>
+                  <input
+                    type="text"
+                    value={formFatherName}
+                    onChange={(e) => setFormFatherName(e.target.value)}
+                    placeholder="Father's full name"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Father&apos;s Phone:</label>
+                  <input
+                    type="tel"
+                    value={formFatherPhone}
+                    onChange={(e) => setFormFatherPhone(e.target.value)}
+                    placeholder="+91 ..."
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Mother&apos;s Name:</label>
+                  <input
+                    type="text"
+                    value={formMotherName}
+                    onChange={(e) => setFormMotherName(e.target.value)}
+                    placeholder="Mother's full name"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Mother&apos;s Phone:</label>
+                  <input
+                    type="tel"
+                    value={formMotherPhone}
+                    onChange={(e) => setFormMotherPhone(e.target.value)}
+                    placeholder="+91 ..."
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">Home State (India):</label>
-                <input
-                  type="text"
-                  value={formState}
-                  onChange={(e) => setFormState(e.target.value)}
-                  placeholder="e.g. Uttar Pradesh / Bihar / Assam"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+            {/* C. Emergency Contact */}
+            <div className="pt-4 border-t border-slate-100 space-y-3.5">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
+                C. Emergency Contact
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Contact Person Name:</label>
+                  <input
+                    type="text"
+                    value={formEmergencyName}
+                    onChange={(e) => setFormEmergencyName(e.target.value)}
+                    placeholder="Guardian / Relative Name"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Relation:</label>
+                  <select
+                    value={formEmergencyRelation}
+                    onChange={(e) => setFormEmergencyRelation(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="Father">Father</option>
+                    <option value="Mother">Mother</option>
+                    <option value="Guardian">Guardian</option>
+                    <option value="Sibling">Sibling</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Emergency Phone:</label>
+                  <input
+                    type="tel"
+                    value={formEmergency}
+                    onChange={(e) => setFormEmergency(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
+            </div>
 
-              <div className="space-y-1.5">
-                <label className="font-semibold text-slate-700 block">City / District:</label>
-                <input
-                  type="text"
-                  value={formCity}
-                  onChange={(e) => setFormCity(e.target.value)}
-                  placeholder="e.g. Lucknow / Patna"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+            {/* D. Address */}
+            <div className="pt-4 border-t border-slate-100 space-y-3.5">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-800">
+                D. Address
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
+                  <label className="font-semibold text-slate-700 block">Full Street / House Address:</label>
+                  <input
+                    type="text"
+                    value={formAddress}
+                    onChange={(e) => setFormAddress(e.target.value)}
+                    placeholder="House No., Street, Locality, Landmark"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">City / District:</label>
+                  <input
+                    type="text"
+                    value={formCity}
+                    onChange={(e) => setFormCity(e.target.value)}
+                    placeholder="e.g. Lucknow / Guwahati"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="font-semibold text-slate-700 block">Home State (India):</label>
+                  <input
+                    type="text"
+                    value={formState}
+                    onChange={(e) => setFormState(e.target.value)}
+                    placeholder="e.g. Uttar Pradesh / Assam / Bihar"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">Pincode:</label>
+                  <input
+                    type="text"
+                    maxLength={10}
+                    value={formPincode}
+                    onChange={(e) => setFormPincode(e.target.value)}
+                    placeholder="e.g. 781001"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
               </div>
             </div>
           </div>

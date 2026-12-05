@@ -31,9 +31,13 @@ export interface IStudentPortalAccount extends Document {
   mustChangePassword?: boolean;
   fullName: string;
   fatherName?: string;
+  fatherPhone?: string;
   motherName?: string;
+  motherPhone?: string;
   gender?: string;
   nationality?: string;
+  aadhaarNumber?: string;
+  panNumber?: string;
   passportNumber: string;
   passportIssueDate?: string;
   passportExpiryDate?: string;
@@ -43,6 +47,9 @@ export interface IStudentPortalAccount extends Document {
   phone: string;
   whatsapp?: string;
   address?: string;
+  pincode?: string;
+  emergencyContactName?: string;
+  emergencyContactRelation?: string;
   password?: string;
   state: string;
   city: string;
@@ -120,9 +127,13 @@ const StudentPortalAccountSchema = new Schema<IStudentPortalAccount>(
       trim: true,
     },
     fatherName: { type: String, default: "", trim: true },
+    fatherPhone: { type: String, default: "", trim: true },
     motherName: { type: String, default: "", trim: true },
+    motherPhone: { type: String, default: "", trim: true },
     gender: { type: String, default: "", trim: true },
     nationality: { type: String, default: "Indian", trim: true },
+    aadhaarNumber: { type: String, default: "", trim: true },
+    panNumber: { type: String, default: "", uppercase: true, trim: true },
     passportNumber: {
       type: String,
       required: [true, "Passport number is required"],
@@ -152,6 +163,9 @@ const StudentPortalAccountSchema = new Schema<IStudentPortalAccount>(
     },
     whatsapp: { type: String, default: "", trim: true },
     address: { type: String, default: "", trim: true },
+    pincode: { type: String, default: "", trim: true },
+    emergencyContactName: { type: String, default: "", trim: true },
+    emergencyContactRelation: { type: String, default: "", trim: true },
     password: {
       type: String,
       default: "",
