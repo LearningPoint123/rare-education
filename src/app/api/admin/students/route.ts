@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 import StudentFeePayment from "@/models/StudentFeePayment";
+import StudentFeeAccount, {
+  IStudentFeeItem,
+  recalculateFeeAccountBalances,
+} from "@/models/StudentFeeAccount";
 
 export async function GET(req: NextRequest) {
   try {
@@ -115,19 +120,29 @@ export async function POST(req: NextRequest) {
     const dueINR = Math.max(0, totalINR - paidINR);
     const dueUSD = Math.max(0, totalUSD - paidUSD);
 
+    const rawPassword = String(body.password || "123456").trim();
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
+    const sessionYear = String(body.intakeYear || "2027").replace(/[^0-9]/g, "").slice(0, 4) || String(new Date().getFullYear());
+    const studentCode = `RARE-${sessionYear}-${String(count + 1).padStart(4, "0")}`;
+
     const newStudent = await StudentPortalAccount.create({
+      studentCode,
+      username: studentCode.toLowerCase(),
+      mustChangePassword: false,
       fullName: String(body.fullName).trim(),
       passportNumber,
       dateOfBirth: body.dateOfBirth || "2004-01-01",
       email: body.email || `${passportNumber.toLowerCase()}@student.rareedu.com`,
       phone: body.phone || "+91 98765 00000",
-      password: body.password || "123456",
+      password: hashedPassword,
       state: body.state || "Uttar Pradesh",
       city: body.city || "Lucknow",
       country: body.country || "Uzbekistan",
       university: body.university || "Samarkand State Medical University",
       course: body.course || "General Medicine - MD Physician (NMC Compliant)",
-      intakeYear: body.intakeYear || "2026-2027",
+      intakeYear: body.intakeYear || "2027-2028",
+      academicSession: body.intakeYear || "2027-2028",
+      currentAcademicYear: Number(body.currentAcademicYear || 1),
       admissionRefNo,
       stage: body.stage || "Admission Letter Issued",
       totalFeesINR: totalINR,
@@ -142,6 +157,61 @@ export async function POST(req: NextRequest) {
       isActive: body.isActive !== false,
       avatar: body.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400",
     });
+
+    // Attach immutable Year-Wise StudentFeeAccount snapshot if yearWiseFeeYears provided
+    if (Array.isArray(body.yearWiseFeeYears) && body.yearWiseFeeYears.length > 0) {
+      const currency = String(body.feeCurrency || "USD").toUpperCase();
+      const snapshotItems: IStudentFeeItem[] = [];
+      for (const yr of body.yearWiseFeeYears) {
+        const yNum = Number(yr.yearNumber || 1);
+        const yLabel = String(yr.yearLabel || `Year ${yNum}`);
+        const comps = Array.isArray(yr.components) ? yr.components : [];
+        comps.forEach((c: Record<string, unknown>, idx: number) => {
+          const compName = String(c.componentName || "").trim();
+          if (!compName) return;
+          const amt = Math.max(0, Number(c.amount || 0));
+          snapshotItems.push({
+            itemKey: `Y${yNum}-${compName.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}-${idx + 1}`,
+            yearNumber: yNum,
+            yearLabel: yLabel,
+            componentName: compName,
+            currency: String(c.currency || currency).toUpperCase(),
+            isCompulsory: c.isCompulsory !== false,
+            paymentFrequency: String(c.paymentFrequency || "Annual"),
+            dueDate: String(c.dueDate || ""),
+            payableAmount: amt,
+            approvedAdjustments: 0,
+            approvedPaid: 0,
+            pendingApprovalAmount: 0,
+            applicableCredits: 0,
+            remainingBalance: amt,
+            status: "Unpaid",
+            adjustmentHistory: [],
+          });
+        });
+      }
+
+      if (snapshotItems.length > 0) {
+        const feeAccount = new StudentFeeAccount({
+          studentId: newStudent._id,
+          studentCode,
+          studentName: newStudent.fullName,
+          countryName: newStudent.country,
+          universityName: newStudent.university,
+          courseName: newStudent.course,
+          sessionName: newStudent.intakeYear,
+          durationYears: body.yearWiseFeeYears.length,
+          sourceFeeStructureId: body.sourceFeeStructureId || null,
+          sourcePackageCode: String(body.sourcePackageCode || "CUSTOM"),
+          sourcePackageVersion: Number(body.sourcePackageVersion || 1),
+          currency,
+          items: snapshotItems,
+          snapshotCreatedAt: new Date(),
+        });
+        recalculateFeeAccountBalances(feeAccount);
+        await feeAccount.save();
+      }
+    }
 
     // If initial payment was set, record an initial verified payment entry
     if (paidINR > 0) {
