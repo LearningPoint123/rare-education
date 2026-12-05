@@ -170,7 +170,7 @@ export default function StudentUniversityFeesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8 font-dm-sans">
+    <div className="min-h-screen bg-slate-50 p-3 sm:p-6 lg:p-8 font-dm-sans overflow-x-hidden">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">

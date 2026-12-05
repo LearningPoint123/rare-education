@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 import StudentFeePayment from "@/models/StudentFeePayment";
+import { requireStaff } from "@/lib/guards/authGuard";
 
 export async function GET(req: NextRequest) {
+  const auth = await requireStaff(req);
+  if (auth.error) return auth.error;
+
   try {
     await dbConnect();
 

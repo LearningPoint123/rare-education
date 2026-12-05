@@ -631,7 +631,7 @@ export default function AdminFeeStructuresPage() {
   const currentYear = years[activeYearIdx] || years[0];
 
   return (
-    <div className="min-h-screen bg-slate-50/80 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-50/80 p-3 sm:p-6 lg:p-8 overflow-x-hidden">
       {toast && (
         <div
           className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold ${

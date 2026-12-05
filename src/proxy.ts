@@ -22,6 +22,7 @@ const BLOCKED_USER_AGENTS = [
 ];
 
 const AUTH_COOKIE_NAME = "rare_admin_token";
+const STUDENT_COOKIE_NAME = "rare_student_token";
 
 export function proxy(request: NextRequest) {
   const userAgent = (request.headers.get("user-agent") || "").toLowerCase();
@@ -43,8 +44,8 @@ export function proxy(request: NextRequest) {
     );
   }
 
-  // 2. Admin Route Protection
-  if (pathname.startsWith("/admin")) {
+  // 2. Admin & Employee Route Protection
+  if (pathname.startsWith("/admin") || pathname.startsWith("/employee")) {
     const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
 
     if (pathname === "/admin/login") {
@@ -59,6 +60,20 @@ export function proxy(request: NextRequest) {
         loginUrl.searchParams.set("from", pathname);
         return NextResponse.redirect(loginUrl);
       }
+    }
+  }
+
+  // 2b. Student Portal Route Protection
+  if (pathname.startsWith("/student")) {
+    const studentToken = request.cookies.get(STUDENT_COOKIE_NAME)?.value;
+    if (pathname === "/student/login") {
+      if (studentToken) {
+        return NextResponse.redirect(new URL("/student", request.url));
+      }
+    } else if (!studentToken) {
+      const loginUrl = new URL("/student/login", request.url);
+      loginUrl.searchParams.set("from", pathname);
+      return NextResponse.redirect(loginUrl);
     }
   }
 

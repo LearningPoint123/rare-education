@@ -326,7 +326,7 @@ export default function AdminUniversityFeesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/80 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-screen bg-slate-50/80 p-3 sm:p-6 lg:p-8 overflow-x-hidden">
       {toast && (
         <div
           className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold ${
@@ -464,14 +464,14 @@ export default function AdminUniversityFeesPage() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && loadData()}
                   placeholder="Search Request ID, Student, UTR..."
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 w-56"
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs text-slate-800 flex-1 sm:w-56"
                 />
                 <button
                   type="button"

@@ -5,6 +5,7 @@ import path from "path";
 import sharp from "sharp";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
+import { requireStaff } from "@/lib/guards/authGuard";
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 const UPLOADS_ROOT = path.join(PUBLIC_DIR, "uploads");
@@ -323,7 +324,10 @@ async function convertSingleToWebp(
  * GET /api/media
  * Lists all images in public/uploads and public/images with stats
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await requireStaff(request);
+  if (auth.error) return auth.error;
+
   try {
     const items: MediaFileItem[] = [];
     await scanDirectory(UPLOADS_ROOT, "uploads", items);
@@ -368,6 +372,9 @@ export async function GET() {
  * Upload one or multiple images with optional auto-compression & WebP conversion
  */
 export async function POST(request: NextRequest) {
+  const auth = await requireStaff(request);
+  if (auth.error) return auth.error;
+
   try {
     const formData = await request.formData();
     const rawFiles = formData.getAll("files");
@@ -492,6 +499,9 @@ export async function POST(request: NextRequest) {
  * Compress or convert single/selected/all images to WebP
  */
 export async function PATCH(request: NextRequest) {
+  const auth = await requireStaff(request);
+  if (auth.error) return auth.error;
+
   try {
     const body = await request.json();
     const action = body.action as
@@ -652,6 +662,9 @@ export async function PATCH(request: NextRequest) {
  * Delete one or multiple images from public/uploads or public/images
  */
 export async function DELETE(request: NextRequest) {
+  const auth = await requireStaff(request);
+  if (auth.error) return auth.error;
+
   try {
     const body = await request.json();
     const urls: string[] = Array.isArray(body.urls)

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { requireStaff } from "@/lib/guards/authGuard";
 
 const TAG_GROUPS: Record<string, string[]> = {
   cms: [
@@ -54,6 +55,9 @@ const PATH_GROUPS: Record<string, string[]> = {
 };
 
 export async function POST(request: NextRequest) {
+  const auth = await requireStaff(request);
+  if (auth.error) return auth.error;
+
   try {
     let scope = "all";
     try {
