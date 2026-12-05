@@ -17,6 +17,7 @@ import {
   Building2,
   Power,
   RefreshCw,
+  ChevronDown,
 } from "lucide-react";
 
 type PaymentFrequency = "One Time" | "Annual" | "Semester Wise" | "Instalment Wise";
@@ -196,6 +197,9 @@ export default function AdminFeeStructuresPage() {
   // Version History Modal
   const [historyDoc, setHistoryDoc] = useState<FeeStructureDoc | null>(null);
 
+  // Expanded year per fee structure card (key: `${doc._id}:${yearNumber}`)
+  const [openYearMap, setOpenYearMap] = useState<Record<string, number | null>>({});
+
   // Session Form (Create / Edit)
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [newSession, setNewSession] = useState({
@@ -316,7 +320,7 @@ export default function AdminFeeStructuresPage() {
     setBuilderOpen(true);
   };
 
-  const openEditBuilder = (doc: FeeStructureDoc) => {
+  const openEditBuilder = (doc: FeeStructureDoc, initialYearIdx = 0) => {
     setEditingId(doc._id);
     setCountryName(doc.countryName);
     setUniversityName(doc.universityName);
@@ -333,7 +337,7 @@ export default function AdminFeeStructuresPage() {
         components: y.components.map((c) => ({ ...c })),
       }))
     );
-    setActiveYearIdx(0);
+    setActiveYearIdx(Math.min(initialYearIdx, Math.max(0, doc.years.length - 1)));
     setBuilderOpen(true);
   };
 
@@ -702,103 +706,250 @@ export default function AdminFeeStructuresPage() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {structures.map((doc) => (
-                  <div
-                    key={doc._id}
-                    className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:shadow-md transition-all space-y-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">
-                            {doc.packageCode}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[10px] font-bold">
-                            v{doc.currentVersion || 1}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[10px] font-bold">
-                            {doc.sessionName}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                              doc.isActive
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-rose-50 text-rose-700"
-                            }`}
-                          >
-                            {doc.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </div>
-                        <h3 className="text-base font-bold text-slate-900 truncate">
-                          {doc.universityName}
-                        </h3>
-                        <p className="text-xs text-slate-500">
-                          {doc.countryName} • {doc.courseName} ({doc.durationYears} Years)
-                        </p>
-                      </div>
+              <div className="space-y-5">
+                {structures.map((doc) => {
+                  const selectedYearNum = openYearMap[doc._id] ?? null;
+                  const activeYearBlock =
+                    selectedYearNum !== null
+                      ? doc.years.find((y) => y.yearNumber === selectedYearNum) || null
+                      : null;
 
-                      <div className="text-right shrink-0">
-                        <p className="text-[10px] uppercase font-bold text-slate-400">Grand Total</p>
-                        <p className="text-lg font-extrabold text-[#002147]">
-                          {doc.currency} {doc.grandTotalAmount.toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Year-wise Mini Summary Grid */}
-                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-slate-100">
-                      {doc.years.map((y) => (
-                        <div
-                          key={y.yearNumber}
-                          className="rounded-xl bg-slate-50 border border-slate-200/70 p-2 text-center"
-                        >
-                          <p className="text-[10px] font-bold text-slate-500">{y.yearLabel}</p>
-                          <p className="text-xs font-bold text-slate-900 mt-0.5">
-                            {doc.currency} {(y.yearTotal || 0).toLocaleString()}
+                  return (
+                    <div
+                      key={doc._id}
+                      className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all space-y-4"
+                    >
+                      {/* University, Course, Session & Grand Total Header */}
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] font-bold">
+                              {doc.packageCode}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-bold">
+                              v{doc.currentVersion || 1}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[11px] font-bold">
+                              Session: {doc.sessionName}
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold ${
+                                doc.isActive
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-rose-50 text-rose-700"
+                              }`}
+                            >
+                              {doc.isActive ? "Active" : "Inactive"}
+                            </span>
+                          </div>
+                          <h3 className="text-lg font-extrabold text-slate-900">
+                            {doc.universityName}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-slate-600 font-medium">
+                            {doc.countryName} • {doc.courseName} •{" "}
+                            <span className="text-[#002147] font-bold">
+                              {doc.durationYears} Academic Years
+                            </span>
                           </p>
                         </div>
-                      ))}
-                    </div>
 
-                    {/* Card Footer Actions */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-                      <span className="text-slate-400">
-                        Compulsory: {doc.currency} {doc.totalCompulsoryAmount.toLocaleString()} | Optional: {doc.currency} {doc.totalOptionalAmount.toLocaleString()}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setHistoryDoc(doc)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
-                        >
-                          <History className="w-3.5 h-3.5" />
-                          <span>Versions</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEditBuilder(doc)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold cursor-pointer"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleStructureActive(doc)}
-                          className={`p-1.5 rounded-lg cursor-pointer ${
-                            doc.isActive
-                              ? "bg-rose-50 text-rose-600 hover:bg-rose-100"
-                              : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
-                          }`}
-                          title={doc.isActive ? "Deactivate" : "Activate"}
-                        >
-                          <Power className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex flex-wrap items-center gap-3 md:text-right shrink-0">
+                          <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-2">
+                            <p className="text-[10px] uppercase font-bold text-slate-400">
+                              Complete {doc.durationYears}-Year Total
+                            </p>
+                            <p className="text-xl font-extrabold text-[#002147]">
+                              {doc.currency} {doc.grandTotalAmount.toLocaleString()}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setHistoryDoc(doc)}
+                              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                            >
+                              <History className="w-3.5 h-3.5" />
+                              <span>Versions</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditBuilder(doc, 0)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                              <span>Edit Structure</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleStructureActive(doc)}
+                              className={`p-2 rounded-xl cursor-pointer ${
+                                doc.isActive
+                                  ? "bg-rose-50 text-rose-600 hover:bg-rose-100"
+                                  : "bg-emerald-50 text-emerald-600 hover:bg-emerald-100"
+                              }`}
+                              title={doc.isActive ? "Deactivate" : "Activate"}
+                            >
+                              <Power className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* All Years Clickable Dropdown Pills */}
+                      <div className="pt-3 border-t border-slate-100 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Click any Academic Year to view complete fee breakdown
+                          </p>
+                          <span className="text-[11px] text-slate-500">
+                            Compulsory:{" "}
+                            <strong className="text-slate-800">
+                              {doc.currency} {doc.totalCompulsoryAmount.toLocaleString()}
+                            </strong>{" "}
+                            • Optional:{" "}
+                            <strong className="text-slate-800">
+                              {doc.currency} {doc.totalOptionalAmount.toLocaleString()}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                          {doc.years.map((y) => {
+                            const isOpen = selectedYearNum === y.yearNumber;
+                            return (
+                              <button
+                                key={y.yearNumber}
+                                type="button"
+                                onClick={() =>
+                                  setOpenYearMap((prev) => ({
+                                    ...prev,
+                                    [doc._id]: isOpen ? null : y.yearNumber,
+                                  }))
+                                }
+                                className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                                  isOpen
+                                    ? "bg-[#002147] text-white border-[#002147] shadow-sm"
+                                    : "bg-slate-50 hover:bg-blue-50/70 text-slate-800 border-slate-200 hover:border-blue-300"
+                                }`}
+                              >
+                                <div>
+                                  <p
+                                    className={`text-[11px] font-bold ${
+                                      isOpen ? "text-[#ffdf00]" : "text-slate-500"
+                                    }`}
+                                  >
+                                    {y.yearLabel}
+                                  </p>
+                                  <p
+                                    className={`text-sm font-extrabold mt-0.5 ${
+                                      isOpen ? "text-white" : "text-slate-900"
+                                    }`}
+                                  >
+                                    {doc.currency} {(y.yearTotal || 0).toLocaleString()}
+                                  </p>
+                                  <p
+                                    className={`text-[10px] mt-0.5 ${
+                                      isOpen ? "text-slate-300" : "text-slate-400"
+                                    }`}
+                                  >
+                                    {y.components.length} items
+                                  </p>
+                                </div>
+                                <ChevronDown
+                                  className={`w-4 h-4 shrink-0 transition-transform ${
+                                    isOpen ? "rotate-180 text-[#ffdf00]" : "text-slate-400"
+                                  }`}
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Expanded Year Fee Breakdown Dropdown Panel */}
+                        {activeYearBlock && (
+                          <div className="rounded-2xl border border-blue-200 bg-slate-50/70 overflow-hidden animate-in fade-in duration-150">
+                            <div className="px-4 py-3 bg-blue-50/90 border-b border-blue-200 flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2.5 py-0.5 rounded-lg bg-[#002147] text-white text-xs font-bold">
+                                  {activeYearBlock.yearLabel}
+                                </span>
+                                <span className="text-xs font-bold text-slate-800">
+                                  {doc.universityName} — {doc.courseName}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="text-xs font-extrabold text-[#002147]">
+                                  Year Total: {doc.currency}{" "}
+                                  {(activeYearBlock.yearTotal || 0).toLocaleString()}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openEditBuilder(
+                                      doc,
+                                      Math.max(0, activeYearBlock.yearNumber - 1)
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer"
+                                >
+                                  <Edit2 className="w-3 h-3" />
+                                  <span>Edit {activeYearBlock.yearLabel} Fees</span>
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="overflow-x-auto bg-white">
+                              <table className="w-full text-left border-collapse text-xs">
+                                <thead>
+                                  <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                                    <th className="py-2.5 px-4">Fee Component</th>
+                                    <th className="py-2.5 px-4">Amount</th>
+                                    <th className="py-2.5 px-4">Frequency</th>
+                                    <th className="py-2.5 px-4">Due Date</th>
+                                    <th className="py-2.5 px-4 text-right">Requirement Type</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                  {activeYearBlock.components.map((c, idx) => (
+                                    <tr key={idx} className="hover:bg-slate-50/70">
+                                      <td className="py-2.5 px-4 font-bold text-slate-900">
+                                        {c.componentName}
+                                      </td>
+                                      <td className="py-2.5 px-4 font-extrabold text-[#002147]">
+                                        {c.currency || doc.currency}{" "}
+                                        {Number(c.amount || 0).toLocaleString()}
+                                      </td>
+                                      <td className="py-2.5 px-4">
+                                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                                          {c.paymentFrequency}
+                                        </span>
+                                      </td>
+                                      <td className="py-2.5 px-4 font-mono text-[11px] text-slate-600">
+                                        {c.dueDate || "Not Set"}
+                                      </td>
+                                      <td className="py-2.5 px-4 text-right">
+                                        <span
+                                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                            c.isCompulsory
+                                              ? "bg-blue-50 text-blue-700 border border-blue-200"
+                                              : "bg-amber-50 text-amber-800 border border-amber-200"
+                                          }`}
+                                        >
+                                          {c.isCompulsory ? "Compulsory" : "Optional"}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
