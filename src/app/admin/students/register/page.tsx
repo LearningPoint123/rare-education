@@ -117,7 +117,7 @@ export default function RegisterNewCandidatePage() {
     "Dr. Farrukh (On-ground Tashkent/Samarkand Head)"
   );
   const [formEmergency, setFormEmergency] = useState("+91 98765 43210 (Parent)");
-  const [formPassword, setFormPassword] = useState("123456");
+  const [formPassword, setFormPassword] = useState("");
   const [formIsActive, setFormIsActive] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
@@ -364,7 +364,7 @@ export default function RegisterNewCandidatePage() {
     setFormPaidINR(0);
     setFormCoordinator("Dr. Farrukh (On-ground Tashkent/Samarkand Head)");
     setFormEmergency("+91 98765 43210 (Parent)");
-    setFormPassword("123456");
+    setFormPassword("");
     setFormIsActive(true);
     setErrorMsg("");
     setRegistered(null);
@@ -1073,16 +1073,30 @@ export default function RegisterNewCandidatePage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label className="font-semibold text-slate-700 block">
-                  Student Portal Password:
+                  Student Portal Login Phone (Auto from above):
                 </label>
                 <input
                   type="text"
+                  readOnly
+                  value={formPhone || "Enter Student Phone in Section 1"}
+                  className="w-full px-3.5 py-2.5 border border-blue-200 rounded-xl bg-blue-50/70 text-[#002147] font-mono font-bold text-sm focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700 block">
+                  Student Portal Password: <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={4}
                   value={formPassword}
                   onChange={(e) => setFormPassword(e.target.value)}
-                  placeholder="Default: 123456"
+                  placeholder="Enter password for student"
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>

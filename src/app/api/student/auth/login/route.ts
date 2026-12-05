@@ -206,15 +206,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Find student by studentCode, username, passportNumber, admissionRefNo, or email
+    // Normalize phone digits so "+91 98765 43210", "919876543210", or "9876543210" all match
+    const digitsOnly = rawIdentifier.replace(/[^0-9]/g, "");
+    const last10Digits = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : "";
+
+    // Find student by phone, studentCode, username, passportNumber, admissionRefNo, or email
+    const orClauses: Record<string, unknown>[] = [
+      { phone: rawIdentifier },
+      { whatsapp: rawIdentifier },
+      { studentCode: identifierUpper },
+      { username: identifierLower },
+      { passportNumber: identifierUpper },
+      { admissionRefNo: identifierUpper },
+      { email: identifierLower },
+    ];
+    if (last10Digits) {
+      const flexiblePhoneRegex = last10Digits.split("").join("[\\s\\-]*");
+      orClauses.push({ phone: { $regex: `${flexiblePhoneRegex}$` } });
+      orClauses.push({ whatsapp: { $regex: `${flexiblePhoneRegex}$` } });
+    }
+
     const student = await StudentPortalAccount.findOne({
-      $or: [
-        { studentCode: identifierUpper },
-        { username: identifierLower },
-        { passportNumber: identifierUpper },
-        { admissionRefNo: identifierUpper },
-        { email: identifierLower },
-      ],
+      $or: orClauses,
       isActive: true,
     });
 

@@ -45,7 +45,7 @@ export default function StudentLoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [password, setPassword] = useState("");
-  const [usePassword, setUsePassword] = useState(false);
+  const [usePassword, setUsePassword] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
