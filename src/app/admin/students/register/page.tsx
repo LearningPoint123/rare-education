@@ -840,9 +840,9 @@ export default function RegisterNewCandidatePage() {
                 {/* Inline Editable Components for Selected Year */}
                 {editableYears[activeFeeYearIdx] && (
                   <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-extrabold text-[#002147]">
-                        {editableYears[activeFeeYearIdx].yearLabel} Fee Breakdown — Total:{" "}
+                        {editableYears[activeFeeYearIdx].yearLabel} Fee Breakdown (Editable for this Student) — Total:{" "}
                         {feeCurrency}{" "}
                         {(yearWiseSummary.perYear[activeFeeYearIdx] || 0).toLocaleString()}
                       </p>
@@ -854,6 +854,15 @@ export default function RegisterNewCandidatePage() {
                         <Plus className="w-3 h-3" />
                         <span>Add Fee Row</span>
                       </button>
+                    </div>
+
+                    {/* Column Headers for Clarity */}
+                    <div className="hidden sm:grid grid-cols-12 gap-2 px-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <div className="col-span-4">Fee Component (Editable)</div>
+                      <div className="col-span-2">Amount ({feeCurrency})</div>
+                      <div className="col-span-3">Frequency</div>
+                      <div className="col-span-2">Type</div>
+                      <div className="col-span-1 text-right">Del</div>
                     </div>
 
                     {editableYears[activeFeeYearIdx].components.map((comp, cIdx) => (
