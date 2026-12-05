@@ -150,7 +150,7 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
               {studentsOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
                   <Link
-                    href="/admin/students/register-portal"
+                    href="/admin/students/register"
                     onClick={() => setMobileOpen(false)}
                     className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-emerald-600/90 hover:bg-emerald-600 transition-colors my-1"
                   >

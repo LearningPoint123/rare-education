@@ -710,21 +710,6 @@ export default function AdminSidebar() {
 
                   {/* 4. University Fee Structures & Direct Fee Approval Hub */}
                   <Link
-                    href="/admin/students/register-portal"
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
-                      pathname === "/admin/students/register-portal"
-                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <PlusCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>Register Student (Portal)</span>
-                    </div>
-                  </Link>
-
-                  <Link
                     href="/admin/fee-structures"
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${

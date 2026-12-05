@@ -20,7 +20,7 @@ export const ADMIN_PERMISSIONS: PermissionDefinition[] = [
     description: "Register students, manage enrolled students directory, submit university fee updates, view fee structures & generate letters",
     routes: [
       "/admin/students",
-      "/admin/students/register-portal",
+      "/admin/students/register",
       "/admin/university-fees",
       "/admin/fee-structures",
       "/admin/letters",
@@ -172,7 +172,7 @@ export function canAccessPath(
     pathname.startsWith("/employee/") ||
     pathname === "/admin/attendance" ||
     pathname.startsWith("/admin/attendance/") ||
-    pathname === "/admin/students/register-portal" ||
+    pathname === "/admin/students/register" ||
     pathname === "/admin/university-fees" ||
     pathname === "/admin/fee-structures" ||
     pathname === "/admin/notifications"

@@ -114,7 +114,7 @@ export default function EmployeeDashboardPage() {
             <RefreshCw className="w-4 h-4" />
           </button>
           <Link
-            href="/admin/students/register-portal"
+            href="/admin/students/register"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ffdf00] hover:bg-[#ffe73b] text-slate-950 text-xs font-extrabold shadow-md"
           >
             <UserPlus className="w-4 h-4" />
@@ -161,8 +161,8 @@ export default function EmployeeDashboardPage() {
         {[
           {
             title: "Register New Student",
-            desc: "Generate unique RARE-YYYY-XXXX ID, temp password & attach year-wise fee snapshot.",
-            href: "/admin/students/register-portal",
+            desc: "Register student with personal details, documents, custom fees & portal login.",
+            href: "/admin/students/register",
             icon: UserPlus,
             accent: "bg-blue-50 text-blue-700",
           },
