@@ -774,31 +774,17 @@ export default function AdminUniversityFeesPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        University Transaction ID / UTR * (Unique)
-                      </label>
-                      <input
-                        type="text"
-                        value={transactionRef}
-                        onChange={(e) => setTransactionRef(e.target.value)}
-                        placeholder="e.g. SWIFT-2027-998812"
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Exchange Rate (optional, default 1)
-                      </label>
-                      <input
-                        type="number"
-                        step="any"
-                        value={exchangeRate}
-                        onChange={(e) => setExchangeRate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      University Transaction ID / UTR * (Unique)
+                    </label>
+                    <input
+                      type="text"
+                      value={transactionRef}
+                      onChange={(e) => setTransactionRef(e.target.value)}
+                      placeholder="e.g. SWIFT-2027-998812"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono text-slate-900"
+                    />
                   </div>
 
                   <div>

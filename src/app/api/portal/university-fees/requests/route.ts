@@ -9,6 +9,50 @@ import { requireStaff } from "@/lib/guards/authGuard";
 import { savePrivateFile } from "@/lib/storage/privateStorage";
 import { recordAuditLog } from "@/lib/audit";
 
+function projectSingleYearAccount<
+  T extends {
+    items?: Array<{
+      yearNumber?: number;
+      payableAmount?: number;
+      approvedAdjustments?: number;
+      approvedPaid?: number;
+      pendingApprovalAmount?: number;
+      remainingBalance?: number;
+    }>;
+    durationYears?: number;
+    totalPayable?: number;
+    totalApprovedPaid?: number;
+    totalPendingApproval?: number;
+    remainingBalance?: number;
+  },
+>(account: T | null | undefined, activeYear = 1): T | null {
+  if (!account) return null;
+  const allItems = Array.isArray(account.items) ? account.items : [];
+  const filtered = allItems.filter((it) => Number(it.yearNumber || 1) === activeYear);
+  const yearItems = filtered.length > 0 ? filtered : allItems;
+
+  const totalPayable = yearItems.reduce(
+    (s, it) => s + Math.max(0, Number(it.payableAmount || 0) + Number(it.approvedAdjustments || 0)),
+    0
+  );
+  const totalApprovedPaid = yearItems.reduce((s, it) => s + Number(it.approvedPaid || 0), 0);
+  const totalPendingApproval = yearItems.reduce(
+    (s, it) => s + Number(it.pendingApprovalAmount || 0),
+    0
+  );
+  const remainingBalance = Math.max(0, totalPayable - totalApprovedPaid);
+
+  return {
+    ...account,
+    durationYears: 1,
+    items: yearItems,
+    totalPayable,
+    totalApprovedPaid,
+    totalPendingApproval,
+    remainingBalance,
+  };
+}
+
 async function generateUniqueRequestId(): Promise<string> {
   const year = new Date().getFullYear();
   const prefix = `UFR-${year}-`;
@@ -77,7 +121,10 @@ export async function GET(req: NextRequest) {
 
       const enriched = students.map((s) => ({
         ...s,
-        feeAccount: accMap.get(String(s._id)) || null,
+        feeAccount: projectSingleYearAccount(
+          accMap.get(String(s._id)) || null,
+          Number(s.currentAcademicYear || 1)
+        ),
       }));
 
       return NextResponse.json({ success: true, students: enriched });
@@ -149,7 +196,7 @@ export async function GET(req: NextRequest) {
       isSuperAdmin: auth.session.isSuperAdmin,
       summary,
       requests,
-      accounts,
+      accounts: accounts.map((a) => projectSingleYearAccount(a, 1)),
       ledgerEntries,
     });
   } catch (err) {

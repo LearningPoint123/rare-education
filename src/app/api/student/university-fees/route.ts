@@ -136,11 +136,40 @@ export async function GET(req: NextRequest) {
     const approvedRequests = requests.filter((r) => r.status === "Approved");
     const rejectedRequests = requests.filter((r) => r.status === "Rejected");
 
+    const activeYear = Number(student?.currentAcademicYear || 1);
+    const projectedFeeAccount = feeAccount
+      ? (() => {
+          const allItems = Array.isArray(feeAccount.items) ? feeAccount.items : [];
+          const filtered = allItems.filter((it) => Number(it.yearNumber || 1) === activeYear);
+          const yearItems = filtered.length > 0 ? filtered : allItems;
+          const totalPayable = yearItems.reduce(
+            (s, it) =>
+              s + Math.max(0, Number(it.payableAmount || 0) + Number(it.approvedAdjustments || 0)),
+            0
+          );
+          const totalApprovedPaid = yearItems.reduce((s, it) => s + Number(it.approvedPaid || 0), 0);
+          const totalPendingApproval = yearItems.reduce(
+            (s, it) => s + Number(it.pendingApprovalAmount || 0),
+            0
+          );
+          const remainingBalance = Math.max(0, totalPayable - totalApprovedPaid);
+          return {
+            ...feeAccount,
+            durationYears: 1,
+            items: yearItems,
+            totalPayable,
+            totalApprovedPaid,
+            totalPendingApproval,
+            remainingBalance,
+          };
+        })()
+      : null;
+
     return NextResponse.json({
       success: true,
       mustChangePassword: auth.session.mustChangePassword,
       student,
-      feeAccount,
+      feeAccount: projectedFeeAccount,
       requests: {
         all: requests,
         pending: pendingRequests,

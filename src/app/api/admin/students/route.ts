@@ -170,12 +170,17 @@ export async function POST(req: NextRequest) {
       avatar: body.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400",
     });
 
-    // Attach immutable Year-Wise StudentFeeAccount snapshot if yearWiseFeeYears provided
+    // Attach 1-Year StudentFeeAccount snapshot for the student's selected academic year
     if (Array.isArray(body.yearWiseFeeYears) && body.yearWiseFeeYears.length > 0) {
       const currency = String(body.feeCurrency || "USD").toUpperCase();
+      const targetYearNum = Math.max(1, Number(body.currentAcademicYear || 1));
+      const matchedYears = body.yearWiseFeeYears.filter(
+        (yr: Record<string, unknown>) => Number(yr.yearNumber || 1) === targetYearNum
+      );
+      const selectedYears = matchedYears.length > 0 ? matchedYears : [body.yearWiseFeeYears[0]];
       const snapshotItems: IStudentFeeItem[] = [];
-      for (const yr of body.yearWiseFeeYears) {
-        const yNum = Number(yr.yearNumber || 1);
+      for (const yr of selectedYears) {
+        const yNum = Number(yr.yearNumber || targetYearNum);
         const yLabel = String(yr.yearLabel || `Year ${yNum}`);
         const comps = Array.isArray(yr.components) ? yr.components : [];
         comps.forEach((c: Record<string, unknown>, idx: number) => {
@@ -212,7 +217,7 @@ export async function POST(req: NextRequest) {
           universityName: newStudent.university,
           courseName: newStudent.course,
           sessionName: newStudent.intakeYear,
-          durationYears: body.yearWiseFeeYears.length,
+          durationYears: 1,
           sourceFeeStructureId: body.sourceFeeStructureId || null,
           sourcePackageCode: String(body.sourcePackageCode || "CUSTOM"),
           sourcePackageVersion: Number(body.sourcePackageVersion || 1),
