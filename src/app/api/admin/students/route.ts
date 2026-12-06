@@ -379,6 +379,18 @@ export async function PUT(req: NextRequest) {
     if (body.assignedCoordinator !== undefined) student.assignedCoordinator = body.assignedCoordinator;
     if (body.emergencyContact !== undefined) student.emergencyContact = body.emergencyContact;
     if (body.isActive !== undefined) student.isActive = body.isActive;
+    if (Array.isArray(body.documents)) {
+      student.documents = body.documents
+        .filter((d: Record<string, unknown>) => d && d.key && d.storageKey)
+        .map((d: Record<string, unknown>) => ({
+          key: String(d.key),
+          category: String(d.category || ""),
+          label: String(d.label || ""),
+          storageKey: String(d.storageKey),
+          fileName: String(d.fileName || ""),
+          uploadedAt: d.uploadedAt ? new Date(String(d.uploadedAt)) : new Date(),
+        }));
+    }
 
     // Update fees if modified
     if (body.feeStructure) {

@@ -31,7 +31,51 @@ import {
   Lock,
   ChevronDown,
   Sparkles,
+  Upload,
 } from "lucide-react";
+
+const STUDENT_DOC_GROUPS = [
+  {
+    category: "1. Identity & Personal Documents",
+    shortLabel: "Identity & Personal",
+    items: [
+      { key: "passport_front", label: "Passport Front" },
+      { key: "passport_back", label: "Passport Back" },
+      { key: "photo", label: "Passport Size Photo" },
+      { key: "aadhaar_card", label: "Aadhaar Card" },
+      { key: "pan_card", label: "PAN Card" },
+    ],
+  },
+  {
+    category: "2. Educational Documents",
+    shortLabel: "Educational",
+    items: [
+      { key: "tenth_marksheet", label: "10th Marksheet" },
+      { key: "twelfth_marksheet_front", label: "12th Marksheet Front" },
+      { key: "twelfth_marksheet_back", label: "12th Marksheet Back" },
+      { key: "neet_scorecard", label: "NEET Scorecard" },
+    ],
+  },
+  {
+    category: "3. Medical & Health Reports",
+    shortLabel: "Medical & Health",
+    items: [
+      { key: "medical_certificate", label: "Medical Certificate" },
+      { key: "hepatitis_b", label: "Hepatitis B Report" },
+      { key: "hepatitis_c", label: "Hepatitis C Report" },
+      { key: "hiv_aids", label: "HIV / AIDS Report" },
+      { key: "syphilis", label: "Syphilis Report" },
+    ],
+  },
+  {
+    category: "4. Financial & Payment Documents",
+    shortLabel: "Financial & Payment",
+    items: [
+      { key: "bank_statement", label: "Bank Statement (PDF)" },
+      { key: "fee_payment_receipt", label: "Fee Payment Receipt (PDF)" },
+    ],
+  },
+];
 
 interface StudentRecord {
   _id: string;
@@ -125,6 +169,9 @@ export default function AdminStudentsPage() {
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
   const [letterStudent, setLetterStudent] = useState<StudentRecord | null>(null);
   const [docsStudent, setDocsStudent] = useState<StudentRecord | null>(null);
+  const [activeDocTab, setActiveDocTab] = useState(0);
+  const [uploadingDocKey, setUploadingDocKey] = useState<string | null>(null);
+  const [docAlert, setDocAlert] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [uniLogoMap, setUniLogoMap] = useState<Record<string, string>>({});
   const [portalCountries, setPortalCountries] = useState<
     Array<{ name: string; currencyCode?: string; flag?: string }>
@@ -255,6 +302,91 @@ export default function AdminStudentsPage() {
   const handleCountryFilter = (c: string) => {
     setSelectedCountry(c);
     setSelectedUniversity("All");
+  };
+
+  const handleStaffDocUpload = async (
+    category: string,
+    key: string,
+    label: string,
+    file: File
+  ) => {
+    if (!docsStudent) return;
+    setUploadingDocKey(key);
+    setDocAlert(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const upRes = await fetch("/api/portal/documents/upload", {
+        method: "POST",
+        body: fd,
+      });
+      const upData = await upRes.json();
+      if (!upRes.ok || !upData.success) {
+        setDocAlert({ type: "err", text: upData.error || `Failed to upload ${label}` });
+        return;
+      }
+
+      const existingDocs = Array.isArray(docsStudent.documents) ? docsStudent.documents : [];
+      const filtered = existingDocs.filter((d) => d.key !== key);
+      const nextDocs = [
+        ...filtered,
+        {
+          key,
+          category,
+          label,
+          storageKey: upData.storageKey,
+          fileName: upData.fileName,
+          uploadedAt: new Date().toISOString(),
+        },
+      ];
+
+      const saveRes = await fetch("/api/admin/students", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ _id: docsStudent._id, documents: nextDocs }),
+      });
+      const saveData = await saveRes.json();
+      if (!saveRes.ok || !saveData.success) {
+        setDocAlert({ type: "err", text: saveData.error || "Failed to save document" });
+        return;
+      }
+
+      setDocsStudent({ ...docsStudent, documents: nextDocs });
+      setStudents((prev) =>
+        prev.map((st) => (st._id === docsStudent._id ? { ...st, documents: nextDocs } : st))
+      );
+      setDocAlert({ type: "ok", text: `${label} uploaded & saved securely!` });
+    } catch {
+      setDocAlert({ type: "err", text: `Error uploading ${label}` });
+    } finally {
+      setUploadingDocKey(null);
+    }
+  };
+
+  const handleStaffDocRemove = async (key: string, label: string) => {
+    if (!docsStudent) return;
+    if (!confirm(`Remove "${label}" for ${docsStudent.fullName}?`)) return;
+    setDocAlert(null);
+    const nextDocs = (docsStudent.documents || []).filter((d) => d.key !== key);
+    try {
+      const saveRes = await fetch("/api/admin/students", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ _id: docsStudent._id, documents: nextDocs }),
+      });
+      const saveData = await saveRes.json();
+      if (!saveRes.ok || !saveData.success) {
+        setDocAlert({ type: "err", text: saveData.error || "Failed to remove document" });
+        return;
+      }
+      setDocsStudent({ ...docsStudent, documents: nextDocs });
+      setStudents((prev) =>
+        prev.map((st) => (st._id === docsStudent._id ? { ...st, documents: nextDocs } : st))
+      );
+      setDocAlert({ type: "ok", text: `${label} removed.` });
+    } catch {
+      setDocAlert({ type: "err", text: "Error removing document" });
+    }
   };
 
   // Open Add Modal
@@ -1499,88 +1631,188 @@ export default function AdminStudentsPage() {
                 </div>
               </div>
 
-              {/* Uploaded Documents Section */}
+              {/* Uploaded & Uploadable Documents Section (4 Category Tabs — Staff & Super Admin) */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
                   <h4 className="text-sm font-extrabold text-[#002147]">
-                    Uploaded Student Documents ({docsStudent.documents?.length || 0})
+                    Student Documents ({docsStudent.documents?.length || 0}/16 Uploaded)
                   </h4>
                   <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                    Secure Private Storage
+                    Upload / Replace / Download (Private Storage)
                   </span>
                 </div>
 
-                {!docsStudent.documents || docsStudent.documents.length === 0 ? (
-                  <div className="p-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-center text-slate-500">
-                    No documents uploaded yet by Employee or Student.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {docsStudent.documents.map((doc) => {
-                      const fileUrl = `/api/portal/files/${doc.storageKey}`;
-                      const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(doc.fileName || doc.storageKey);
-                      return (
-                        <div
-                          key={doc.key || doc.storageKey}
-                          className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col justify-between"
-                        >
-                          {isImage ? (
-                            <a
-                              href={fileUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="block h-36 bg-slate-100 overflow-hidden border-b border-slate-100"
-                            >
-                              <img
-                                src={fileUrl}
-                                alt={doc.label || doc.fileName}
-                                className="w-full h-full object-cover hover:scale-105 transition-transform"
-                              />
-                            </a>
-                          ) : (
-                            <div className="h-24 bg-blue-50/70 border-b border-blue-100 flex flex-col items-center justify-center text-[#002147]">
-                              <FileCheck2 className="w-7 h-7 text-blue-700" />
-                              <span className="text-[10px] font-bold uppercase mt-1">PDF Document</span>
-                            </div>
-                          )}
-
-                          <div className="p-3 space-y-2">
-                            <div>
-                              <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
-                                {doc.category || "Document"}
-                              </span>
-                              <div className="font-bold text-slate-900 text-xs truncate">
-                                {doc.label || doc.key}
-                              </div>
-                              <div className="text-[10px] text-slate-500 truncate font-mono">
-                                {doc.fileName}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 pt-1">
-                              <a
-                                href={fileUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#002147] hover:bg-[#0c396d] text-white text-[11px] font-bold"
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                                <span>View</span>
-                              </a>
-                              <a
-                                href={fileUrl}
-                                download={doc.fileName || `${doc.key}.pdf`}
-                                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold"
-                              >
-                                <Download className="w-3 h-3" />
-                                <span>Download</span>
-                              </a>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                {docAlert && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                      docAlert.type === "ok"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : "bg-rose-50 border-rose-200 text-rose-700"
+                    }`}
+                  >
+                    {docAlert.type === "ok" ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{docAlert.text}</span>
                   </div>
                 )}
+
+                {/* Single-row 4 Category Tabs */}
+                <div className="flex flex-wrap gap-2">
+                  {STUDENT_DOC_GROUPS.map((grp, idx) => {
+                    const countInGrp = grp.items.filter((it) =>
+                      (docsStudent.documents || []).some((d) => d.key === it.key)
+                    ).length;
+                    return (
+                      <button
+                        key={grp.category}
+                        type="button"
+                        onClick={() => setActiveDocTab(idx)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                          activeDocTab === idx
+                            ? "bg-[#002147] text-white shadow-xs"
+                            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                        }`}
+                      >
+                        <span>{grp.shortLabel}</span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] ${
+                            activeDocTab === idx
+                              ? "bg-white/20 text-white"
+                              : "bg-white text-slate-600"
+                          }`}
+                        >
+                          {countInGrp}/{grp.items.length}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {(() => {
+                  const activeGroup = STUDENT_DOC_GROUPS[activeDocTab] || STUDENT_DOC_GROUPS[0];
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {activeGroup.items.map((item) => {
+                        const uploaded = (docsStudent.documents || []).find(
+                          (d) => d.key === item.key
+                        );
+                        const fileUrl = uploaded ? `/api/portal/files/${uploaded.storageKey}` : "";
+                        const isImage =
+                          uploaded &&
+                          /\.(jpg|jpeg|png|webp|gif)$/i.test(
+                            uploaded.fileName || uploaded.storageKey
+                          );
+                        const isBusy = uploadingDocKey === item.key;
+
+                        return (
+                          <div
+                            key={item.key}
+                            className={`rounded-2xl border overflow-hidden shadow-2xs flex flex-col justify-between ${
+                              uploaded
+                                ? "border-emerald-200 bg-white"
+                                : "border-dashed border-slate-300 bg-slate-50/70"
+                            }`}
+                          >
+                            {uploaded ? (
+                              isImage ? (
+                                <a
+                                  href={fileUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="block h-32 bg-slate-100 overflow-hidden border-b border-slate-100"
+                                >
+                                  <img
+                                    src={fileUrl}
+                                    alt={item.label}
+                                    className="w-full h-full object-cover hover:scale-105 transition-transform"
+                                  />
+                                </a>
+                              ) : (
+                                <div className="h-24 bg-blue-50/70 border-b border-blue-100 flex flex-col items-center justify-center text-[#002147]">
+                                  <FileCheck2 className="w-7 h-7 text-blue-700" />
+                                  <span className="text-[10px] font-bold uppercase mt-1">
+                                    PDF Document
+                                  </span>
+                                </div>
+                              )
+                            ) : (
+                              <div className="h-20 bg-slate-100/60 border-b border-slate-200/70 flex flex-col items-center justify-center text-slate-400">
+                                <Upload className="w-5 h-5" />
+                                <span className="text-[10px] font-semibold mt-1">Not Uploaded</span>
+                              </div>
+                            )}
+
+                            <div className="p-3 space-y-2">
+                              <div>
+                                <div className="font-bold text-slate-900 text-xs truncate">
+                                  {item.label}
+                                </div>
+                                <div className="text-[10px] text-slate-500 truncate font-mono">
+                                  {uploaded ? uploaded.fileName : "JPG, PNG, WebP or PDF"}
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                {uploaded && (
+                                  <>
+                                    <a
+                                      href={fileUrl}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#002147] hover:bg-[#0c396d] text-white text-[10.5px] font-bold"
+                                    >
+                                      <ExternalLink className="w-3 h-3" />
+                                      <span>View</span>
+                                    </a>
+                                    <a
+                                      href={fileUrl}
+                                      download={uploaded.fileName || `${item.key}.pdf`}
+                                      className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-bold"
+                                      title="Download"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleStaffDocRemove(item.key, item.label)}
+                                      className="inline-flex items-center justify-center p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                                      title="Delete Document"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </>
+                                )}
+
+                                <label className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold cursor-pointer">
+                                  {isBusy ? (
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Upload className="w-3 h-3" />
+                                  )}
+                                  <span>{uploaded ? "Replace" : "Upload"}</span>
+                                  <input
+                                    type="file"
+                                    accept="image/*,application/pdf"
+                                    className="hidden"
+                                    disabled={isBusy}
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      if (f) handleStaffDocUpload(activeGroup.category, item.key, item.label, f);
+                                      e.target.value = "";
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>
