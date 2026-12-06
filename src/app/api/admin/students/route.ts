@@ -72,20 +72,25 @@ export async function POST(req: NextRequest) {
     await dbConnect();
     const body = await req.json();
 
-    const passportNumber = String(body.passportNumber || "").trim().toUpperCase();
-    if (!body.fullName || !passportNumber) {
+    const rawPassport = String(body.passportNumber || "").trim().toUpperCase();
+    if (!body.fullName) {
       return NextResponse.json(
-        { success: false, error: "Student full name and passport number are required" },
+        { success: false, error: "Student full name is required" },
         { status: 400 }
       );
     }
 
-    const existing = await StudentPortalAccount.findOne({ passportNumber });
-    if (existing) {
-      return NextResponse.json(
-        { success: false, error: `Student with passport number ${passportNumber} already exists in database.` },
-        { status: 400 }
-      );
+    const passportNumber =
+      rawPassport || `PENDING-${Date.now().toString().slice(-6)}`;
+
+    if (rawPassport) {
+      const existing = await StudentPortalAccount.findOne({ passportNumber });
+      if (existing) {
+        return NextResponse.json(
+          { success: false, error: `Student with passport number ${passportNumber} already exists in database.` },
+          { status: 400 }
+        );
+      }
     }
 
     const count = await StudentPortalAccount.countDocuments();

@@ -154,6 +154,14 @@ export default function StudentDashboardPage() {
             </Link>
 
             <Link
+              href="/student/profile"
+              className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-md transition-all cursor-pointer"
+            >
+              <UserCheck className="w-4 h-4" />
+              <span>Complete Profile &amp; Docs</span>
+            </Link>
+
+            <Link
               href="/student/university-fees?submit=1"
               className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-2xl bg-[#ffdf00] hover:bg-[#ffe73b] text-slate-950 font-extrabold text-xs shadow-md transition-all cursor-pointer"
             >

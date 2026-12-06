@@ -18,6 +18,7 @@ import {
   X,
   ChevronDown,
   Globe,
+  UserCheck,
 } from "lucide-react";
 
 export interface StudentSidebarSession {
@@ -136,6 +137,27 @@ export default function StudentSidebar({ student, onLogout }: StudentSidebarProp
                 ) : (
                   <span className="text-[10px] text-slate-500 font-normal">Home</span>
                 )}
+              </Link>
+            </div>
+
+            {/* MY PROFILE & DOCUMENTS (SELF-FILL) */}
+            <div>
+              <Link
+                href="/student/profile"
+                onClick={() => setMobileOpen(false)}
+                className={`w-full px-3 py-2 flex items-center justify-between group cursor-pointer rounded-xl transition-all ${
+                  pathname === "/student/profile"
+                    ? "bg-[#2563eb] text-white shadow-xs"
+                    : "hover:bg-[#18181b] text-slate-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="text-xs font-medium tracking-tight">My Profile &amp; Docs</span>
+                </div>
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                  Self-Fill
+                </span>
               </Link>
             </div>
 

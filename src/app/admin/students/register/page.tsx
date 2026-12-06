@@ -680,25 +680,23 @@ export default function RegisterNewCandidatePage() {
 
                 <div className="space-y-1.5">
                   <label className="font-semibold text-slate-700 block">
-                    Passport Number: <span className="text-rose-500">*</span>
+                    Passport Number <span className="text-[10px] text-slate-400 font-normal">(Optional — student can fill later)</span>:
                   </label>
                   <input
                     type="text"
-                    required
                     value={formPassport}
                     onChange={(e) => setFormPassport(e.target.value.toUpperCase())}
-                    placeholder="e.g. Z5829104"
+                    placeholder="e.g. Z5829104 (optional)"
                     className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-bold uppercase text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="font-semibold text-slate-700 block">
-                    Date of Birth: <span className="text-rose-500">*</span>
+                    Date of Birth <span className="text-[10px] text-slate-400 font-normal">(Optional)</span>:
                   </label>
                   <input
                     type="date"
-                    required
                     value={formDOB}
                     onChange={(e) => setFormDOB(e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
