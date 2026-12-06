@@ -77,6 +77,63 @@ const STUDENT_DOC_GROUPS = [
   },
 ];
 
+const TOTAL_DOC_SLOTS = STUDENT_DOC_GROUPS.reduce((sum, g) => sum + g.items.length, 0);
+
+function getStudentProfileCompletion(s: {
+  fullName?: string;
+  passportNumber?: string;
+  dateOfBirth?: string;
+  gender?: string;
+  aadhaarNumber?: string;
+  panNumber?: string;
+  email?: string;
+  phone?: string;
+  fatherName?: string;
+  fatherPhone?: string;
+  motherName?: string;
+  motherPhone?: string;
+  emergencyContactName?: string;
+  emergencyContactRelation?: string;
+  emergencyContact?: string;
+  address?: string;
+  state?: string;
+  city?: string;
+  pincode?: string;
+  documents?: Array<{ key: string }>;
+}) {
+  const fieldChecks = [
+    Boolean((s.fullName || "").trim()),
+    Boolean((s.passportNumber || "").trim() && !(s.passportNumber || "").startsWith("PENDING-")),
+    Boolean((s.dateOfBirth || "").trim()),
+    Boolean((s.gender || "").trim()),
+    Boolean((s.aadhaarNumber || "").trim()),
+    Boolean((s.panNumber || "").trim()),
+    Boolean((s.email || "").trim()),
+    Boolean((s.phone || "").trim()),
+    Boolean((s.fatherName || "").trim()),
+    Boolean((s.fatherPhone || "").trim()),
+    Boolean((s.motherName || "").trim()),
+    Boolean((s.motherPhone || "").trim()),
+    Boolean((s.emergencyContactName || "").trim()),
+    Boolean((s.emergencyContactRelation || "").trim()),
+    Boolean((s.emergencyContact || "").trim()),
+    Boolean((s.address || "").trim()),
+    Boolean((s.state || "").trim()),
+    Boolean((s.city || "").trim()),
+    Boolean((s.pincode || "").trim()),
+  ];
+  const fieldsDone = fieldChecks.filter(Boolean).length;
+  const fieldsTotal = fieldChecks.length;
+  const uploadedKeys = new Set((s.documents || []).map((d) => d.key));
+  const docsDone = STUDENT_DOC_GROUPS.reduce(
+    (sum, g) => sum + g.items.filter((it) => uploadedKeys.has(it.key)).length,
+    0
+  );
+  const totalItems = fieldsTotal + TOTAL_DOC_SLOTS;
+  const percent = totalItems > 0 ? Math.round(((fieldsDone + docsDone) / totalItems) * 100) : 0;
+  return { fieldsDone, fieldsTotal, docsDone, docsTotal: TOTAL_DOC_SLOTS, percent };
+}
+
 interface StudentRecord {
   _id: string;
   studentCode?: string;
@@ -797,10 +854,11 @@ export default function AdminStudentsPage() {
                 <tr className="border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase tracking-wider bg-slate-50/60">
                   <th className="py-3 px-4">Student &amp; Passport</th>
                   <th className="py-3 px-4">Country &amp; University</th>
+                  <th className="py-3 px-4">Profile &amp; Docs</th>
                   <th className="py-3 px-4">Fee Package</th>
                   <th className="py-3 px-4">Paid / Balance</th>
                   <th className="py-3 px-4">Coordinator</th>
-                  <th className="py-3 px-4 text-right">Super Admin Actions</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -817,6 +875,47 @@ export default function AdminStudentsPage() {
                       <div className="font-semibold text-slate-900">{s.university}</div>
                       <div className="text-[10px] text-slate-500">{s.country} • {s.intakeYear}</div>
                       <div className="text-[10px] text-slate-400 truncate max-w-[180px]">{s.course}</div>
+                    </td>
+                    <td className="py-3 px-4">
+                      {(() => {
+                        const c = getStudentProfileCompletion(s);
+                        const barColor =
+                          c.percent >= 80
+                            ? "bg-emerald-500"
+                            : c.percent >= 50
+                            ? "bg-blue-600"
+                            : "bg-amber-500";
+                        const textColor =
+                          c.percent >= 80
+                            ? "text-emerald-700"
+                            : c.percent >= 50
+                            ? "text-blue-700"
+                            : "text-amber-700";
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setDocsStudent(s)}
+                            className="w-32 text-left group cursor-pointer"
+                            title="Click to inspect & upload missing documents"
+                          >
+                            <div className="flex items-center justify-between text-[11px] font-extrabold mb-1">
+                              <span className={textColor}>{c.percent}%</span>
+                              <span className="text-[9.5px] font-semibold text-slate-400 group-hover:text-blue-700">
+                                Inspect →
+                              </span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all ${barColor}`}
+                                style={{ width: `${c.percent}%` }}
+                              />
+                            </div>
+                            <div className="text-[9.5px] text-slate-500 font-semibold mt-1">
+                              Info {c.fieldsDone}/{c.fieldsTotal} • Docs {c.docsDone}/{c.docsTotal}
+                            </div>
+                          </button>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">
                       {(() => {
@@ -1560,9 +1659,25 @@ export default function AdminStudentsPage() {
           <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] flex flex-col">
             <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
               <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-[#002147] flex items-center gap-2">
+                <h3 className="text-sm sm:text-base font-extrabold text-[#002147] flex flex-wrap items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
                   <span>{docsStudent.fullName} — Complete Profile &amp; Documents</span>
+                  {(() => {
+                    const c = getStudentProfileCompletion(docsStudent);
+                    return (
+                      <span
+                        className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full border ${
+                          c.percent >= 80
+                            ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                            : c.percent >= 50
+                            ? "bg-blue-50 text-blue-800 border-blue-200"
+                            : "bg-amber-50 text-amber-800 border-amber-200"
+                        }`}
+                      >
+                        {c.percent}% Complete (Info {c.fieldsDone}/{c.fieldsTotal} • Docs {c.docsDone}/{c.docsTotal})
+                      </span>
+                    );
+                  })()}
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
                   Ref: {docsStudent.admissionRefNo} • {docsStudent.university} ({docsStudent.country})
