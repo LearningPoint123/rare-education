@@ -68,13 +68,76 @@ export default function AdminReportsPage() {
           setAdmissionsStats(data.stats || {});
         }
       } else if (activeTab === "fees") {
-        const res = await fetch("/api/admin/fees");
-        const data = await res.json();
-        if (data.success) {
-          setFeesStudents(data.students || []);
-          setFeesPayments(data.payments || []);
-          setFeesMetrics(data.metrics || {});
-        }
+        const [uniRes, legacyRes] = await Promise.all([
+          fetch("/api/portal/university-fees/requests", { cache: "no-store" }),
+          fetch("/api/admin/fees", { cache: "no-store" }),
+        ]);
+        const uniData = uniRes.ok ? await uniRes.json() : { success: false };
+        const legacyData = legacyRes.ok ? await legacyRes.json() : { success: false };
+
+        const uniRequests: any[] = uniData.success && Array.isArray(uniData.requests) ? uniData.requests : [];
+        const uniAccounts: any[] = uniData.success && Array.isArray(uniData.accounts) ? uniData.accounts : [];
+        const legacyPayments: any[] = legacyData.success && Array.isArray(legacyData.payments) ? legacyData.payments : [];
+
+        // Normalize University Fee Requests into unified payment rows
+        const normalizedUniPayments = uniRequests.map((r) => ({
+          _id: r._id,
+          receiptNumber: r.approvalRef || r.requestId,
+          studentName: r.studentName,
+          passportNumber: r.studentCode || "",
+          university: r.universityName,
+          country: r.countryName,
+          feeType: `${r.yearLabel || "Year 1"} — ${r.componentName || "University Fee"}`,
+          paymentMethod: r.paymentMethod || "University Online Payment",
+          transactionId: r.transactionRef || "—",
+          amount: Number(r.amount || 0),
+          currency: (r.currency || "USD").toUpperCase(),
+          status: r.status || "Pending Approval",
+          paymentDate: r.paymentDate || (r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-GB") : "—"),
+          proofStorageKey: r.proofStorageKey || "",
+          submittedByName: r.submittedByName || "",
+          source: "university_fee",
+        }));
+
+        // Avoid duplicate UTRs if a legacy payment shares the same transactionId
+        const uniUtrSet = new Set(
+          normalizedUniPayments.map((p) => String(p.transactionId || "").toUpperCase()).filter(Boolean)
+        );
+        const normalizedLegacy = legacyPayments
+          .filter((lp) => !uniUtrSet.has(String(lp.transactionId || "").toUpperCase()))
+          .map((lp) => ({
+            ...lp,
+            currency:
+              lp.currency && lp.currency !== "INR"
+                ? lp.currency.toUpperCase()
+                : (lp.country || "").trim().toLowerCase() === "india"
+                ? "INR"
+                : "USD",
+            source: "legacy_fee",
+          }));
+
+        setFeesStudents(legacyData.students || []);
+        setFeesPayments([...normalizedUniPayments, ...normalizedLegacy]);
+
+        // Compute accurate 1-year USD metrics from University Fee Accounts & Requests
+        const totalBilledUSD = uniAccounts.reduce((s, a) => s + Number(a?.totalPayable || 0), 0);
+        const totalCollectedUSD = uniAccounts.reduce((s, a) => s + Number(a?.totalApprovedPaid || 0), 0);
+        const totalDueUSD = Math.max(0, totalBilledUSD - totalCollectedUSD);
+        const pendingApprovalsCount = uniRequests.filter(
+          (r) =>
+            r.status === "Pending Approval" ||
+            r.status === "Under Review" ||
+            r.status === "Clarification Required"
+        ).length;
+
+        setFeesMetrics({
+          currency: uniAccounts[0]?.currency || "USD",
+          totalBilledUSD: totalBilledUSD || legacyData.metrics?.totalBilledUSD || 0,
+          totalCollectedUSD: totalCollectedUSD || legacyData.metrics?.totalCollectedUSD || 0,
+          totalDueUSD: totalBilledUSD > 0 ? totalDueUSD : legacyData.metrics?.totalDueUSD || 0,
+          pendingApprovalsCount,
+          totalTransactions: normalizedUniPayments.length + normalizedLegacy.length,
+        });
       } else if (activeTab === "salaries") {
         const res = await fetch("/api/admin/salaries");
         const data = await res.json();
@@ -484,27 +547,41 @@ export default function AdminReportsPage() {
           ======================================================== */}
       {activeTab === "fees" && (
         <div className="space-y-6">
-          {/* Summary Metric Cards */}
+          {/* Summary Metric Cards (Dynamic University Currency — Zero Hardcoded INR) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase">Total Billed Fees</span>
-              <div className="text-2xl font-black text-slate-900 mt-1">₹{(feesMetrics.totalBilledINR || 0).toLocaleString()}</div>
-              <p className="text-[11px] text-slate-500 mt-0.5">${(feesMetrics.totalBilledUSD || 0).toLocaleString()} USD</p>
+              <span className="text-[10px] font-bold text-slate-500 uppercase">
+                Total 1-Year Billed ({feesMetrics.currency || "USD"})
+              </span>
+              <div className="text-2xl font-black text-slate-900 mt-1">
+                {feesMetrics.currency || "USD"} {(feesMetrics.totalBilledUSD || 0).toLocaleString()}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">Active student fee accounts</p>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase">Total Collected / Realized</span>
-              <div className="text-2xl font-black text-emerald-700 mt-1">₹{(feesMetrics.totalCollectedINR || 0).toLocaleString()}</div>
-              <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">${(feesMetrics.totalCollectedUSD || 0).toLocaleString()} USD</p>
+            <div className="bg-white p-5 rounded-2xl border border-emerald-200 shadow-2xs">
+              <span className="text-[10px] font-bold text-emerald-700 uppercase">
+                Approved Collected ({feesMetrics.currency || "USD"})
+              </span>
+              <div className="text-2xl font-black text-emerald-700 mt-1">
+                {feesMetrics.currency || "USD"} {(feesMetrics.totalCollectedUSD || 0).toLocaleString()}
+              </div>
+              <p className="text-[11px] text-emerald-600 font-semibold mt-0.5">Verified by Super Admin</p>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase">Outstanding Dues</span>
-              <div className="text-2xl font-black text-amber-700 mt-1">₹{(feesMetrics.totalDueINR || 0).toLocaleString()}</div>
-              <p className="text-[11px] text-amber-700 font-semibold mt-0.5">${(feesMetrics.totalDueUSD || 0).toLocaleString()} USD</p>
+            <div className="bg-white p-5 rounded-2xl border border-amber-200 shadow-2xs">
+              <span className="text-[10px] font-bold text-amber-800 uppercase">
+                Outstanding Dues ({feesMetrics.currency || "USD"})
+              </span>
+              <div className="text-2xl font-black text-amber-700 mt-1">
+                {feesMetrics.currency || "USD"} {(feesMetrics.totalDueUSD || 0).toLocaleString()}
+              </div>
+              <p className="text-[11px] text-amber-700 font-semibold mt-0.5">Remaining 1-year balance</p>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-              <span className="text-[10px] font-bold text-slate-500 uppercase">Pending Approvals</span>
-              <div className="text-2xl font-black text-purple-700 mt-1">{feesMetrics.pendingApprovalsCount || 0}</div>
-              <p className="text-[11px] text-slate-500 mt-0.5">Submissions awaiting audit</p>
+            <div className="bg-white p-5 rounded-2xl border border-purple-200 shadow-2xs">
+              <span className="text-[10px] font-bold text-purple-700 uppercase">Pending Approvals</span>
+              <div className="text-2xl font-black text-purple-700 mt-1">
+                {feesMetrics.pendingApprovalsCount || 0}
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">Awaiting Super Admin review</p>
             </div>
           </div>
 
@@ -512,7 +589,7 @@ export default function AdminReportsPage() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
               <h3 className="font-extrabold text-slate-900 text-xs">
-                Official Fee Payment Receipts &amp; Bank UTR Register
+                All Student Fee Payments, University Ledger &amp; Bank UTR Register
               </h3>
               <span className="text-[11px] text-slate-500 font-mono">{feesPayments.length} Payment Transactions</span>
             </div>
@@ -520,13 +597,13 @@ export default function AdminReportsPage() {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
                   <tr>
-                    <th className="py-3 px-4">Receipt No</th>
-                    <th className="py-3 px-4">Student &amp; Passport</th>
+                    <th className="py-3 px-4">Ref / Receipt</th>
+                    <th className="py-3 px-4">Student &amp; University</th>
                     <th className="py-3 px-4">Component &amp; Method</th>
                     <th className="py-3 px-4">Transaction UTR</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-4">Date &amp; Proof</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -540,24 +617,43 @@ export default function AdminReportsPage() {
                         <td className="py-3 px-4 font-mono font-bold text-blue-700">{p.receiptNumber}</td>
                         <td className="py-3 px-4">
                           <p className="font-bold text-slate-900">{p.studentName}</p>
-                          <p className="text-[10px] text-slate-500 font-mono">{p.passportNumber} • {p.university}</p>
+                          <p className="text-[10px] text-slate-500 font-mono">
+                            {p.passportNumber ? `${p.passportNumber} • ` : ""}{p.university}
+                          </p>
                         </td>
                         <td className="py-3 px-4">
                           <p className="font-semibold text-slate-800">{p.feeType}</p>
                           <p className="text-[10px] text-slate-500">{p.paymentMethod}</p>
                         </td>
                         <td className="py-3 px-4 font-mono text-[11px] text-slate-600">{p.transactionId}</td>
-                        <td className="py-3 px-4 font-extrabold text-slate-900 text-sm">
-                          {p.currency === "USD" ? "$" : "₹"}{p.amount?.toLocaleString()}
+                        <td className="py-3 px-4 font-extrabold text-slate-900 text-sm whitespace-nowrap">
+                          {p.currency === "INR" ? `₹${(p.amount || 0).toLocaleString("en-IN")}` : `${p.currency || "USD"} ${(p.amount || 0).toLocaleString("en-US")}`}
                         </td>
                         <td className="py-3 px-4">
                           <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            p.status === "Verified" ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-300"
+                            p.status === "Approved" || p.status === "Verified"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                              : p.status === "Rejected"
+                              ? "bg-rose-50 text-rose-700 border border-rose-200"
+                              : "bg-amber-50 text-amber-700 border border-amber-300"
                           }`}>
                             {p.status}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{p.paymentDate}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="text-slate-700 font-medium">{p.paymentDate}</div>
+                          {p.proofStorageKey && (
+                            <a
+                              href={`/api/portal/files/${p.proofStorageKey}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 hover:underline mt-0.5"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>View Receipt</span>
+                            </a>
+                          )}
+                        </td>
                       </tr>
                     ))
                   )}
