@@ -29,6 +29,9 @@ import {
   Trash2,
   Key,
   Check,
+  Eye,
+  EyeOff,
+  Copy,
 } from "lucide-react";
 import {
   ADMIN_PERMISSIONS,
@@ -61,6 +64,7 @@ interface Employee {
   panNumber?: string;
   joiningDate?: string;
   notes?: string;
+  portalPassword?: string;
   createdAt: string;
   payoutStats?: {
     totalPaid: number;
@@ -118,6 +122,9 @@ export default function EmployeesPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPasswordInput, setShowPasswordInput] = useState(false);
+  const [showSavedPassword, setShowSavedPassword] = useState(true);
+  const [copiedSavedPwd, setCopiedSavedPwd] = useState(false);
   const [role, setRole] = useState<"admin" | "user">("user");
   const [permissions, setPermissions] = useState<string[]>(["dashboard", "students", "notifications"]);
   const [phone, setPhone] = useState("");
@@ -862,18 +869,85 @@ export default function EmployeesPage() {
                     />
                   </div>
 
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <label className="font-semibold text-slate-700">
                       {editingEmp ? "Change Password (leave blank to keep current)" : "Portal Login Password *"}
                     </label>
-                    <input
-                      type="password"
-                      required={!editingEmp}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={editingEmp ? "••••••••" : "Min 6 characters"}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showPasswordInput ? "text" : "password"}
+                        required={!editingEmp}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder={editingEmp ? "Enter new password to reset" : "Min 6 characters"}
+                        className="w-full px-3 pr-9 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPasswordInput((prev) => !prev)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        title={showPasswordInput ? "Hide password" : "Show password"}
+                      >
+                        {showPasswordInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+
+                    {editingEmp && (
+                      <div className="mt-1.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">
+                            Current Saved Password (Super Admin View)
+                          </span>
+                          {editingEmp.portalPassword ? (
+                            <span className="font-mono text-xs font-extrabold text-slate-900 select-all">
+                              {showSavedPassword ? editingEmp.portalPassword : "••••••••••"}
+                            </span>
+                          ) : (
+                            <span className="text-[10.5px] text-amber-900/80">
+                              Purana account — ek baar upar naya password save karein to yaha show hoga.
+                            </span>
+                          )}
+                        </div>
+                        {editingEmp.portalPassword && (
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setShowSavedPassword((prev) => !prev)}
+                              className="p-1.5 rounded-lg bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer"
+                              title={showSavedPassword ? "Hide" : "Show"}
+                            >
+                              {showSavedPassword ? (
+                                <EyeOff className="w-3.5 h-3.5" />
+                              ) : (
+                                <Eye className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(editingEmp.portalPassword || "");
+                                setCopiedSavedPwd(true);
+                                setTimeout(() => setCopiedSavedPwd(false), 1800);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#002147] text-white text-[10px] font-bold cursor-pointer"
+                              title="Copy password"
+                            >
+                              {copiedSavedPwd ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-300" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

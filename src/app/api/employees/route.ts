@@ -1,10 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import StaffSalary from "@/models/StaffSalary";
 import ActivityLog from "@/models/ActivityLog";
 import bcrypt from "bcryptjs";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
+import { requireSuperAdmin } from "@/lib/guards/authGuard";
+
+function getVaultKey(): Buffer {
+  const secret =
+    process.env.JWT_SECRET ||
+    process.env.NEXTAUTH_SECRET ||
+    "rare-education-super-admin-vault-key";
+  return crypto.createHash("sha256").update(secret).digest();
+}
+
+function encryptForSuperAdmin(plain: string): string {
+  if (!plain) return "";
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", getVaultKey(), iv);
+  const enc = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("hex")}:${tag.toString("hex")}:${enc.toString("hex")}`;
+}
+
+function decryptForSuperAdmin(payload?: string): string {
+  if (!payload || !payload.includes(":")) return "";
+  try {
+    const [ivHex, tagHex, encHex] = payload.split(":");
+    if (!ivHex || !tagHex || !encHex) return "";
+    const decipher = crypto.createDecipheriv(
+      "aes-256-gcm",
+      getVaultKey(),
+      Buffer.from(ivHex, "hex")
+    );
+    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
+    const dec = Buffer.concat([
+      decipher.update(Buffer.from(encHex, "hex")),
+      decipher.final(),
+    ]);
+    return dec.toString("utf8");
+  } catch {
+    return "";
+  }
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,7 +71,13 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    const employees = await User.find(query).select("-password").sort({ createdAt: -1 }).lean();
+    const superAdminCheck = await requireSuperAdmin(request);
+    const isSuperAdmin = !superAdminCheck.error;
+
+    const employees = await User.find(query)
+      .select(isSuperAdmin ? "-password +adminViewPasswordEnc" : "-password")
+      .sort({ createdAt: -1 })
+      .lean();
 
     // Fetch aggregate payout stats for all employees in one query
     const employeePayouts = await StaffSalary.aggregate([
@@ -57,7 +103,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Attach payout stats to each employee
+    // Attach payout stats (and decrypted portalPassword ONLY for Super Admin)
     const enrichedEmployees = employees.map((emp: any) => {
       const stats = payoutMap.get((emp.name || "").toLowerCase()) || {
         totalPaid: 0,
@@ -65,8 +111,14 @@ export async function GET(request: NextRequest) {
         payoutCount: 0,
         lastPaymentDate: "",
       };
+      const portalPassword =
+        isSuperAdmin && emp.adminViewPasswordEnc
+          ? decryptForSuperAdmin(emp.adminViewPasswordEnc)
+          : "";
+      const { adminViewPasswordEnc: _hiddenEnc, ...cleanEmp } = emp;
       return {
-        ...emp,
+        ...cleanEmp,
+        ...(isSuperAdmin ? { portalPassword } : {}),
         payoutStats: stats,
       };
     });
@@ -113,7 +165,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const hashedPassword = await bcrypt.hash(body.password || "Rare@12345", 10);
+    const rawPassword = String(body.password || "Rare@12345").trim() || "Rare@12345";
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
     const assignedRole = body.role === "admin" ? "admin" : "user";
     const assignedPermissions =
       assignedRole === "admin"
@@ -126,6 +179,7 @@ export async function POST(request: NextRequest) {
       name: body.name.trim(),
       email: body.email.toLowerCase().trim(),
       password: hashedPassword,
+      adminViewPasswordEnc: encryptForSuperAdmin(rawPassword),
       role: assignedRole,
       permissions: assignedPermissions,
       phone: body.phone || "",
@@ -204,8 +258,10 @@ export async function PUT(request: NextRequest) {
       } else if (body.role === "admin") {
         user.permissions = ALL_PERMISSION_KEYS;
       }
-      if (body.password) {
-        user.password = await bcrypt.hash(body.password, 10);
+      if (body.password && String(body.password).trim()) {
+        const cleanPass = String(body.password).trim();
+        user.password = await bcrypt.hash(cleanPass, 10);
+        user.adminViewPasswordEnc = encryptForSuperAdmin(cleanPass);
       }
       if (body.baseSalary !== undefined) user.baseSalary = Number(body.baseSalary);
       if (body.feeType !== undefined) user.feeType = body.feeType;

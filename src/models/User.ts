@@ -4,6 +4,7 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password?: string;
+  adminViewPasswordEnc?: string;
   role: "admin" | "user";
   permissions?: string[];
   phone?: string;
@@ -48,6 +49,11 @@ const UserSchema = new Schema<IUser>(
       type: String,
       required: [true, "Password is required"],
       select: false, // Don't return password in normal queries
+    },
+    adminViewPasswordEnc: {
+      type: String,
+      default: "",
+      select: false, // Encrypted copy decryptable only for Super Admin recovery view
     },
     role: {
       type: String,
