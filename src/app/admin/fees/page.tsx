@@ -40,6 +40,33 @@ interface StudentAccount {
   totalFeesUSD: number;
   paidFeesUSD: number;
   dueFeesUSD: number;
+  feeStructure?: {
+    tuitionUSD?: number;
+    hostelUSD?: number;
+    messUSD?: number;
+    registrationUSD?: number;
+    tuitionINR?: number;
+    hostelINR?: number;
+    messINR?: number;
+    registrationINR?: number;
+  };
+}
+
+function getStudentFeeInfo(s: StudentAccount) {
+  const isINR = (s.country || "").trim().toLowerCase() === "india";
+  const curr = isINR ? "INR" : "USD";
+  const fs = s.feeStructure;
+  const fsSum = fs
+    ? isINR
+      ? (fs.tuitionINR || 0) + (fs.hostelINR || 0) + (fs.messINR || 0) + (fs.registrationINR || 0)
+      : (fs.tuitionUSD || 0) + (fs.hostelUSD || 0) + (fs.messUSD || 0) + (fs.registrationUSD || 0)
+    : 0;
+  const total = fsSum > 0 ? fsSum : isINR ? s.totalFeesINR || 0 : s.totalFeesUSD || 0;
+  const paid = isINR ? s.paidFeesINR || 0 : s.paidFeesUSD || 0;
+  const due = Math.max(0, total - paid);
+  const fmt = (v: number) =>
+    isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
+  return { isINR, curr, total, paid, due, fmt };
 }
 
 interface PaymentRecord {
@@ -141,6 +168,10 @@ export default function AdminFeesPage() {
     setSubmittingPayment(true);
     setFormAlert(null);
 
+    const targetStu = students.find((st) => st._id === recordStudentId);
+    const submitCurrency =
+      targetStu && (targetStu.country || "").trim().toLowerCase() === "india" ? "INR" : "USD";
+
     try {
       const res = await fetch("/api/admin/fees", {
         method: "POST",
@@ -148,7 +179,7 @@ export default function AdminFeesPage() {
         body: JSON.stringify({
           studentId: recordStudentId,
           amount: recordAmount,
-          currency: "INR",
+          currency: submitCurrency,
           feeType: recordFeeType,
           paymentMethod: recordPaymentMethod,
           transactionId: recordTxnId || `OFFLINE-REC-${Date.now()}`,
@@ -232,67 +263,76 @@ export default function AdminFeesPage() {
         </div>
       </div>
 
-      {/* 2. Global Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Billed */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-bold uppercase tracking-wider">Total Billed Fees</span>
-            <Building2 className="w-4 h-4 text-slate-400" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 mt-2">
-            ₹{metrics.totalBilledINR?.toLocaleString()}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1 font-mono">
-            ~${metrics.totalBilledUSD?.toLocaleString()} USD (Across {metrics.totalStudents} Students)
-          </div>
-        </div>
+      {/* 2. Global Metric Cards (Dynamic University Currency — Zero Hardcoded INR) */}
+      {(() => {
+        const allINR =
+          students.length > 0 &&
+          students.every((s) => (s.country || "").trim().toLowerCase() === "india");
+        const kpiCurr = allINR ? "INR" : "USD";
+        const totalBilled = students.reduce((sum, s) => sum + getStudentFeeInfo(s).total, 0);
+        const totalCollected = students.reduce((sum, s) => sum + getStudentFeeInfo(s).paid, 0);
+        const totalDue = Math.max(0, totalBilled - totalCollected);
+        const collectionPct =
+          totalBilled > 0 ? Math.min(100, Math.round((totalCollected / totalBilled) * 100)) : 0;
+        const fmtKpi = (v: number) =>
+          allINR ? `₹${v.toLocaleString("en-IN")}` : `${kpiCurr} ${v.toLocaleString("en-US")}`;
 
-        {/* Total Collected */}
-        <div className="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-xs">
-          <div className="flex items-center justify-between text-emerald-800">
-            <span className="text-xs font-bold uppercase tracking-wider">Total Collected</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-2xl font-bold text-emerald-700 mt-2">
-            ₹{metrics.totalCollectedINR?.toLocaleString()}
-          </div>
-          <div className="text-[11px] text-emerald-600 mt-1 font-mono">
-            ~${metrics.totalCollectedUSD?.toLocaleString()} USD Verified
-          </div>
-        </div>
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Total Billed */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500">
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  Total Billed ({kpiCurr})
+                </span>
+                <Building2 className="w-4 h-4 text-slate-400" />
+              </div>
+              <div className="text-2xl font-bold text-slate-900 mt-2">{fmtKpi(totalBilled)}</div>
+              <div className="text-[11px] text-slate-500 mt-1 font-mono">
+                1-Year Packages Across {students.length} Student{students.length === 1 ? "" : "s"}
+              </div>
+            </div>
 
-        {/* Total Due */}
-        <div className="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-xs">
-          <div className="flex items-center justify-between text-amber-900">
-            <span className="text-xs font-bold uppercase tracking-wider">Outstanding Dues</span>
-            <Clock className="w-4 h-4 text-amber-600" />
-          </div>
-          <div className="text-2xl font-bold text-amber-700 mt-2">
-            ₹{metrics.totalDueINR?.toLocaleString()}
-          </div>
-          <div className="text-[11px] text-amber-700 mt-1 font-mono">
-            ~${metrics.totalDueUSD?.toLocaleString()} USD In Pipeline
-          </div>
-        </div>
+            {/* Total Collected */}
+            <div className="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-xs">
+              <div className="flex items-center justify-between text-emerald-800">
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  Total Collected ({kpiCurr})
+                </span>
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div className="text-2xl font-bold text-emerald-700 mt-2">
+                {fmtKpi(totalCollected)}
+              </div>
+              <div className="text-[11px] text-emerald-600 mt-1 font-mono">
+                Verified University Payments
+              </div>
+            </div>
 
-        {/* Collection Efficiency */}
-        <div className="bg-white p-5 rounded-2xl border border-blue-200 bg-blue-50/20 shadow-xs">
-          <div className="flex items-center justify-between text-blue-900">
-            <span className="text-xs font-bold uppercase tracking-wider">Collection Rate</span>
-            <TrendingUp className="w-4 h-4 text-blue-600" />
+            {/* Total Due */}
+            <div className="bg-white p-5 rounded-2xl border border-amber-200 bg-amber-50/20 shadow-xs">
+              <div className="flex items-center justify-between text-amber-900">
+                <span className="text-xs font-bold uppercase tracking-wider">
+                  Outstanding Dues ({kpiCurr})
+                </span>
+                <Clock className="w-4 h-4 text-amber-600" />
+              </div>
+              <div className="text-2xl font-bold text-amber-700 mt-2">{fmtKpi(totalDue)}</div>
+              <div className="text-[11px] text-amber-700 mt-1 font-mono">Remaining Balance Due</div>
+            </div>
+
+            {/* Collection Efficiency */}
+            <div className="bg-white p-5 rounded-2xl border border-blue-200 bg-blue-50/20 shadow-xs">
+              <div className="flex items-center justify-between text-blue-900">
+                <span className="text-xs font-bold uppercase tracking-wider">Collection Rate</span>
+                <TrendingUp className="w-4 h-4 text-blue-600" />
+              </div>
+              <div className="text-2xl font-bold text-blue-700 mt-2">{collectionPct}%</div>
+              <div className="text-[11px] text-blue-600 mt-1">Zero hidden fee compliance</div>
+            </div>
           </div>
-          <div className="text-2xl font-bold text-blue-700 mt-2">
-            {metrics.totalBilledINR
-              ? Math.min(100, Math.round((metrics.totalCollectedINR / metrics.totalBilledINR) * 100))
-              : 0}
-            %
-          </div>
-          <div className="text-[11px] text-blue-600 mt-1">
-            Zero hidden fee compliance
-          </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* 3. Filters Bar (Country & University) */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
@@ -408,13 +448,7 @@ export default function AdminFeesPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {students.map((s) => {
-                  const isINR = (s.country || "").trim().toLowerCase() === "india";
-                  const curr = isINR ? "INR" : "USD";
-                  const total = isINR ? s.totalFeesINR || 0 : s.totalFeesUSD || 0;
-                  const paid = isINR ? s.paidFeesINR || 0 : s.paidFeesUSD || 0;
-                  const due = Math.max(0, total - paid);
-                  const fmt = (v: number) =>
-                    isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
+                  const { isINR, total, paid, due, fmt } = getStudentFeeInfo(s);
                   return (
                   <tr key={s._id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3 px-4">
@@ -495,7 +529,9 @@ export default function AdminFeesPage() {
                       {p.transactionId}
                     </td>
                     <td className="py-3 px-4 font-bold text-emerald-700 text-sm">
-                      ₹{p.amount?.toLocaleString()}
+                      {p.currency?.toUpperCase() === "INR" && (p.country || "").trim().toLowerCase() === "india"
+                        ? `₹${(p.amount || 0).toLocaleString("en-IN")}`
+                        : `${(p.currency && p.currency !== "INR" ? p.currency : "USD").toUpperCase()} ${(p.amount || 0).toLocaleString("en-US")}`}
                     </td>
                     <td className="py-3 px-4">
                       <span
@@ -565,11 +601,14 @@ export default function AdminFeesPage() {
                   onChange={(e) => setRecordStudentId(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
                 >
-                  {students.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.fullName} ({s.passportNumber}) — {s.university} (Due: ₹{s.dueFeesINR?.toLocaleString()})
-                    </option>
-                  ))}
+                  {students.map((s) => {
+                    const info = getStudentFeeInfo(s);
+                    return (
+                      <option key={s._id} value={s._id}>
+                        {s.fullName} ({s.passportNumber}) — {s.university} (Due: {info.fmt(info.due)})
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -591,11 +630,16 @@ export default function AdminFeesPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">Amount (INR ₹):</label>
+                  <label className="font-semibold text-slate-700">
+                    Amount ({(() => {
+                      const sel = students.find((st) => st._id === recordStudentId);
+                      return sel && (sel.country || "").trim().toLowerCase() === "india" ? "INR ₹" : "USD";
+                    })()}):
+                  </label>
                   <input
                     type="number"
                     required
-                    min={1000}
+                    min={1}
                     value={recordAmount}
                     onChange={(e) => setRecordAmount(Number(e.target.value))}
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
@@ -733,7 +777,12 @@ export default function AdminFeesPage() {
                 </div>
                 <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-sm font-bold text-slate-900">
                   <span>Amount Paid:</span>
-                  <span className="text-emerald-700">₹{receiptToPrint.amount?.toLocaleString()} INR</span>
+                  <span className="text-emerald-700">
+                    {receiptToPrint.currency?.toUpperCase() === "INR" &&
+                    (receiptToPrint.country || "").trim().toLowerCase() === "india"
+                      ? `₹${(receiptToPrint.amount || 0).toLocaleString("en-IN")} INR`
+                      : `${(receiptToPrint.currency && receiptToPrint.currency !== "INR" ? receiptToPrint.currency : "USD").toUpperCase()} ${(receiptToPrint.amount || 0).toLocaleString("en-US")}`}
+                  </span>
                 </div>
               </div>
             </div>
