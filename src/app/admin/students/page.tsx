@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useDestinations } from "@/hooks/useDestinations";
+import ProvisionalAdmissionLetterA4 from "@/components/letters/ProvisionalAdmissionLetterA4";
 import {
   GraduationCap,
   Users,
@@ -34,6 +35,16 @@ import {
 
 interface StudentRecord {
   _id: string;
+  studentCode?: string;
+  createdAt?: string;
+  universityLogo?: string;
+  currencyCode?: string;
+  liveFeeSummary?: {
+    total: number;
+    paid: number;
+    due: number;
+    currency: string;
+  } | null;
   fullName: string;
   passportNumber: string;
   dateOfBirth: string;
@@ -219,23 +230,17 @@ export default function AdminStudentsPage() {
 
   const activeCurrency = getCurrencyForCountry(formCountry);
 
-  const getUniversityLogo = (universityName?: string, country?: string) => {
+  const getUniversityLogo = (universityName?: string, serverLogo?: string) => {
+    if (serverLogo && serverLogo.trim()) return serverLogo.trim();
     const key = (universityName || "").trim().toLowerCase();
     if (key && uniLogoMap[key]) return uniLogoMap[key];
-    // Partial match if university name has slight variation
     if (key) {
       const partial = Object.entries(uniLogoMap).find(
         ([k]) => k.includes(key) || key.includes(k)
       );
       if (partial) return partial[1];
     }
-    if (
-      key.includes("mongol") ||
-      (country || "").trim().toLowerCase() === "mongolia"
-    ) {
-      return "/uploads/university_logos/1796464542073-70-LOGO-NEW_jpg__2_.webp";
-    }
-    return "/images/logo/fav.webp";
+    return "";
   };
 
   const handleCountryFilter = (c: string) => {
@@ -1316,246 +1321,87 @@ export default function AdminStudentsPage() {
         </div>
       )}
 
-      {/* 6. Modal: Official Verified Admission Letter Print Preview (A4 Size) */}
-      {letterStudent && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:static print:inset-auto print:bg-white print:p-0 print:block">
-          <style>{`
-            @media print {
-              @page {
-                size: A4 portrait;
-                margin: 10mm;
-              }
-              body * {
-                visibility: hidden !important;
-              }
-              #printable-a4-letter,
-              #printable-a4-letter * {
-                visibility: visible !important;
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-              }
-              #printable-a4-letter {
-                position: fixed !important;
-                left: 0 !important;
-                top: 0 !important;
-                width: 190mm !important;
-                min-height: 277mm !important;
-                margin: 0 !important;
-                padding: 10mm 12mm !important;
-                box-shadow: none !important;
-                border: none !important;
-                border-radius: 0 !important;
-                background: #ffffff !important;
-                display: flex !important;
-                flex-direction: column !important;
-                justify-content: space-between !important;
-              }
-            }
-          `}</style>
-          <div className="bg-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden border border-slate-300 animate-in fade-in zoom-in-95 max-h-[94vh] flex flex-col print:bg-white print:border-none print:shadow-none print:max-h-none print:max-w-none print:rounded-none">
-            <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-white flex items-center justify-between shrink-0 print:hidden">
-              <span className="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
-                <FileCheck2 className="w-4 h-4 text-emerald-600" />
-                <span>Verified Admission Letter — A4 Print Preview (210 × 297 mm)</span>
-              </span>
-              <div className="flex items-center space-x-2">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-3.5 py-1.5 bg-[#002147] hover:bg-[#0c396d] text-white rounded-lg font-bold text-xs flex items-center space-x-1.5 cursor-pointer shadow-xs"
-                >
-                  <Printer className="w-3.5 h-3.5 text-[#ffdf00]" />
-                  <span>Print / Save A4 PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLetterStudent(null)}
-                  className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+      {/* 6. Modal: Official Verified Admission Letter Print Preview (Dynamic Dual-Logo A4 Size) */}
+      {letterStudent && (() => {
+        const curr = letterStudent.liveFeeSummary?.currency || letterStudent.currencyCode || getCurrencyForCountry(letterStudent.country);
+        const isINR = curr === "INR";
+        const fsSum = letterStudent.feeStructure
+          ? isINR
+            ? (letterStudent.feeStructure.tuitionINR || 0) +
+              (letterStudent.feeStructure.hostelINR || 0) +
+              (letterStudent.feeStructure.messINR || 0) +
+              (letterStudent.feeStructure.registrationINR || 0)
+            : (letterStudent.feeStructure.tuitionUSD || 0) +
+              (letterStudent.feeStructure.hostelUSD || 0) +
+              (letterStudent.feeStructure.messUSD || 0) +
+              (letterStudent.feeStructure.registrationUSD || 0)
+          : 0;
+        const totalPackageFee =
+          letterStudent.liveFeeSummary?.total ??
+          (fsSum > 0 ? fsSum : isINR ? letterStudent.totalFeesINR || 0 : letterStudent.totalFeesUSD || 0);
+        const amountPaid =
+          letterStudent.liveFeeSummary?.paid ??
+          (isINR ? letterStudent.paidFeesINR || 0 : letterStudent.paidFeesUSD || 0);
+        const balanceDue = Math.max(0, totalPackageFee - amountPaid);
+        const enrollmentDate = letterStudent.createdAt
+          ? new Date(letterStudent.createdAt).toLocaleDateString("en-GB")
+          : new Date().toLocaleDateString("en-GB");
+
+        return (
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 print:static print:inset-auto print:bg-white print:p-0 print:block">
+            <div className="bg-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden border border-slate-300 animate-in fade-in zoom-in-95 max-h-[94vh] flex flex-col print:bg-white print:border-none print:shadow-none print:max-h-none print:max-w-none print:rounded-none">
+              <div className="p-3.5 sm:p-4 border-b border-slate-200 bg-white flex items-center justify-between shrink-0 print:hidden">
+                <span className="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
+                  <FileCheck2 className="w-4 h-4 text-emerald-600" />
+                  <span>Enrollment &amp; Provisional Admission Letter — A4 (210 × 297 mm)</span>
+                </span>
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="px-3.5 py-1.5 bg-[#002147] hover:bg-[#0c396d] text-white rounded-lg font-bold text-xs flex items-center space-x-1.5 cursor-pointer shadow-xs"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-[#ffdf00]" />
+                    <span>Print / Save A4 PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLetterStudent(null)}
+                    className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* A4 Sheet Wrapper */}
-            <div className="overflow-y-auto flex-1 p-4 sm:p-6 flex justify-center print:p-0 print:overflow-visible">
-              <div
-                id="printable-a4-letter"
-                className="w-[210mm] min-h-[297mm] bg-white text-black p-[14mm_18mm_12mm_18mm] shadow-2xl border border-slate-300 relative box-border flex flex-col justify-between print:w-full print:min-h-[277mm] print:shadow-none print:border-none"
-                style={{ fontFamily: "'Times New Roman', Times, serif" }}
-              >
-                <div>
-                  {/* Official Header: University Logo (Left) + Rare Education Letterhead (Center) + Crest (Right) */}
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="w-20 h-20 shrink-0 flex items-center justify-center">
-                      <img
-                        src={getUniversityLogo(letterStudent.university, letterStudent.country)}
-                        alt={`${letterStudent.university} Logo`}
-                        className="max-w-full max-h-full object-contain"
-                      />
-                    </div>
-
-                    <div className="text-center flex-1">
-                      <h1 className="text-[15pt] font-black tracking-wide text-[#002147] uppercase font-serif leading-tight">
-                        RARE EDUCATION CONSULTANCY PVT LTD
-                      </h1>
-                      <p className="text-[9.5pt] font-bold text-slate-800 mt-0.5 font-serif">
-                        Overseas Medical Admissions &amp; University Liaison Desk
-                      </p>
-                      <p className="text-[8.5pt] text-gray-700 mt-1 font-serif">
-                        H.No.35, Near Canara Bank, PO: Khanapara, Dispur, Kamrup Metro, Assam 781022
-                      </p>
-                      <p className="text-[8pt] text-gray-700 font-serif">
-                        Phone: +91 8707525025 | E-mail: info@rareeducation.in | Website: https://rareeducation.in
-                      </p>
-                    </div>
-
-                    <div className="w-20 h-20 shrink-0 flex items-center justify-center">
-                      <img
-                        src="/images/letters/letterhead_logo.webp"
-                        alt="Rare Education Crest"
-                        className="max-w-full max-h-full object-contain"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Horizontal Divider */}
-                  <hr className="border-t-2 border-[#002147] my-3.5" />
-
-                  {/* Ref & Date Row */}
-                  <div className="flex justify-between items-center text-[10pt] font-bold font-serif mb-5">
-                    <span>Ref: {letterStudent.admissionRefNo}</span>
-                    <span>Date: {new Date().toLocaleDateString("en-GB")}</span>
-                  </div>
-
-                  {/* Document Title */}
-                  <div className="text-center my-4">
-                    <h2 className="text-[13.5pt] font-black text-[#002147] tracking-wider uppercase font-serif underline underline-offset-4">
-                      PROVISIONAL ADMISSION LETTER
-                    </h2>
-                    <p className="text-[9.5pt] font-semibold text-gray-700 mt-1 font-serif">
-                      {letterStudent.university} • Republic of {letterStudent.country}
-                    </p>
-                  </div>
-
-                  {/* Letter Content Body */}
-                  <div className="text-[10.5pt] text-justify leading-[1.65] space-y-4 font-serif text-black mt-5">
-                    <p className="font-semibold">
-                      This is to certify that the candidate, as per the verified personal credentials provided below:
-                    </p>
-
-                    {/* Classic Student Details Table */}
-                    <table className="w-full text-[10.5pt] my-2 font-serif border-collapse">
-                      <tbody>
-                        <tr>
-                          <td className="w-40 py-1 font-bold">Full Name</td>
-                          <td className="w-4 py-1">:</td>
-                          <td className="py-1 font-bold uppercase text-black">
-                            {letterStudent.fullName}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 font-bold">Date of Birth</td>
-                          <td className="py-1">:</td>
-                          <td className="py-1">{letterStudent.dateOfBirth || "N/A"}</td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 font-bold">Nationality</td>
-                          <td className="py-1">:</td>
-                          <td className="py-1 uppercase">
-                            INDIAN{letterStudent.state ? ` (${letterStudent.state})` : ""}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 font-bold">Passport Number</td>
-                          <td className="py-1">:</td>
-                          <td className="py-1 font-mono font-bold">
-                            {letterStudent.passportNumber}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 font-bold">University</td>
-                          <td className="py-1">:</td>
-                          <td className="py-1 font-bold text-[#002147]">
-                            {letterStudent.university}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 font-bold">Program / Course</td>
-                          <td className="py-1">:</td>
-                          <td className="py-1">{letterStudent.course}</td>
-                        </tr>
-                        <tr>
-                          <td className="py-1 font-bold">Academic Session</td>
-                          <td className="py-1">:</td>
-                          <td className="py-1">{letterStudent.intakeYear || "2026-2027"}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-
-                    <p>
-                      has been provisionally enrolled and accepted through <strong>Rare Education Consultancy Pvt Ltd</strong> for admission to <strong>{letterStudent.university}</strong>, for the{" "}
-                      <strong>{letterStudent.course || "Bachelor of Medicine and Bachelor of Surgery (MBBS)"}</strong>{" "}
-                      Program, conducted in 100% English Medium, for the{" "}
-                      <strong>{letterStudent.intakeYear || "2026–2027"} Academic Session</strong>.
-                    </p>
-
-                    <p>
-                      The partner medical university is fully recognized by the Ministry of Higher Education, the World Directory of Medical Schools (WDOMS / FAIMER), WHO, and adheres to National Medical Commission (NMC) India regulations.
-                    </p>
-
-                    <p>
-                      Rare Education confirms that the candidate&apos;s submitted educational certificates, passport, and NEET-UG qualifying score (where applicable) have been authenticated for foreign medical admission, visa invitation processing, and educational loan verification.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Bottom Signature & Verified QR Code Block */}
-                <div className="pt-6 border-t border-gray-300 mt-6 flex justify-between items-end print:break-inside-avoid">
-                  {/* Authorized Signatory */}
-                  <div className="space-y-1 font-serif">
-                    <div className="h-14 flex items-end">
-                      <img
-                        src="/images/letters/signature.webp"
-                        alt="Authorized Signature"
-                        className="h-12 w-auto object-contain"
-                      />
-                    </div>
-                    <p className="text-[11pt] font-black text-black">
-                      Rahul Sharma (Rahul Sir)
-                    </p>
-                    <p className="text-[9pt] italic text-gray-800 max-w-xs">
-                      Director &amp; Authorized Signatory
-                    </p>
-                    <p className="text-[8.5pt] font-bold text-[#002147] uppercase">
-                      Rare Education Consultancy Pvt Ltd
-                    </p>
-                  </div>
-
-                  {/* QR Verification Seal */}
-                  <div className="text-center flex flex-col items-center">
-                    <div className="w-24 h-24 p-1.5 border border-gray-400 bg-white rounded flex items-center justify-center">
-                      <img
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(
-                          `https://rareeducation.in/verify?ref=${letterStudent.admissionRefNo}`
-                        )}`}
-                        alt="Verification QR Code"
-                        className="w-full h-full object-contain"
-                      />
-                    </div>
-                    <span className="text-[7pt] font-bold uppercase tracking-wider text-gray-700 mt-1 font-serif">
-                      Document Verification
-                    </span>
-                    <span className="text-[6.5pt] font-mono text-gray-500">
-                      {letterStudent.admissionRefNo}
-                    </span>
-                  </div>
-                </div>
+              <div className="overflow-y-auto flex-1 p-4 sm:p-6 flex justify-center print:p-0 print:overflow-visible">
+                <ProvisionalAdmissionLetterA4
+                  studentId={letterStudent.studentCode || letterStudent.admissionRefNo}
+                  admissionRefNo={letterStudent.admissionRefNo}
+                  enrollmentDate={enrollmentDate}
+                  fullName={letterStudent.fullName}
+                  passportNumber={letterStudent.passportNumber}
+                  dateOfBirth={letterStudent.dateOfBirth}
+                  nationality={`INDIAN${letterStudent.state ? ` (${letterStudent.state})` : ""}`}
+                  universityName={letterStudent.university}
+                  country={letterStudent.country}
+                  universityLogoUrl={getUniversityLogo(
+                    letterStudent.university,
+                    letterStudent.universityLogo
+                  )}
+                  courseName={letterStudent.course}
+                  academicSession={letterStudent.intakeYear || "2026-2027"}
+                  enrollmentStatus={letterStudent.isActive ? "Active Enrollment" : "Inactive"}
+                  currency={curr}
+                  totalPackageFee={totalPackageFee}
+                  amountPaid={amountPaid}
+                  balanceDue={balanceDue}
+                />
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

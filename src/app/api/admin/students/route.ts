@@ -7,6 +7,8 @@ import StudentFeeAccount, {
   IStudentFeeItem,
   recalculateFeeAccountBalances,
 } from "@/models/StudentFeeAccount";
+import PortalUniversity from "@/models/PortalUniversity";
+import PortalCountry from "@/models/PortalCountry";
 
 export async function GET(req: NextRequest) {
   try {
@@ -32,15 +34,83 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const students = await StudentPortalAccount.find(query).sort({ createdAt: -1 });
-
-    // Aggregate statistics efficiently using MongoDB aggregation
-    const [totalStudents, stageCounts] = await Promise.all([
+    const [studentsRaw, totalStudents, stageCounts, portalUnis, portalCountries] = await Promise.all([
+      StudentPortalAccount.find(query).sort({ createdAt: -1 }).lean(),
       StudentPortalAccount.countDocuments({}),
       StudentPortalAccount.aggregate([
         { $group: { _id: "$stage", count: { $sum: 1 } } },
       ]),
+      PortalUniversity.find({}).select("name logoUrl").lean(),
+      PortalCountry.find({}).select("name currencyCode").lean(),
     ]);
+
+    const studentIds = studentsRaw.map((s) => s._id);
+    const feeAccounts = await StudentFeeAccount.find({
+      studentId: { $in: studentIds },
+    })
+      .select("studentId currency items")
+      .lean();
+
+    const uniLogoLookup = new Map<string, string>();
+    for (const u of portalUnis) {
+      if (u.name && u.logoUrl) {
+        uniLogoLookup.set(u.name.trim().toLowerCase(), u.logoUrl);
+      }
+    }
+
+    const countryCurrencyLookup = new Map<string, string>();
+    for (const c of portalCountries) {
+      if (c.name && c.currencyCode) {
+        countryCurrencyLookup.set(c.name.trim().toLowerCase(), c.currencyCode.toUpperCase());
+      }
+    }
+
+    const feeAccountMap = new Map(feeAccounts.map((a) => [String(a.studentId), a]));
+
+    const students = studentsRaw.map((s) => {
+      const uniKey = (s.university || "").trim().toLowerCase();
+      let universityLogo = uniLogoLookup.get(uniKey) || "";
+      if (!universityLogo && uniKey) {
+        for (const [k, v] of uniLogoLookup.entries()) {
+          if (k.includes(uniKey) || uniKey.includes(k)) {
+            universityLogo = v;
+            break;
+          }
+        }
+      }
+
+      const cKey = (s.country || "").trim().toLowerCase();
+      const currencyCode =
+        countryCurrencyLookup.get(cKey) || (cKey === "india" ? "INR" : "USD");
+
+      const acc = feeAccountMap.get(String(s._id));
+      let liveFeeSummary: { total: number; paid: number; due: number; currency: string } | null =
+        null;
+      if (acc && Array.isArray(acc.items) && acc.items.length > 0) {
+        const activeYear = Number(s.currentAcademicYear || 1);
+        const filtered = acc.items.filter((it) => Number(it.yearNumber || 1) === activeYear);
+        const yearItems = filtered.length > 0 ? filtered : acc.items;
+        const total = yearItems.reduce(
+          (sum, it) =>
+            sum + Math.max(0, Number(it.payableAmount || 0) + Number(it.approvedAdjustments || 0)),
+          0
+        );
+        const paid = yearItems.reduce((sum, it) => sum + Number(it.approvedPaid || 0), 0);
+        liveFeeSummary = {
+          total,
+          paid,
+          due: Math.max(0, total - paid),
+          currency: (acc.currency || currencyCode).toUpperCase(),
+        };
+      }
+
+      return {
+        ...s,
+        universityLogo,
+        currencyCode,
+        liveFeeSummary,
+      };
+    });
 
     const stageMap: Record<string, number> = {};
     for (const item of stageCounts) {
