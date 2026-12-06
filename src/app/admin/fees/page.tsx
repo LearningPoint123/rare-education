@@ -69,6 +69,24 @@ function getStudentFeeInfo(s: StudentAccount) {
   return { isINR, curr, total, paid, due, fmt };
 }
 
+function getComponentAmountForStudent(s: StudentAccount | undefined, feeType: string): number {
+  if (!s) return 0;
+  const info = getStudentFeeInfo(s);
+  const fs = s.feeStructure;
+  const tuition = info.isINR ? fs?.tuitionINR || 0 : fs?.tuitionUSD || 0;
+  const hostel = info.isINR ? fs?.hostelINR || 0 : fs?.hostelUSD || 0;
+  const mess = info.isINR ? fs?.messINR || 0 : fs?.messUSD || 0;
+  const reg = info.isINR ? fs?.registrationINR || 0 : fs?.registrationUSD || 0;
+
+  if (feeType === "Tuition Fee") return tuition || info.due;
+  if (feeType === "Hostel Fee") return hostel || info.due;
+  if (feeType === "Mess Fee") return mess || info.due;
+  if (feeType === "Hostel & Mess Fee") return hostel + mess || info.due;
+  if (feeType === "Visa & Registration") return reg || info.due;
+  if (feeType === "Full Annual Package") return info.due || info.total;
+  return info.due || info.total;
+}
+
 interface PaymentRecord {
   _id: string;
   studentId: string;
@@ -598,7 +616,13 @@ export default function AdminFeesPage() {
                 <select
                   required
                   value={recordStudentId}
-                  onChange={(e) => setRecordStudentId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setRecordStudentId(nextId);
+                    const nextStu = students.find((st) => st._id === nextId);
+                    const autoAmt = getComponentAmountForStudent(nextStu, recordFeeType);
+                    if (autoAmt > 0) setRecordAmount(autoAmt);
+                  }}
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
                 >
                   {students.map((s) => {
@@ -615,18 +639,39 @@ export default function AdminFeesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="font-semibold text-slate-700">Fee Component:</label>
-                  <select
-                    value={recordFeeType}
-                    onChange={(e) => setRecordFeeType(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
-                  >
-                    <option value="Tuition Fee">Tuition Fee</option>
-                    <option value="Hostel &amp; Mess Fee">Hostel &amp; Mess Fee</option>
-                    <option value="Visa &amp; Registration">Visa &amp; Registration</option>
-                    <option value="Installment 1">Installment 1</option>
-                    <option value="Installment 2">Installment 2</option>
-                    <option value="Full Annual Package">Full Annual Package</option>
-                  </select>
+                  {(() => {
+                    const sel = students.find((st) => st._id === recordStudentId);
+                    const info = sel ? getStudentFeeInfo(sel) : null;
+                    const fs = sel?.feeStructure;
+                    const tuition = info ? (info.isINR ? fs?.tuitionINR || 0 : fs?.tuitionUSD || 0) : 0;
+                    const hostel = info ? (info.isINR ? fs?.hostelINR || 0 : fs?.hostelUSD || 0) : 0;
+                    const mess = info ? (info.isINR ? fs?.messINR || 0 : fs?.messUSD || 0) : 0;
+                    const reg = info ? (info.isINR ? fs?.registrationINR || 0 : fs?.registrationUSD || 0) : 0;
+                    const f = (v: number) => (info ? info.fmt(v) : String(v));
+                    return (
+                      <select
+                        value={recordFeeType}
+                        onChange={(e) => {
+                          const nextComp = e.target.value;
+                          setRecordFeeType(nextComp);
+                          const autoAmt = getComponentAmountForStudent(sel, nextComp);
+                          if (autoAmt > 0) setRecordAmount(autoAmt);
+                        }}
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      >
+                        <option value="Tuition Fee">Tuition Fee ({f(tuition)})</option>
+                        <option value="Hostel Fee">Hostel Fee ({f(hostel)})</option>
+                        <option value="Mess Fee">Mess Fee ({f(mess)})</option>
+                        <option value="Hostel & Mess Fee">Hostel &amp; Mess Fee ({f(hostel + mess)})</option>
+                        <option value="Visa & Registration">Visa &amp; Registration ({f(reg)})</option>
+                        <option value="Full Annual Package">
+                          Full Annual Package (Due: {info ? info.fmt(info.due) : "0"})
+                        </option>
+                        <option value="Installment 1">Installment 1 (Custom)</option>
+                        <option value="Installment 2">Installment 2 (Custom)</option>
+                      </select>
+                    );
+                  })()}
                 </div>
 
                 <div className="space-y-1">
