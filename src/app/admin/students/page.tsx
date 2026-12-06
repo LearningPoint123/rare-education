@@ -1392,7 +1392,7 @@ export default function AdminStudentsPage() {
                     type="text"
                     value={formRefNo}
                     onChange={(e) => setFormRefNo(e.target.value)}
-                    placeholder="e.g. UG/MBBS/MNU/2026/029"
+                    placeholder="e.g. MBBS/MNU/2026/029"
                     className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono"
                   />
                 </div>

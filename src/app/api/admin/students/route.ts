@@ -34,6 +34,24 @@ export async function GET(req: NextRequest) {
       ];
     }
 
+    // Strip legacy "UG/" prefix from existing students so all refs start cleanly with "MBBS/..."
+    await StudentPortalAccount.updateMany(
+      { admissionRefNo: { $regex: /^UG\/MBBS\//i } },
+      [
+        {
+          $set: {
+            admissionRefNo: {
+              $replaceOne: {
+                input: "$admissionRefNo",
+                find: "UG/MBBS/",
+                replacement: "MBBS/",
+              },
+            },
+          },
+        },
+      ]
+    ).catch(() => {});
+
     const [studentsRaw, totalStudents, stageCounts, portalUnis, portalCountries] = await Promise.all([
       StudentPortalAccount.find(query).sort({ createdAt: -1 }).lean(),
       StudentPortalAccount.countDocuments({}),
@@ -165,10 +183,20 @@ export async function POST(req: NextRequest) {
 
     const count = await StudentPortalAccount.countDocuments();
     const uniCode = body.university
-      ? body.university.split(" ").map((w: string) => w[0]).join("").toUpperCase().substring(0, 4)
+      ? String(body.university)
+          .replace(/[^a-zA-Z0-9\s]/g, " ")
+          .trim()
+          .split(/\s+/)
+          .filter((w) => w && !["of", "the", "and", "in", "for"].includes(w.toLowerCase()))
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase()
+          .substring(0, 4) || "UNI"
       : "MED";
-    const defaultRefNo = `UG/MBBS/${uniCode}/2026/${String(count + 25).padStart(3, "0")}`;
-    const admissionRefNo = String(body.admissionRefNo || defaultRefNo).trim();
+    const defaultRefNo = `MBBS/${uniCode}/${new Date().getFullYear()}/${String(count + 25).padStart(3, "0")}`;
+    const admissionRefNo = String(body.admissionRefNo || defaultRefNo)
+      .trim()
+      .replace(/^UG\//i, "");
 
     // Fees calculation
     const feeStructure = body.feeStructure || {

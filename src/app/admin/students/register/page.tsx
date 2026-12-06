@@ -1157,7 +1157,7 @@ export default function RegisterNewCandidatePage() {
                 type="text"
                 value={formRefNo}
                 onChange={(e) => setFormRefNo(e.target.value)}
-                placeholder="e.g. UG/MBBS/SSMU/2026/042"
+                placeholder="e.g. MBBS/MNU/2026/029"
                 className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>

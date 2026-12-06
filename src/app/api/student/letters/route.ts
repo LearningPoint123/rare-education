@@ -109,9 +109,13 @@ export async function GET(req: NextRequest) {
       balanceDue = Math.max(0, totalPackageFee - amountPaid);
     }
 
+    const letterRef = (officialLetter?.refNumber || student.admissionRefNo || "").replace(
+      /^UG\//i,
+      ""
+    );
     return NextResponse.json({
       success: true,
-      student,
+      student: { ...student, admissionRefNo: letterRef || student.admissionRefNo },
       officialLetter,
       universityLogo,
       feeSummary: {
