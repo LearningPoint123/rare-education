@@ -44,6 +44,16 @@ interface StudentData {
   paidFeesINR: number;
   dueFeesUSD: number;
   dueFeesINR: number;
+  feeStructure?: {
+    tuitionUSD?: number;
+    hostelUSD?: number;
+    messUSD?: number;
+    registrationUSD?: number;
+    tuitionINR?: number;
+    hostelINR?: number;
+    messINR?: number;
+    registrationINR?: number;
+  };
   assignedCoordinator?: string;
   emergencyContact?: string;
   avatar?: string;
@@ -260,7 +270,7 @@ export default function StudentDashboardPage() {
               </div>
 
               <Link
-                href="/student/fees"
+                href="/student/university-fees"
                 className="text-xs font-bold text-[#002147] hover:underline flex items-center space-x-1"
               >
                 <span>Full Ledger</span>
@@ -268,54 +278,72 @@ export default function StudentDashboardPage() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-                  Total Annual Fee
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                  ₹{student.totalFeesINR?.toLocaleString()}
-                </div>
-                <span className="text-[10px] text-slate-500 font-semibold font-mono">
-                  ~${student.totalFeesUSD?.toLocaleString()} USD
-                </span>
-              </div>
+            {(() => {
+              const isINR = (student.country || "").trim().toLowerCase() === "india";
+              const curr = isINR ? "INR" : "USD";
+              const fs = student.feeStructure;
+              const fsSum = fs
+                ? isINR
+                  ? (fs.tuitionINR || 0) + (fs.hostelINR || 0) + (fs.messINR || 0) + (fs.registrationINR || 0)
+                  : (fs.tuitionUSD || 0) + (fs.hostelUSD || 0) + (fs.messUSD || 0) + (fs.registrationUSD || 0)
+                : 0;
+              const totalFee = fsSum > 0 ? fsSum : isINR ? student.totalFeesINR || 0 : student.totalFeesUSD || 0;
+              const paidFee = isINR ? student.paidFeesINR || 0 : student.paidFeesUSD || 0;
+              const dueFee = Math.max(0, totalFee - paidFee);
+              const fmt = (v: number) =>
+                isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
 
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
-                <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
-                  Total Paid Fees
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
-                  ₹{student.paidFeesINR?.toLocaleString()}
-                </div>
-                <span className="text-[10px] text-emerald-600 font-semibold font-mono">
-                  Verified Receipts Issued
-                </span>
-              </div>
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                    <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                      Total 1-Year Fee ({curr})
+                    </span>
+                    <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                      {fmt(totalFee)}
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-semibold font-mono">
+                      Direct University Package ({student.country})
+                    </span>
+                  </div>
 
-              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
-                <span className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block">
-                  Remaining Due
-                </span>
-                <div className="text-xl sm:text-2xl font-black text-amber-700 mt-1">
-                  ₹{student.dueFeesINR?.toLocaleString()}
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
+                      Approved Paid ({curr})
+                    </span>
+                    <div className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
+                      {fmt(paidFee)}
+                    </div>
+                    <span className="text-[10px] text-emerald-600 font-semibold font-mono">
+                      Verified by Super Admin
+                    </span>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+                    <span className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block">
+                      Remaining Due ({curr})
+                    </span>
+                    <div className="text-xl sm:text-2xl font-black text-amber-700 mt-1">
+                      {fmt(dueFee)}
+                    </div>
+                    <span className="text-[10px] text-amber-700 font-semibold font-mono">
+                      Flexible installments
+                    </span>
+                  </div>
                 </div>
-                <span className="text-[10px] text-amber-700 font-semibold font-mono">
-                  Flexible installments
-                </span>
-              </div>
-            </div>
+              );
+            })()}
 
             <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-xs text-slate-600">
-                <span className="font-bold text-slate-900">Need to deposit remaining fees? </span>
-                Pay online using verified Indian UPI QR, Bank Wire Transfer (NEFT/RTGS), or upload your receipt.
+                <span className="font-bold text-slate-900">Already paid university fees? </span>
+                Submit your UTR / Transaction Reference &amp; Receipt image for Super Admin verification.
               </div>
               <Link
-                href="/student/fees"
+                href="/student/university-fees?submit=1"
                 className="px-4 py-2 bg-[#002147] hover:bg-[#0c396d] text-white rounded-xl text-xs font-bold shrink-0 transition-colors cursor-pointer"
               >
-                Pay Now &rarr;
+                Submit Payment Proof &rarr;
               </Link>
             </div>
           </div>

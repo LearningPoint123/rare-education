@@ -400,14 +400,22 @@ export default function AdminFeesPage() {
                 <tr className="border-b border-slate-200 text-slate-500 text-[11px] font-bold uppercase tracking-wider bg-slate-50/60">
                   <th className="py-3 px-4">Student &amp; Passport</th>
                   <th className="py-3 px-4">Country &amp; University</th>
-                  <th className="py-3 px-4">Total Fee (INR)</th>
-                  <th className="py-3 px-4">Paid (INR)</th>
+                  <th className="py-3 px-4">Total Fee</th>
+                  <th className="py-3 px-4">Paid</th>
                   <th className="py-3 px-4">Due Balance</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {students.map((s) => (
+                {students.map((s) => {
+                  const isINR = (s.country || "").trim().toLowerCase() === "india";
+                  const curr = isINR ? "INR" : "USD";
+                  const total = isINR ? s.totalFeesINR || 0 : s.totalFeesUSD || 0;
+                  const paid = isINR ? s.paidFeesINR || 0 : s.paidFeesUSD || 0;
+                  const due = Math.max(0, total - paid);
+                  const fmt = (v: number) =>
+                    isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
+                  return (
                   <tr key={s._id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3 px-4">
                       <div className="font-bold text-slate-900">{s.fullName}</div>
@@ -421,20 +429,20 @@ export default function AdminFeesPage() {
                       <div className="text-[10px] text-slate-500">{s.country} • {s.intakeYear}</div>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">
-                      ₹{s.totalFeesINR?.toLocaleString()}
+                      {fmt(total)}
                     </td>
                     <td className="py-3 px-4 font-bold text-emerald-700">
-                      ₹{s.paidFeesINR?.toLocaleString()}
+                      {fmt(paid)}
                     </td>
                     <td className="py-3 px-4 font-bold text-amber-700">
-                      ₹{s.dueFeesINR?.toLocaleString()}
+                      {fmt(due)}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <button
                         type="button"
                         onClick={() => {
                           setRecordStudentId(s._id);
-                          setRecordAmount(s.dueFeesINR > 0 ? s.dueFeesINR : 50000);
+                          setRecordAmount(due > 0 ? due : isINR ? 50000 : 500);
                           setRecordModalOpen(true);
                         }}
                         className="px-3 py-1 bg-slate-100 hover:bg-[#002147] hover:text-white text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
@@ -443,7 +451,8 @@ export default function AdminFeesPage() {
                       </button>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

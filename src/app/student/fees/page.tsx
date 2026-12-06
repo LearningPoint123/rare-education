@@ -212,131 +212,144 @@ export default function StudentFeesPage() {
         </button>
       </div>
 
-      {/* 2. Three Financial Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Total Fee */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
-            Total Academic Year Fee
-          </span>
-          <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            ₹{student.totalFeesINR?.toLocaleString()}
-          </div>
-          <p className="text-[11px] text-slate-500 mt-1 font-mono">
-            ~${student.totalFeesUSD?.toLocaleString()} USD (Contractor Guaranteed)
-          </p>
-        </div>
+      {/* 2. Three Financial Metric Cards (Dynamic University Currency) */}
+      {(() => {
+        const isINR = (student.country || "").trim().toLowerCase() === "india";
+        const curr = isINR ? "INR" : "USD";
+        const fs = student.feeStructure;
+        const fsSum = fs
+          ? isINR
+            ? (fs.tuitionINR || 0) + (fs.hostelINR || 0) + (fs.messINR || 0) + (fs.registrationINR || 0)
+            : (fs.tuitionUSD || 0) + (fs.hostelUSD || 0) + (fs.messUSD || 0) + (fs.registrationUSD || 0)
+          : 0;
+        const totalFee = fsSum > 0 ? fsSum : isINR ? student.totalFeesINR || 0 : student.totalFeesUSD || 0;
+        const paidFee = isINR ? student.paidFeesINR || 0 : student.paidFeesUSD || 0;
+        const dueFee = Math.max(0, totalFee - paidFee);
+        const pct = totalFee > 0 ? Math.min(100, Math.round((paidFee / totalFee) * 100)) : 0;
+        const fmt = (v: number) =>
+          isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
 
-        {/* Paid Fee */}
-        <div className="bg-white rounded-3xl p-6 border border-emerald-200 bg-gradient-to-br from-white to-emerald-50/40 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
-              Fees Paid to Date
-            </span>
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-              {paidPercent}% Cleared
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">
-            ₹{student.paidFeesINR?.toLocaleString()}
-          </div>
-          <p className="text-[11px] text-emerald-600 mt-1 font-mono">
-            ~${student.paidFeesUSD?.toLocaleString()} USD verified
-          </p>
-        </div>
+        return (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {/* Total Fee */}
+              <div className="bg-white rounded-3xl p-6 border border-slate-200/90 shadow-xs">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  Total 1-Year Fee ({curr})
+                </span>
+                <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
+                  {fmt(totalFee)}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1 font-mono">
+                  Official University Fee ({student.country})
+                </p>
+              </div>
 
-        {/* Remaining Due */}
-        <div className="bg-white rounded-3xl p-6 border border-amber-200 bg-gradient-to-br from-white to-amber-50/40 shadow-xs">
-          <span className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block">
-            Current Outstanding Balance
-          </span>
-          <div className="text-2xl sm:text-3xl font-black text-amber-700 mt-1">
-            ₹{student.dueFeesINR?.toLocaleString()}
-          </div>
-          <p className="text-[11px] text-amber-800 mt-1 font-mono">
-            ~${student.dueFeesUSD?.toLocaleString()} USD remaining
-          </p>
-        </div>
-      </div>
+              {/* Paid Fee */}
+              <div className="bg-white rounded-3xl p-6 border border-emerald-200 bg-gradient-to-br from-white to-emerald-50/40 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider block">
+                    Fees Paid to Date ({curr})
+                  </span>
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                    {pct}% Cleared
+                  </span>
+                </div>
+                <div className="text-2xl sm:text-3xl font-black text-emerald-700 mt-1">
+                  {fmt(paidFee)}
+                </div>
+                <p className="text-[11px] text-emerald-600 mt-1 font-mono">
+                  Verified by Super Admin
+                </p>
+              </div>
 
-      {/* Progress Bar */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-          <span>Fee Clearance Progress:</span>
-          <span>{paidPercent}% Paid</span>
-        </div>
-        <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
-          <div
-            className="h-full bg-gradient-to-r from-emerald-500 to-blue-600 rounded-full transition-all duration-500"
-            style={{ width: `${paidPercent}%` }}
-          />
-        </div>
-      </div>
-
-      {/* 3. Fee Structure Breakdown Card */}
-      <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h3 className="text-sm font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
-              <Building2 className="w-4 h-4 text-[#002147]" />
-              <span>Official University Fee Component Breakdown</span>
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              100% transparent fee items compliant with government university regulations
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              1. Tuition Fee (100% English)
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              ₹{(student.feeStructure?.tuitionINR || 285000).toLocaleString()}
+              {/* Remaining Due */}
+              <div className="bg-white rounded-3xl p-6 border border-amber-200 bg-gradient-to-br from-white to-amber-50/40 shadow-xs">
+                <span className="text-[11px] font-bold text-amber-900 uppercase tracking-wider block">
+                  Current Outstanding Balance ({curr})
+                </span>
+                <div className="text-2xl sm:text-3xl font-black text-amber-700 mt-1">
+                  {fmt(dueFee)}
+                </div>
+                <p className="text-[11px] text-amber-800 mt-1 font-mono">
+                  Remaining payable in {curr}
+                </p>
+              </div>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono">
-              ${student.feeStructure?.tuitionUSD || 3400} / Year
-            </span>
-          </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              2. Indian Managed Hostel
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              ₹{(student.feeStructure?.hostelINR || 50000).toLocaleString()}
+            {/* Progress Bar */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+                <span>Fee Clearance Progress:</span>
+                <span>{pct}% Paid</span>
+              </div>
+              <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-blue-600 rounded-full transition-all duration-500"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono">
-              ${student.feeStructure?.hostelUSD || 600} / Year (CCTV, Biometric)
-            </span>
-          </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              3. Authentic Indian Mess
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              ₹{(student.feeStructure?.messINR || 100000).toLocaleString()}
-            </div>
-            <span className="text-[11px] text-slate-500 font-mono">
-              ${student.feeStructure?.messUSD || 1200} / Year (3 Meals Daily)
-            </span>
-          </div>
+            {/* 3. Fee Structure Breakdown Card */}
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xs space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900 tracking-tight flex items-center space-x-2">
+                    <Building2 className="w-4 h-4 text-[#002147]" />
+                    <span>Official University Fee Component Breakdown ({curr})</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    100% transparent fee items compliant with government university regulations
+                  </p>
+                </div>
+              </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              4. Visa, Apostille &amp; Reg.
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              ₹{(student.feeStructure?.registrationINR || 65000).toLocaleString()}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    1. Tuition Fee (100% English)
+                  </span>
+                  <div className="text-lg font-black text-slate-900 mt-1">
+                    {fmt(isINR ? fs?.tuitionINR || 0 : fs?.tuitionUSD || 0)}
+                  </div>
+                  <span className="text-[11px] text-slate-500 font-mono">Annual Tuition</span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    2. Hostel Accommodation
+                  </span>
+                  <div className="text-lg font-black text-slate-900 mt-1">
+                    {fmt(isINR ? fs?.hostelINR || 0 : fs?.hostelUSD || 0)}
+                  </div>
+                  <span className="text-[11px] text-slate-500 font-mono">Annual Hostel</span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    3. Indian Mess
+                  </span>
+                  <div className="text-lg font-black text-slate-900 mt-1">
+                    {fmt(isINR ? fs?.messINR || 0 : fs?.messUSD || 0)}
+                  </div>
+                  <span className="text-[11px] text-slate-500 font-mono">3 Meals Daily</span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                    4. Visa, Medical &amp; Reg.
+                  </span>
+                  <div className="text-lg font-black text-slate-900 mt-1">
+                    {fmt(isINR ? fs?.registrationINR || 0 : fs?.registrationUSD || 0)}
+                  </div>
+                  <span className="text-[11px] text-slate-500 font-mono">Registration &amp; Docs</span>
+                </div>
+              </div>
             </div>
-            <span className="text-[11px] text-slate-500 font-mono">
-              ${student.feeStructure?.registrationUSD || 800} (Govt Stamping)
-            </span>
-          </div>
-        </div>
-      </div>
+          </>
+        );
+      })()}
 
       {/* 4. Payment History & Verified Receipts Table */}
       <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xs space-y-4">

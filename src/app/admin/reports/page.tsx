@@ -446,8 +446,28 @@ export default function AdminReportsPage() {
                           </span>
                         </td>
                         <td className="py-3 px-4 text-right">
-                          <p className="font-bold text-slate-900">₹{(s.paidFeesINR || 0).toLocaleString()} Paid</p>
-                          <p className="text-[10px] text-amber-700 font-semibold">Due: ₹{(s.dueFeesINR || 0).toLocaleString()}</p>
+                          {(() => {
+                            const curr = (
+                              s.liveFeeSummary?.currency ||
+                              s.currencyCode ||
+                              ((s.country || "").trim().toLowerCase() === "india" ? "INR" : "USD")
+                            ).toUpperCase();
+                            const isINR = curr === "INR";
+                            const paid =
+                              s.liveFeeSummary?.paid ??
+                              (isINR ? s.paidFeesINR || 0 : s.paidFeesUSD || 0);
+                            const due =
+                              s.liveFeeSummary?.due ??
+                              (isINR ? s.dueFeesINR || 0 : s.dueFeesUSD || 0);
+                            const fmt = (v: number) =>
+                              isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
+                            return (
+                              <>
+                                <p className="font-bold text-slate-900">{fmt(paid)} Paid</p>
+                                <p className="text-[10px] text-amber-700 font-semibold">Due: {fmt(due)}</p>
+                              </>
+                            );
+                          })()}
                         </td>
                       </tr>
                     ))
