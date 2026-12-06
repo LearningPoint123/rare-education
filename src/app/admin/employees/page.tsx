@@ -904,7 +904,7 @@ export default function EmployeesPage() {
                             </span>
                           ) : (
                             <span className="text-[10.5px] text-amber-900/80">
-                              Purana account — ek baar upar naya password save karein to yaha show hoga.
+                              Not stored for legacy accounts — enter &amp; save the password once above to display it here.
                             </span>
                           )}
                         </div>
