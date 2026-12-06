@@ -174,39 +174,68 @@ export default function StudentProfilePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const completionPercent = useMemo(() => {
-    const checks = [
+  const totalDocSlots = useMemo(
+    () => DOCUMENT_GROUPS.reduce((sum, g) => sum + g.items.length, 0),
+    []
+  );
+
+  const completionStats = useMemo(() => {
+    const fieldChecks = [
       Boolean(fullName.trim()),
       Boolean(passportNumber.trim() && !passportNumber.startsWith("PENDING-")),
       Boolean(dateOfBirth.trim()),
       Boolean(gender.trim()),
       Boolean(aadhaarNumber.trim()),
+      Boolean(panNumber.trim()),
       Boolean(email.trim()),
+      Boolean(whatsapp.trim()),
       Boolean(fatherName.trim()),
       Boolean(fatherPhone.trim()),
+      Boolean(motherName.trim()),
+      Boolean(motherPhone.trim()),
+      Boolean(emergencyContactName.trim()),
+      Boolean(emergencyContactRelation.trim()),
       Boolean(emergencyContact.trim()),
       Boolean(address.trim()),
       Boolean(state.trim()),
       Boolean(city.trim()),
-      Object.keys(documents).length > 0,
+      Boolean(pincode.trim()),
     ];
-    const done = checks.filter(Boolean).length;
-    return Math.round((done / checks.length) * 100);
+    const fieldsDone = fieldChecks.filter(Boolean).length;
+    const fieldsTotal = fieldChecks.length;
+    const docsDone = DOCUMENT_GROUPS.reduce(
+      (sum, g) => sum + g.items.filter((it) => Boolean(documents[it.key])).length,
+      0
+    );
+    const totalItems = fieldsTotal + totalDocSlots;
+    const completedItems = fieldsDone + docsDone;
+    const percent = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+    return { fieldsDone, fieldsTotal, docsDone, docsTotal: totalDocSlots, percent };
   }, [
     fullName,
     passportNumber,
     dateOfBirth,
     gender,
     aadhaarNumber,
+    panNumber,
     email,
+    whatsapp,
     fatherName,
     fatherPhone,
+    motherName,
+    motherPhone,
+    emergencyContactName,
+    emergencyContactRelation,
     emergencyContact,
     address,
     state,
     city,
+    pincode,
     documents,
+    totalDocSlots,
   ]);
+
+  const completionPercent = completionStats.percent;
 
   const handleUploadDoc = async (
     category: string,
@@ -365,9 +394,14 @@ export default function StudentProfilePage() {
               style={{ width: `${completionPercent}%` }}
             />
           </div>
-          <p className="text-[10px] text-slate-500 mt-1.5">
-            {Object.keys(documents).length} documents uploaded (private storage)
-          </p>
+          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mt-1.5 gap-2">
+            <span>
+              Details: <strong className="text-slate-800">{completionStats.fieldsDone}/{completionStats.fieldsTotal}</strong>
+            </span>
+            <span>
+              Docs: <strong className="text-slate-800">{completionStats.docsDone}/{completionStats.docsTotal}</strong>
+            </span>
+          </div>
         </div>
       </div>
 
