@@ -210,15 +210,47 @@ const SEED_LEADS = [
   },
 ];
 
+const DUMMY_SEED_EMAILS = [
+  "rahul.sharma@gmail.com",
+  "priya.patel.med@gmail.com",
+  "ankit.patna99@gmail.com",
+  "sneha.nair@gmail.com",
+  "zaid.med@gmail.com",
+  "rohan.deshmukh@gmail.com",
+  "tanvi.choudhary@gmail.com",
+  "amit.kumar.med@gmail.com",
+  "simran.kaur@gmail.com",
+  "aditya.raj@gmail.com",
+  "kavita.sen.kol@gmail.com",
+  "deepankar.roy.ghy@gmail.com",
+];
+
+const DUMMY_SEED_PHONES = [
+  "+91 98112 34567",
+  "+91 94280 12890",
+  "+91 97098 76543",
+  "+91 98471 23456",
+  "+91 98930 45678",
+  "+91 98220 87654",
+  "+91 94140 33445",
+  "+91 98390 11223",
+  "+91 98720 99887",
+  "+91 94311 55667",
+  "+91 98300 44556",
+  "+91 94350 22110",
+];
+
 export async function GET(request: NextRequest) {
   try {
     await dbConnect();
 
-    // Check count and auto-seed if empty
-    const count = await StudentLead.countDocuments();
-    if (count === 0) {
-      await StudentLead.insertMany(SEED_LEADS);
-    }
+    // Remove legacy dummy seed leads so only real website enquiries/students appear
+    await StudentLead.deleteMany({
+      $or: [
+        { email: { $in: DUMMY_SEED_EMAILS } },
+        { phone: { $in: DUMMY_SEED_PHONES } },
+      ],
+    });
 
     const { searchParams } = new URL(request.url);
     const country = searchParams.get("country");
