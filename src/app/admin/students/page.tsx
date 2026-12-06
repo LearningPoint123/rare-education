@@ -89,6 +89,14 @@ interface StudentRecord {
   };
   assignedCoordinator?: string;
   emergencyContact?: string;
+  documents?: Array<{
+    key: string;
+    category: string;
+    label: string;
+    storageKey: string;
+    fileName: string;
+    uploadedAt?: string;
+  }>;
   isActive: boolean;
 }
 
@@ -116,6 +124,7 @@ export default function AdminStudentsPage() {
   const [registerModalOpen, setRegisterModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
   const [letterStudent, setLetterStudent] = useState<StudentRecord | null>(null);
+  const [docsStudent, setDocsStudent] = useState<StudentRecord | null>(null);
   const [uniLogoMap, setUniLogoMap] = useState<Record<string, string>>({});
   const [portalCountries, setPortalCountries] = useState<
     Array<{ name: string; currencyCode?: string; flag?: string }>
@@ -739,6 +748,17 @@ export default function AdminStudentsPage() {
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                      {/* View Profile & Uploaded Documents Button */}
+                      <button
+                        type="button"
+                        onClick={() => setDocsStudent(s)}
+                        className="px-2 py-1 bg-emerald-50 hover:bg-emerald-700 hover:text-white text-emerald-800 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center space-x-1"
+                        title="View Complete Profile & Uploaded Documents"
+                      >
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>Docs ({s.documents?.length || 0})</span>
+                      </button>
+
                       {/* Print Letter Button */}
                       <button
                         type="button"
@@ -1402,6 +1422,170 @@ export default function AdminStudentsPage() {
           </div>
         );
       })()}
+      {/* 7. Modal: Student Complete Profile & Uploaded Documents Viewer (Super Admin & Employee) */}
+      {docsStudent && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] flex flex-col">
+            <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+              <div>
+                <h3 className="text-sm sm:text-base font-extrabold text-[#002147] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span>{docsStudent.fullName} — Complete Profile &amp; Documents</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
+                  Ref: {docsStudent.admissionRefNo} • {docsStudent.university} ({docsStudent.country})
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = docsStudent;
+                    setDocsStudent(null);
+                    openEditModal(target);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Edit Details</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDocsStudent(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 text-xs">
+              {/* Personal, Parent, Emergency & Address Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#002147] border-b border-slate-200 pb-1 mb-2">
+                    A. Personal &amp; Identification
+                  </div>
+                  <div><span className="text-slate-500">Full Name:</span> <strong className="text-slate-900">{docsStudent.fullName}</strong></div>
+                  <div><span className="text-slate-500">Passport No:</span> <strong className="font-mono text-blue-800">{docsStudent.passportNumber || "—"}</strong></div>
+                  <div><span className="text-slate-500">DOB / Gender:</span> <strong>{docsStudent.dateOfBirth || "—"}</strong> {docsStudent.gender ? `• ${docsStudent.gender}` : ""}</div>
+                  <div><span className="text-slate-500">Aadhaar No:</span> <strong className="font-mono">{docsStudent.aadhaarNumber || "—"}</strong></div>
+                  <div><span className="text-slate-500">PAN No:</span> <strong className="font-mono uppercase">{docsStudent.panNumber || "—"}</strong></div>
+                  <div><span className="text-slate-500">Phone / Email:</span> <strong>{docsStudent.phone || "—"}</strong> {docsStudent.email ? `• ${docsStudent.email}` : ""}</div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#002147] border-b border-slate-200 pb-1 mb-2">
+                    B, C &amp; D. Parent, Emergency &amp; Address
+                  </div>
+                  <div><span className="text-slate-500">Father:</span> <strong>{docsStudent.fatherName || "—"}</strong> {docsStudent.fatherPhone ? `(${docsStudent.fatherPhone})` : ""}</div>
+                  <div><span className="text-slate-500">Mother:</span> <strong>{docsStudent.motherName || "—"}</strong> {docsStudent.motherPhone ? `(${docsStudent.motherPhone})` : ""}</div>
+                  <div>
+                    <span className="text-slate-500">Emergency Contact:</span>{" "}
+                    <strong>
+                      {[docsStudent.emergencyContactName, docsStudent.emergencyContactRelation, docsStudent.emergencyContact]
+                        .filter(Boolean)
+                        .join(" • ") || "—"}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Address:</span>{" "}
+                    <strong>
+                      {[docsStudent.address, docsStudent.city, docsStudent.state, docsStudent.pincode]
+                        .filter(Boolean)
+                        .join(", ") || "—"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* Uploaded Documents Section */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                  <h4 className="text-sm font-extrabold text-[#002147]">
+                    Uploaded Student Documents ({docsStudent.documents?.length || 0})
+                  </h4>
+                  <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                    Secure Private Storage
+                  </span>
+                </div>
+
+                {!docsStudent.documents || docsStudent.documents.length === 0 ? (
+                  <div className="p-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-center text-slate-500">
+                    No documents uploaded yet by Employee or Student.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {docsStudent.documents.map((doc) => {
+                      const fileUrl = `/api/portal/files/${doc.storageKey}`;
+                      const isImage = /\.(jpg|jpeg|png|webp|gif)$/i.test(doc.fileName || doc.storageKey);
+                      return (
+                        <div
+                          key={doc.key || doc.storageKey}
+                          className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col justify-between"
+                        >
+                          {isImage ? (
+                            <a
+                              href={fileUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="block h-36 bg-slate-100 overflow-hidden border-b border-slate-100"
+                            >
+                              <img
+                                src={fileUrl}
+                                alt={doc.label || doc.fileName}
+                                className="w-full h-full object-cover hover:scale-105 transition-transform"
+                              />
+                            </a>
+                          ) : (
+                            <div className="h-24 bg-blue-50/70 border-b border-blue-100 flex flex-col items-center justify-center text-[#002147]">
+                              <FileCheck2 className="w-7 h-7 text-blue-700" />
+                              <span className="text-[10px] font-bold uppercase mt-1">PDF Document</span>
+                            </div>
+                          )}
+
+                          <div className="p-3 space-y-2">
+                            <div>
+                              <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
+                                {doc.category || "Document"}
+                              </span>
+                              <div className="font-bold text-slate-900 text-xs truncate">
+                                {doc.label || doc.key}
+                              </div>
+                              <div className="text-[10px] text-slate-500 truncate font-mono">
+                                {doc.fileName}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 pt-1">
+                              <a
+                                href={fileUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#002147] hover:bg-[#0c396d] text-white text-[11px] font-bold"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>View</span>
+                              </a>
+                              <a
+                                href={fileUrl}
+                                download={doc.fileName || `${doc.key}.pdf`}
+                                className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold"
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>Download</span>
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
