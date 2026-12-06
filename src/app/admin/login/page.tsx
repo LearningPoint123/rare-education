@@ -72,13 +72,10 @@ export default function AdminLoginPage() {
       }
 
       const loggedRole = data.user?.role;
-      const loggedPerms: string[] = Array.isArray(data.user?.permissions)
-        ? data.user.permissions
-        : [];
       let targetPath = "/admin";
-      if (loggedRole !== "admin" && !loggedPerms.includes("dashboard")) {
-        const firstAllowed = ADMIN_PERMISSIONS.find((p) => loggedPerms.includes(p.key));
-        targetPath = firstAllowed?.routes[0] || "/admin/attendance";
+      if (loggedRole !== "admin") {
+        // Employees always land on their clean Employee Dashboard (/employee)
+        targetPath = "/employee";
       }
 
       router.push(targetPath);

@@ -29,6 +29,40 @@ interface FeeRequestItem {
   paymentDate: string;
 }
 
+interface RegisteredStudentItem {
+  _id: string;
+  studentCode?: string;
+  fullName: string;
+  passportNumber: string;
+  admissionRefNo: string;
+  phone: string;
+  country: string;
+  university: string;
+  course: string;
+  intakeYear: string;
+  currencyCode?: string;
+  totalFeesUSD?: number;
+  paidFeesUSD?: number;
+  totalFeesINR?: number;
+  paidFeesINR?: number;
+  feeStructure?: {
+    tuitionUSD?: number;
+    hostelUSD?: number;
+    messUSD?: number;
+    registrationUSD?: number;
+    tuitionINR?: number;
+    hostelINR?: number;
+    messINR?: number;
+    registrationINR?: number;
+  };
+  liveFeeSummary?: {
+    total: number;
+    paid: number;
+    due: number;
+    currency: string;
+  } | null;
+}
+
 export default function EmployeeDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [userName, setUserName] = useState("Employee");
@@ -40,14 +74,16 @@ export default function EmployeeDashboardPage() {
     rejected: 0,
   });
   const [requests, setRequests] = useState<FeeRequestItem[]>([]);
+  const [registeredStudents, setRegisteredStudents] = useState<RegisteredStudentItem[]>([]);
   const [accountsCount, setAccountsCount] = useState(0);
 
   const loadDashboard = async () => {
     setLoading(true);
     try {
-      const [meRes, feeRes] = await Promise.all([
+      const [meRes, feeRes, stuRes] = await Promise.all([
         fetch("/api/auth/me", { cache: "no-store" }),
         fetch("/api/portal/university-fees/requests", { cache: "no-store" }),
+        fetch("/api/admin/students", { cache: "no-store" }),
       ]);
 
       if (meRes.ok) {
@@ -69,6 +105,14 @@ export default function EmployeeDashboardPage() {
           );
           setRequests((feeData.requests || []).slice(0, 10));
           setAccountsCount((feeData.accounts || []).length);
+        }
+      }
+
+      if (stuRes.ok) {
+        const stuData = await stuRes.json();
+        if (stuData.success && Array.isArray(stuData.students)) {
+          setRegisteredStudents(stuData.students);
+          setAccountsCount(stuData.students.length);
         }
       }
     } finally {
@@ -209,6 +253,114 @@ export default function EmployeeDashboardPage() {
             </Link>
           );
         })}
+      </div>
+
+      {/* Registered Students Table (Real Registered Students Only) */}
+      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">
+              Registered Students ({registeredStudents.length})
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Live enrolled students from your portal registration records
+            </p>
+          </div>
+          <Link
+            href="/admin/students"
+            className="text-xs font-bold text-blue-700 hover:underline"
+          >
+            Open Full Directory →
+          </Link>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                <th className="py-3 px-4">Student &amp; Passport</th>
+                <th className="py-3 px-4">University &amp; Country</th>
+                <th className="py-3 px-4">1-Year Fee Package</th>
+                <th className="py-3 px-4">Paid / Balance</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {registeredStudents.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-slate-400">
+                    No students registered yet. Click &ldquo;Register Student&rdquo; above to add your first student.
+                  </td>
+                </tr>
+              ) : (
+                registeredStudents.map((s) => {
+                  const curr = (
+                    s.liveFeeSummary?.currency ||
+                    s.currencyCode ||
+                    (s.country?.toLowerCase() === "india" ? "INR" : "USD")
+                  ).toUpperCase();
+                  const isINR = curr === "INR";
+                  const fsSum = s.feeStructure
+                    ? isINR
+                      ? (s.feeStructure.tuitionINR || 0) +
+                        (s.feeStructure.hostelINR || 0) +
+                        (s.feeStructure.messINR || 0) +
+                        (s.feeStructure.registrationINR || 0)
+                      : (s.feeStructure.tuitionUSD || 0) +
+                        (s.feeStructure.hostelUSD || 0) +
+                        (s.feeStructure.messUSD || 0) +
+                        (s.feeStructure.registrationUSD || 0)
+                    : 0;
+                  const total =
+                    s.liveFeeSummary?.total ??
+                    (fsSum > 0 ? fsSum : isINR ? s.totalFeesINR || 0 : s.totalFeesUSD || 0);
+                  const paid =
+                    s.liveFeeSummary?.paid ??
+                    (isINR ? s.paidFeesINR || 0 : s.paidFeesUSD || 0);
+                  const due = Math.max(0, total - paid);
+                  const fmt = (v: number) =>
+                    isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
+
+                  return (
+                    <tr key={s._id} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-4">
+                        <p className="font-bold text-slate-900">{s.fullName}</p>
+                        <p className="text-[10px] text-slate-500 font-mono">
+                          Passport: {s.passportNumber || "Pending"} • {s.phone}
+                        </p>
+                        <p className="text-[10px] text-slate-400 font-mono">{s.admissionRefNo}</p>
+                      </td>
+                      <td className="py-3 px-4">
+                        <p className="font-semibold text-slate-900">{s.university}</p>
+                        <p className="text-[10px] text-slate-500">
+                          {s.country} • {s.intakeYear}
+                        </p>
+                      </td>
+                      <td className="py-3 px-4 font-extrabold text-[#002147]">{fmt(total)}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-emerald-700">Paid: {fmt(paid)}</div>
+                        <div className="text-[10px] font-bold text-amber-700">Due: {fmt(due)}</div>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                        <Link
+                          href="/admin/university-fees"
+                          className="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold"
+                        >
+                          Submit Fee
+                        </Link>
+                        <Link
+                          href="/admin/students"
+                          className="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold"
+                        >
+                          View / Letter
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Recent Fee Submissions Table */}
