@@ -36,7 +36,9 @@ import {
 import {
   ADMIN_PERMISSIONS,
   ALL_PERMISSION_KEYS,
+  PERMISSION_GROUPS,
   PERMISSION_PRESETS,
+  expandLegacyPermissions,
 } from "@/lib/permissions";
 
 interface BankDetails {
@@ -247,9 +249,7 @@ export default function EmployeesPage() {
     setPermissions(
       emp.role === "admin"
         ? ALL_PERMISSION_KEYS
-        : Array.isArray(emp.permissions)
-        ? emp.permissions
-        : []
+        : expandLegacyPermissions(emp.permissions)
     );
     setPhone(emp.phone || "");
     setDesignation(emp.designation || "Local Coordinator");
@@ -1173,40 +1173,80 @@ export default function EmployeesPage() {
                       ))}
                     </div>
 
-                    {/* Permission Toggle Checkboxes */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {ADMIN_PERMISSIONS.map((perm) => {
-                        const checked = permissions.includes(perm.key);
+                    {/* Permission Toggle Checkboxes — Grouped by Section (Separate Per Page) */}
+                    <div className="space-y-3">
+                      {PERMISSION_GROUPS.map((groupName) => {
+                        const groupPerms = ADMIN_PERMISSIONS.filter((p) => p.group === groupName);
+                        const groupKeys = groupPerms.map((p) => p.key);
+                        const allGroupSelected = groupKeys.every((k) => permissions.includes(k));
                         return (
-                          <label
-                            key={perm.key}
-                            className={`p-2.5 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 ${
-                              checked
-                                ? "bg-blue-50/70 border-blue-300 ring-1 ring-blue-500/20"
-                                : "bg-slate-50/60 border-slate-200 hover:bg-slate-100/70"
-                            }`}
+                          <div
+                            key={groupName}
+                            className="rounded-xl border border-slate-200 bg-white p-3 space-y-2"
                           >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) => {
-                                if (e.target.checked) {
-                                  setPermissions((prev) => Array.from(new Set([...prev, perm.key])));
-                                } else {
-                                  setPermissions((prev) => prev.filter((k) => k !== perm.key));
-                                }
-                              }}
-                              className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
-                            />
-                            <div className="min-w-0">
-                              <div className="text-[11px] font-bold text-slate-900 leading-tight">
-                                {perm.label}
-                              </div>
-                              <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">
-                                {perm.description}
-                              </div>
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                              <span className="text-[11px] font-extrabold text-[#002147] uppercase tracking-wide">
+                                {groupName} ({groupKeys.filter((k) => permissions.includes(k)).length}/{groupKeys.length})
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (allGroupSelected) {
+                                    setPermissions((prev) =>
+                                      prev.filter((k) => !groupKeys.includes(k))
+                                    );
+                                  } else {
+                                    setPermissions((prev) =>
+                                      Array.from(new Set([...prev, ...groupKeys]))
+                                    );
+                                  }
+                                }}
+                                className="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer"
+                              >
+                                {allGroupSelected ? "Clear Section" : "Select All"}
+                              </button>
                             </div>
-                          </label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {groupPerms.map((perm) => {
+                                const checked = permissions.includes(perm.key);
+                                return (
+                                  <label
+                                    key={perm.key}
+                                    className={`p-2 rounded-xl border cursor-pointer transition-all flex items-start gap-2 ${
+                                      checked
+                                        ? "bg-blue-50/70 border-blue-300 ring-1 ring-blue-500/20"
+                                        : "bg-slate-50/60 border-slate-200 hover:bg-slate-100/70"
+                                    }`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      onChange={(e) => {
+                                        if (e.target.checked) {
+                                          setPermissions((prev) =>
+                                            Array.from(new Set([...prev, perm.key]))
+                                          );
+                                        } else {
+                                          setPermissions((prev) =>
+                                            prev.filter((k) => k !== perm.key)
+                                          );
+                                        }
+                                      }}
+                                      className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
+                                    />
+                                    <div className="min-w-0">
+                                      <div className="text-[11px] font-bold text-slate-900 leading-tight">
+                                        {perm.label}
+                                      </div>
+                                      <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                                        {perm.description}
+                                      </div>
+                                    </div>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          </div>
                         );
                       })}
                     </div>

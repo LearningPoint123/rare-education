@@ -339,7 +339,7 @@ export default function AdminSidebar() {
                   )}
 
                   {/* 5. Student Fees & Accounts */}
-                  {can("fees_salaries") && (
+                  {can("fees") && (
                   <Link
                     href="/admin/fees"
                     onClick={() => setMobileOpen(false)}
@@ -607,6 +607,7 @@ export default function AdminSidebar() {
               {studentsOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
                   {/* 0. Portal Countries, Universities & Courses Master (Separate from Website CMS) */}
+                  {can("portal_master") && (
                   <Link
                     href="/admin/portal-master"
                     onClick={() => setMobileOpen(false)}
@@ -624,8 +625,10 @@ export default function AdminSidebar() {
                       Portal
                     </span>
                   </Link>
+                  )}
 
                   {/* 1. Students Directory */}
+                  {can("students_directory") && (
                   <Link
                     href="/admin/students"
                     onClick={() => setMobileOpen(false)}
@@ -640,8 +643,10 @@ export default function AdminSidebar() {
                       <span>Students Directory</span>
                     </div>
                   </Link>
+                  )}
 
                   {/* 1b. Register New Student */}
+                  {can("students_register") && (
                   <Link
                     href="/admin/students/register"
                     onClick={() => setMobileOpen(false)}
@@ -656,6 +661,7 @@ export default function AdminSidebar() {
                       <span>Register New Student</span>
                     </div>
                   </Link>
+                  )}
 
                   {/* 2. Letters Hub & Workflows (Hidden for now — set to true when needed) */}
                   {false && (
@@ -711,6 +717,7 @@ export default function AdminSidebar() {
                   )}
 
                   {/* 4. University Fee Structures & Direct Fee Approval Hub */}
+                  {can("fee_structures") && (
                   <Link
                     href="/admin/fee-structures"
                     onClick={() => setMobileOpen(false)}
@@ -728,7 +735,9 @@ export default function AdminSidebar() {
                       Years
                     </span>
                   </Link>
+                  )}
 
+                  {can("university_fees") && (
                   <Link
                     href="/admin/university-fees"
                     onClick={() => setMobileOpen(false)}
@@ -746,7 +755,9 @@ export default function AdminSidebar() {
                       Ledger
                     </span>
                   </Link>
+                  )}
 
+                  {can("reports") && (
                   <Link
                     href="/admin/reports"
                     onClick={() => setMobileOpen(false)}
@@ -761,6 +772,7 @@ export default function AdminSidebar() {
                       <span>Reports &amp; History</span>
                     </div>
                   </Link>
+                  )}
                 </nav>
               )}
             </div>
@@ -769,7 +781,7 @@ export default function AdminSidebar() {
             {/* ========================================== */}
             {/* SECTION 5: STAFF, ROLES & PAYROLL DROPDOWN */}
             {/* ========================================== */}
-            {(can("employees") || can("fees_salaries")) && (
+            {(can("employees") || can("attendance") || can("salaries") || can("activity_logs")) && (
             <div>
               <button
                 type="button"
@@ -822,7 +834,7 @@ export default function AdminSidebar() {
                   )}
 
                   {/* 2. Payroll & Salary Slips */}
-                  {can("fees_salaries") && (
+                  {can("salaries") && (
                   <Link
                     href="/admin/salaries"
                     onClick={() => setMobileOpen(false)}
@@ -838,7 +850,7 @@ export default function AdminSidebar() {
                   )}
 
                   {/* 3. Activity & Audit Logs */}
-                  {can("employees") && (
+                  {can("activity_logs") && (
                   <Link
                     href="/admin/activity-logs"
                     onClick={() => setMobileOpen(false)}
@@ -948,6 +960,7 @@ export default function AdminSidebar() {
 
               {cmsOpen && (
                 <nav className="mt-1 pl-4 space-y-0.5 border-l-2 border-[#27272a] ml-4">
+                  {can("cms_universities") && (
                   <Link
                     href="/admin/universities"
                     onClick={() => setMobileOpen(false)}
@@ -965,7 +978,9 @@ export default function AdminSidebar() {
                       CMS
                     </span>
                   </Link>
+                  )}
 
+                  {can("cms_blogs") && (
                   <Link
                     href="/admin/blogs"
                     onClick={() => setMobileOpen(false)}
@@ -978,7 +993,9 @@ export default function AdminSidebar() {
                     <Newspaper className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span>Blogs</span>
                   </Link>
+                  )}
 
+                  {can("cms_banners") && (
                   <Link
                     href="/admin/banners"
                     onClick={() => setMobileOpen(false)}
@@ -996,7 +1013,9 @@ export default function AdminSidebar() {
                       Hero
                     </span>
                   </Link>
+                  )}
 
+                  {can("cms_homepage") && (
                   <Link
                     href="/admin/homepage-sections"
                     onClick={() => setMobileOpen(false)}
@@ -1009,7 +1028,9 @@ export default function AdminSidebar() {
                     <LayoutGrid className="w-3.5 h-3.5 text-violet-400 shrink-0" />
                     <span>Homepage Sections</span>
                   </Link>
+                  )}
 
+                  {can("cms_homepage") && (
                   <Link
                     href="/admin/popup"
                     onClick={() => setMobileOpen(false)}
@@ -1027,7 +1048,9 @@ export default function AdminSidebar() {
                       Modal
                     </span>
                   </Link>
+                  )}
 
+                  {can("cms_testimonials") && (
                   <Link
                     href="/admin/testimonials"
                     onClick={() => setMobileOpen(false)}
@@ -1045,7 +1068,9 @@ export default function AdminSidebar() {
                       Videos
                     </span>
                   </Link>
+                  )}
 
+                  {can("cms_testimonials") && (
                   <Link
                     href="/admin/faqs"
                     onClick={() => setMobileOpen(false)}
@@ -1063,7 +1088,9 @@ export default function AdminSidebar() {
                       Q&amp;A
                     </span>
                   </Link>
+                  )}
 
+                  {can("cms_resources") && (
                   <Link
                     href="/admin/resources"
                     onClick={() => setMobileOpen(false)}
@@ -1081,7 +1108,9 @@ export default function AdminSidebar() {
                       CMS
                     </span>
                   </Link>
+                  )}
 
+                  {can("cms_resources") && (
                   <Link
                     href="/admin/careers"
                     onClick={() => setMobileOpen(false)}
@@ -1099,7 +1128,9 @@ export default function AdminSidebar() {
                       Jobs
                     </span>
                   </Link>
+                  )}
 
+                  {can("cms_media") && (
                   <Link
                     href="/admin/media"
                     onClick={() => setMobileOpen(false)}
@@ -1117,6 +1148,7 @@ export default function AdminSidebar() {
                       WebP
                     </span>
                   </Link>
+                  )}
                 </nav>
               )}
 
