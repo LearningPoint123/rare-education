@@ -35,22 +35,25 @@ export async function GET(req: NextRequest) {
     }
 
     // Strip legacy "UG/" prefix from existing students so all refs start cleanly with "MBBS/..."
-    await StudentPortalAccount.updateMany(
-      { admissionRefNo: { $regex: /^UG\/MBBS\//i } },
-      [
-        {
-          $set: {
-            admissionRefNo: {
-              $replaceOne: {
-                input: "$admissionRefNo",
-                find: "UG/MBBS/",
-                replacement: "MBBS/",
-              },
-            },
-          },
-        },
-      ]
-    ).catch(() => {});
+    try {
+      const legacyRefStudents = await StudentPortalAccount.find({
+        admissionRefNo: { $regex: /^UG\/MBBS\//i },
+      })
+        .select("_id admissionRefNo")
+        .lean();
+      if (legacyRefStudents.length > 0) {
+        await Promise.all(
+          legacyRefStudents.map((st) =>
+            StudentPortalAccount.updateOne(
+              { _id: st._id },
+              { $set: { admissionRefNo: String(st.admissionRefNo || "").replace(/^UG\//i, "") } }
+            )
+          )
+        );
+      }
+    } catch {
+      // Non-blocking cleanup
+    }
 
     const [studentsRaw, totalStudents, stageCounts, portalUnis, portalCountries] = await Promise.all([
       StudentPortalAccount.find(query).sort({ createdAt: -1 }).lean(),
