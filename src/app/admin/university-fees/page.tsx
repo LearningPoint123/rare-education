@@ -209,15 +209,12 @@ export default function AdminUniversityFeesPage() {
 
   const searchStudents = async (qOverride?: string) => {
     const q = (qOverride !== undefined ? qOverride : studentQuery).trim();
-    if (!q) {
-      setStudentResults([]);
-      return;
-    }
     setSearchingStudents(true);
     try {
-      const res = await fetch(
-        `/api/portal/university-fees/requests?studentSearch=${encodeURIComponent(q)}`
-      );
+      const url = q
+        ? `/api/portal/university-fees/requests?listStudents=1&studentSearch=${encodeURIComponent(q)}`
+        : `/api/portal/university-fees/requests?listStudents=1`;
+      const res = await fetch(url, { cache: "no-store" });
       const data = await res.json();
       if (data.success) {
         setStudentResults(data.students || []);
@@ -230,16 +227,13 @@ export default function AdminUniversityFeesPage() {
   };
 
   useEffect(() => {
+    if (activeTab !== "submit") return;
     const q = studentQuery.trim();
-    if (!q) {
-      setStudentResults([]);
-      return;
-    }
     const timer = setTimeout(() => {
       searchStudents(q);
-    }, 180);
+    }, q ? 180 : 0);
     return () => clearTimeout(timer);
-  }, [studentQuery]);
+  }, [activeTab, studentQuery]);
 
   const selectedItem = useMemo(() => {
     if (!selectedStudent?.feeAccount || !selectedItemKey) return null;

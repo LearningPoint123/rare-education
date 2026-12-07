@@ -86,19 +86,22 @@ export async function GET(req: NextRequest) {
     const status = searchParams.get("status") || "All";
     const search = (searchParams.get("search") || "").trim();
     const studentSearch = (searchParams.get("studentSearch") || "").trim();
+    const listStudents = searchParams.get("listStudents") === "1";
 
-    // Quick student + feeAccount search for Employee "Add University Fee Update" form
-    if (studentSearch) {
+    // Quick student + feeAccount list/search for Employee "Add University Fee Update" form
+    if (studentSearch || listStudents) {
       const studentQuery: Record<string, unknown> = {
         isActive: { $ne: false },
-        $or: [
+      };
+      if (studentSearch) {
+        studentQuery.$or = [
           { studentCode: { $regex: studentSearch, $options: "i" } },
           { admissionRefNo: { $regex: studentSearch, $options: "i" } },
           { fullName: { $regex: studentSearch, $options: "i" } },
           { phone: { $regex: studentSearch, $options: "i" } },
           { university: { $regex: studentSearch, $options: "i" } },
-        ],
-      };
+        ];
+      }
       if (!auth.session.isSuperAdmin) {
         studentQuery.$and = [
           {
@@ -112,7 +115,8 @@ export async function GET(req: NextRequest) {
 
       const students = await StudentPortalAccount.find(studentQuery)
         .select("studentCode admissionRefNo fullName phone country university course academicSession currentAcademicYear")
-        .limit(15)
+        .sort({ createdAt: -1 })
+        .limit(50)
         .lean();
 
       const studentIds = students.map((s) => s._id);
