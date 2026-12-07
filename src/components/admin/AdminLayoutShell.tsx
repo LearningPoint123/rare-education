@@ -60,6 +60,7 @@ export default function AdminLayoutShell({
   const getPageTitle = () => {
     if (pathname === "/admin") return "Admissions & Operations Hub";
     if (pathname === "/admin/students") return "Student Registration & Directory Hub";
+    if (pathname === "/admin/students/register") return "Register New Candidate";
     if (pathname === "/admin/courses") return "Courses & Academic Programs Master";
     if (pathname === "/admin/letters/admission") return "Admission Letter Generation Engine";
     if (pathname === "/admin/letters/agreement") return "Partner Agreement & Authorization Letter Workflow";
