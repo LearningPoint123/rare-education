@@ -3,6 +3,7 @@ import dbConnect from "@/lib/dbConnect";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 import StudentFeePayment from "@/models/StudentFeePayment";
 import StudentFeeAccount from "@/models/StudentFeeAccount";
+import UniversityFeeRequest from "@/models/UniversityFeeRequest";
 import PortalCountry from "@/models/PortalCountry";
 import { verifyToken } from "@/lib/auth";
 
@@ -27,8 +28,14 @@ export async function GET(req: NextRequest) {
     }
 
     const escapedCountry = (student.country || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const [payments, feeAccount, countryDoc] = await Promise.all([
+    const [legacyPayments, directRequests, feeAccount, countryDoc] = await Promise.all([
       StudentFeePayment.find({ studentId: student._id }).sort({ createdAt: -1 }).lean(),
+      UniversityFeeRequest.find({
+        studentId: student._id,
+        status: { $ne: "Draft" },
+      })
+        .sort({ createdAt: -1 })
+        .lean(),
       StudentFeeAccount.findOne({ studentId: student._id }).select("currency items").lean(),
       escapedCountry
         ? PortalCountry.findOne({ name: { $regex: new RegExp(`^${escapedCountry}$`, "i") } })
@@ -47,6 +54,17 @@ export async function GET(req: NextRequest) {
 
     let liveFeeSummary: { total: number; paid: number; due: number; currency: string } | null =
       null;
+    let liveFeeItems: Array<{
+      itemKey: string;
+      yearLabel: string;
+      componentName: string;
+      payableAmount: number;
+      approvedPaid: number;
+      remainingBalance: number;
+      currency: string;
+      status: string;
+    }> = [];
+
     if (feeAccount && Array.isArray(feeAccount.items) && feeAccount.items.length > 0) {
       const activeYear = Number(student.currentAcademicYear || 1);
       const filtered = feeAccount.items.filter((it) => Number(it.yearNumber || 1) === activeYear);
@@ -63,7 +81,47 @@ export async function GET(req: NextRequest) {
         due: Math.max(0, total - paid),
         currency: currencyCode,
       };
+      liveFeeItems = yearItems.map((it) => {
+        const netPayable = Math.max(
+          0,
+          Number(it.payableAmount || 0) + Number(it.approvedAdjustments || 0)
+        );
+        const approvedPaid = Number(it.approvedPaid || 0);
+        return {
+          itemKey: it.itemKey,
+          yearLabel: it.yearLabel || `Year ${it.yearNumber || 1}`,
+          componentName: it.componentName,
+          payableAmount: netPayable,
+          approvedPaid,
+          remainingBalance: Math.max(0, netPayable - approvedPaid),
+          currency: (it.currency || currencyCode).toUpperCase(),
+          status: it.status || "Unpaid",
+        };
+      });
     }
+
+    const mappedDirectPayments = directRequests.map((r) => ({
+      _id: String(r._id),
+      receiptNumber: r.approvalRef || r.requestId,
+      amount: Number(r.amount || 0),
+      currency: (r.currency || currencyCode).toUpperCase(),
+      feeType: `${r.yearLabel || `Year ${r.yearNumber || 1}`} — ${r.componentName}`,
+      paymentMethod: r.paymentMethod || "Bank Transfer",
+      transactionId: r.transactionRef,
+      status: r.status === "Approved" ? "Verified" : r.status,
+      paymentDate: r.paymentDate,
+      notes: r.employeeRemarks || "",
+      verifiedBy:
+        r.approvedByName ||
+        (r.status === "Approved" ? "Super Admin" : "Awaiting Super Admin Verification"),
+      createdAt: r.createdAt,
+    }));
+
+    const payments = [...mappedDirectPayments, ...legacyPayments].sort((a, b) => {
+      const ta = new Date(a.createdAt || a.paymentDate || 0).getTime();
+      const tb = new Date(b.createdAt || b.paymentDate || 0).getTime();
+      return tb - ta;
+    });
 
     return NextResponse.json({
       success: true,
@@ -71,6 +129,7 @@ export async function GET(req: NextRequest) {
         ...student,
         currencyCode,
         liveFeeSummary,
+        liveFeeItems,
       },
       payments,
     });

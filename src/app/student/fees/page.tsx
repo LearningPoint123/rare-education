@@ -68,6 +68,16 @@ interface StudentData {
     due: number;
     currency: string;
   } | null;
+  liveFeeItems?: Array<{
+    itemKey: string;
+    yearLabel: string;
+    componentName: string;
+    payableAmount: number;
+    approvedPaid: number;
+    remainingBalance: number;
+    currency: string;
+    status: string;
+  }>;
 }
 
 export default function StudentFeesPage() {
@@ -340,45 +350,68 @@ export default function StudentFeesPage() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              1. Tuition Fee (100% English)
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              {fmtCurrency(isINR ? fs?.tuitionINR || 0 : fs?.tuitionUSD || 0)}
-            </div>
-            <span className="text-[11px] text-slate-500 font-mono">Annual Tuition</span>
-          </div>
+          {student.liveFeeItems && student.liveFeeItems.length > 0 ? (
+            student.liveFeeItems.map((item, idx) => (
+              <div key={item.itemKey || idx} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  {idx + 1}. {item.componentName}
+                </span>
+                <div className="text-lg font-black text-slate-900 mt-1">
+                  {fmtCurrency(item.payableAmount, item.currency || curr)}
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono mt-1">
+                  <span className="text-emerald-700">
+                    Paid: {fmtCurrency(item.approvedPaid, item.currency || curr)}
+                  </span>
+                  <span className={item.remainingBalance > 0 ? "text-amber-700" : "text-emerald-700"}>
+                    Due: {fmtCurrency(item.remainingBalance, item.currency || curr)}
+                  </span>
+                </div>
+              </div>
+            ))
+          ) : (
+            <>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  1. Tuition Fee (100% English)
+                </span>
+                <div className="text-lg font-black text-slate-900 mt-1">
+                  {fmtCurrency(isINR ? fs?.tuitionINR || 0 : fs?.tuitionUSD || 0)}
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">Annual Tuition</span>
+              </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              2. Hostel Accommodation
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              {fmtCurrency(isINR ? fs?.hostelINR || 0 : fs?.hostelUSD || 0)}
-            </div>
-            <span className="text-[11px] text-slate-500 font-mono">Annual Hostel</span>
-          </div>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  2. Hostel Accommodation
+                </span>
+                <div className="text-lg font-black text-slate-900 mt-1">
+                  {fmtCurrency(isINR ? fs?.hostelINR || 0 : fs?.hostelUSD || 0)}
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">Annual Hostel</span>
+              </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              3. Indian Mess
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              {fmtCurrency(isINR ? fs?.messINR || 0 : fs?.messUSD || 0)}
-            </div>
-            <span className="text-[11px] text-slate-500 font-mono">3 Meals Daily</span>
-          </div>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  3. Indian Mess
+                </span>
+                <div className="text-lg font-black text-slate-900 mt-1">
+                  {fmtCurrency(isINR ? fs?.messINR || 0 : fs?.messUSD || 0)}
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">3 Meals Daily</span>
+              </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              4. Visa, Medical &amp; Reg.
-            </span>
-            <div className="text-lg font-black text-slate-900 mt-1">
-              {fmtCurrency(isINR ? fs?.registrationINR || 0 : fs?.registrationUSD || 0)}
-            </div>
-            <span className="text-[11px] text-slate-500 font-mono">Registration &amp; Docs</span>
-          </div>
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+                  4. Visa, Medical &amp; Reg.
+                </span>
+                <div className="text-lg font-black text-slate-900 mt-1">
+                  {fmtCurrency(isINR ? fs?.registrationINR || 0 : fs?.registrationUSD || 0)}
+                </div>
+                <span className="text-[11px] text-slate-500 font-mono">Registration &amp; Docs</span>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
