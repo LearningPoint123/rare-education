@@ -71,10 +71,19 @@ export default function ProvisionalAdmissionLetterA4({
   containerId = "printable-a4-letter",
 }: AdmissionLetterProps) {
   const [uniLogoError, setUniLogoError] = useState(false);
+  const [siteOrigin, setSiteOrigin] = useState(
+    (officeWebsite || "https://rareeducation.in").replace(/\/+$/, "")
+  );
 
   useEffect(() => {
     setUniLogoError(false);
   }, [universityLogoUrl, universityName]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location?.origin) {
+      setSiteOrigin(window.location.origin);
+    }
+  }, []);
 
   const safeTotal = Math.max(0, Number(totalPackageFee) || 0);
   const safePaid = Math.max(0, Number(amountPaid) || 0);
@@ -98,7 +107,7 @@ export default function ProvisionalAdmissionLetterA4({
   const displayIssueDate = issueDate || new Date().toLocaleDateString("en-GB");
   const displayEnrollDate = enrollmentDate || displayIssueDate;
   const displayStudentId = studentId || admissionRefNo;
-  const verifyUrl = `https://rareeducation.in/verify?ref=${encodeURIComponent(admissionRefNo)}`;
+  const verifyUrl = `${siteOrigin}/verify?ref=${encodeURIComponent(admissionRefNo)}`;
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(
     verifyUrl
   )}`;
