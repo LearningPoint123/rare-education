@@ -242,13 +242,29 @@ export default function AdminUniversityFeesPage() {
     );
   }, [selectedStudent, selectedItemKey]);
 
+  useEffect(() => {
+    if (!selectedItem) return;
+    const defaultAmt =
+      selectedItem.remainingBalance > 0
+        ? selectedItem.remainingBalance
+        : selectedItem.payableAmount > 0
+        ? selectedItem.payableAmount
+        : 0;
+    setPayAmount(defaultAmt > 0 ? String(defaultAmt) : "");
+  }, [selectedItem]);
+
   const handleSubmitFeeRequest = async (saveAsDraft: boolean) => {
     if (!selectedStudent || !selectedItem) {
       notify("Please select a student and fee component first.", "error");
       return;
     }
-    if (!payAmount || Number(payAmount) <= 0 || !transactionRef.trim()) {
-      notify("Enter a valid positive amount and Transaction ID / UTR.", "error");
+    const cleanAmount = Number(String(payAmount).replace(/,/g, "").trim());
+    if (!payAmount || !Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+      notify("Please enter a valid positive Payment Amount.", "error");
+      return;
+    }
+    if (!transactionRef.trim()) {
+      notify("Please enter the University Transaction ID / UTR.", "error");
       return;
     }
     if (!saveAsDraft && !proofFile) {
@@ -261,7 +277,7 @@ export default function AdminUniversityFeesPage() {
       const fd = new FormData();
       fd.append("studentId", selectedStudent._id);
       fd.append("itemKey", selectedItem.itemKey);
-      fd.append("amount", payAmount);
+      fd.append("amount", String(cleanAmount));
       fd.append("paymentDate", payDate);
       fd.append("paymentMethod", payMethod);
       fd.append("transactionRef", transactionRef.trim());
