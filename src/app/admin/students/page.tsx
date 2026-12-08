@@ -1384,17 +1384,36 @@ export default function AdminStudentsPage() {
                   </div>
                 </div>
 
-                <div className="space-y-1">
-                  <label className="font-semibold text-slate-700">
-                    Official Reference Number (Leave blank to auto-generate):
-                  </label>
-                  <input
-                    type="text"
-                    value={formRefNo}
-                    onChange={(e) => setFormRefNo(e.target.value)}
-                    placeholder="e.g. MBBS/MNU/2026/029"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="font-semibold text-slate-700">
+                      Official Reference Number (Leave blank to auto-generate):
+                    </label>
+                    <input
+                      type="text"
+                      value={formRefNo}
+                      onChange={(e) => setFormRefNo(e.target.value)}
+                      placeholder="e.g. MBBS/MNU/2026/029"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-semibold text-slate-700">
+                      Admission Stage / Milestone:
+                    </label>
+                    <select
+                      value={formStage}
+                      onChange={(e) => setFormStage(e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                    >
+                      <option value="Application Submitted">1. Application Submitted</option>
+                      <option value="Docs Verified">2. Docs Verified</option>
+                      <option value="Admission Letter Issued">3. Admission Letter Issued</option>
+                      <option value="Visa Approved">4. Visa Approved</option>
+                      <option value="Enrolled & Studying">5. Enrolled &amp; Studying</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
