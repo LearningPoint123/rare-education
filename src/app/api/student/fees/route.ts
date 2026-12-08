@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 import StudentFeePayment from "@/models/StudentFeePayment";
+import StudentFeeAccount from "@/models/StudentFeeAccount";
+import PortalCountry from "@/models/PortalCountry";
 import { verifyToken } from "@/lib/auth";
 
 const STUDENT_AUTH_COOKIE = "rare_student_token";
@@ -19,16 +21,57 @@ export async function GET(req: NextRequest) {
     }
 
     await dbConnect();
-    const student = await StudentPortalAccount.findById(payload.id);
+    const student = await StudentPortalAccount.findById(payload.id).select("-password").lean();
     if (!student) {
       return NextResponse.json({ success: false, error: "Student not found" }, { status: 404 });
     }
 
-    const payments = await StudentFeePayment.find({ studentId: student._id }).sort({ createdAt: -1 });
+    const escapedCountry = (student.country || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const [payments, feeAccount, countryDoc] = await Promise.all([
+      StudentFeePayment.find({ studentId: student._id }).sort({ createdAt: -1 }).lean(),
+      StudentFeeAccount.findOne({ studentId: student._id }).select("currency items").lean(),
+      escapedCountry
+        ? PortalCountry.findOne({ name: { $regex: new RegExp(`^${escapedCountry}$`, "i") } })
+            .select("currencyCode currency")
+            .lean()
+        : null,
+    ]);
+
+    const currencyCode = (
+      feeAccount?.currency ||
+      countryDoc?.currencyCode ||
+      ((student.country || "").trim().toLowerCase() === "india" ? "INR" : "USD")
+    )
+      .trim()
+      .toUpperCase();
+
+    let liveFeeSummary: { total: number; paid: number; due: number; currency: string } | null =
+      null;
+    if (feeAccount && Array.isArray(feeAccount.items) && feeAccount.items.length > 0) {
+      const activeYear = Number(student.currentAcademicYear || 1);
+      const filtered = feeAccount.items.filter((it) => Number(it.yearNumber || 1) === activeYear);
+      const yearItems = filtered.length > 0 ? filtered : feeAccount.items;
+      const total = yearItems.reduce(
+        (sum, it) =>
+          sum + Math.max(0, Number(it.payableAmount || 0) + Number(it.approvedAdjustments || 0)),
+        0
+      );
+      const paid = yearItems.reduce((sum, it) => sum + Number(it.approvedPaid || 0), 0);
+      liveFeeSummary = {
+        total,
+        paid,
+        due: Math.max(0, total - paid),
+        currency: currencyCode,
+      };
+    }
 
     return NextResponse.json({
       success: true,
-      student,
+      student: {
+        ...student,
+        currencyCode,
+        liveFeeSummary,
+      },
       payments,
     });
   } catch (err: unknown) {
@@ -57,7 +100,9 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const amount = Number(body.amount);
-    const currency = body.currency === "USD" ? "USD" : "INR";
+    const currency = String(body.currency || ((student.country || "").trim().toLowerCase() === "india" ? "INR" : "USD"))
+      .trim()
+      .toUpperCase();
     const feeType = body.feeType || "Installment 1";
     const paymentMethod = body.paymentMethod || "UPI / QR";
     const transactionId = String(body.transactionId || "").trim();
@@ -113,7 +158,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Payment entry of ${currency === "INR" ? "₹" : "$"}${amount.toLocaleString()} submitted successfully (Ref: ${receiptNumber}). It is currently Pending Approval and will be verified by the Central Accounts Desk within 24 working hours.`,
+      message: `Payment entry of ${currency === "INR" ? `₹${amount.toLocaleString("en-IN")}` : `${currency} ${amount.toLocaleString("en-US")}`} submitted successfully (Ref: ${receiptNumber}). It is currently Pending Approval and will be verified by the Central Accounts Desk within 24 working hours.`,
       payment: newPayment,
       student,
     });

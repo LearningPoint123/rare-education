@@ -8,7 +8,7 @@ export interface IStudentFeePayment extends Document {
   university: string;
   receiptNumber: string;
   amount: number;
-  currency: "INR" | "USD";
+  currency: string;
   feeType:
     | "Tuition Fee"
     | "Hostel & Mess Fee"
@@ -69,8 +69,9 @@ const StudentFeePaymentSchema = new Schema<IStudentFeePayment>(
     },
     currency: {
       type: String,
-      enum: ["INR", "USD"],
-      default: "INR",
+      trim: true,
+      uppercase: true,
+      default: "USD",
     },
     feeType: {
       type: String,

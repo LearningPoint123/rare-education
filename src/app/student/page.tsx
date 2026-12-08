@@ -44,6 +44,13 @@ interface StudentData {
   paidFeesINR: number;
   dueFeesUSD: number;
   dueFeesINR: number;
+  currencyCode?: string;
+  liveFeeSummary?: {
+    total: number;
+    paid: number;
+    due: number;
+    currency: string;
+  } | null;
   feeStructure?: {
     tuitionUSD?: number;
     hostelUSD?: number;
@@ -279,16 +286,26 @@ export default function StudentDashboardPage() {
             </div>
 
             {(() => {
-              const isINR = (student.country || "").trim().toLowerCase() === "india";
-              const curr = isINR ? "INR" : "USD";
+              const curr = (
+                student.liveFeeSummary?.currency ||
+                student.currencyCode ||
+                ((student.country || "").trim().toLowerCase() === "india" ? "INR" : "USD")
+              )
+                .trim()
+                .toUpperCase();
+              const isINR = curr === "INR";
               const fs = student.feeStructure;
               const fsSum = fs
                 ? isINR
                   ? (fs.tuitionINR || 0) + (fs.hostelINR || 0) + (fs.messINR || 0) + (fs.registrationINR || 0)
                   : (fs.tuitionUSD || 0) + (fs.hostelUSD || 0) + (fs.messUSD || 0) + (fs.registrationUSD || 0)
                 : 0;
-              const totalFee = fsSum > 0 ? fsSum : isINR ? student.totalFeesINR || 0 : student.totalFeesUSD || 0;
-              const paidFee = isINR ? student.paidFeesINR || 0 : student.paidFeesUSD || 0;
+              const totalFee =
+                student.liveFeeSummary?.total ??
+                (fsSum > 0 ? fsSum : isINR ? student.totalFeesINR || 0 : student.totalFeesUSD || 0);
+              const paidFee =
+                student.liveFeeSummary?.paid ??
+                (isINR ? student.paidFeesINR || 0 : student.paidFeesUSD || 0);
               const dueFee = Math.max(0, totalFee - paidFee);
               const fmt = (v: number) =>
                 isINR ? `₹${v.toLocaleString("en-IN")}` : `${curr} ${v.toLocaleString("en-US")}`;
