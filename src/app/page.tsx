@@ -175,7 +175,7 @@ export default async function Home() {
       : rawStudentLifeTitle;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
       {/* 1. Dynamic Hero Slider with Integrated Header */}
       <HomeHero logoUrl={logoUrl} slides={heroSlides} bannerHeight={bannerHeight} />
 
