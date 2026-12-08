@@ -225,7 +225,7 @@ export default function WhyChooseUs({
   };
 
   return (
-    <section id="why-rare-education" className="bg-[#F8FAFC] py-12 sm:py-16 border-b border-slate-200">
+    <section id="why-rare-education" className="bg-[#F5F5F7] py-12 sm:py-16 border-b border-slate-200">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
         {/* Header Row - Fully Responsive & Mobile-Optimized */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-8 border-b border-slate-300 pb-3 sm:pb-4">

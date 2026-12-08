@@ -311,7 +311,7 @@ export default function AgentTestimonials({
     <>
       <section
         id="agent-testimonials"
-        className="bg-[#F8FAFC] py-12 sm:py-16 border-b border-slate-200 relative"
+        className="bg-[#F5F5F7] py-12 sm:py-16 border-b border-slate-200 relative"
       >
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
           {/* Header Row */}

@@ -54,7 +54,7 @@ export default function PartnerUniversityLogosSlider({
   return (
     <section
       id="partner-university-logos"
-      className="bg-[#f8fafc] border-t border-slate-200/80 py-12 sm:py-16 overflow-hidden"
+      className="bg-[#F5F5F7] border-t border-slate-200/80 py-12 sm:py-16 overflow-hidden"
     >
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
         {/* Header Row */}

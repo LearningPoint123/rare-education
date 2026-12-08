@@ -88,7 +88,7 @@ export default function HomeFaqSection({
   return (
     <section
       id="faqs"
-      className="py-16 sm:py-24 bg-[#F8FAFC] text-slate-800 border-b border-slate-200 select-text relative"
+      className="py-16 sm:py-24 bg-[#F5F5F7] text-slate-800 border-b border-slate-200 select-text relative"
     >
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
         {/* Section Header */}
