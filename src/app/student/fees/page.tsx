@@ -678,24 +678,28 @@ export default function StudentFeesPage() {
                         const val = e.target.value;
                         setPayFeeType(val);
                         const matched = student.liveFeeItems?.find(
-                          (it) => it.componentName === val
+                          (it) => it.componentName === val && it.remainingBalance > 0
                         );
-                        if (matched) {
-                          const suggested =
-                            matched.remainingBalance > 0
-                              ? matched.remainingBalance
-                              : matched.payableAmount;
-                          if (suggested > 0) setPayAmount(suggested);
+                        if (matched && matched.remainingBalance > 0) {
+                          setPayAmount(matched.remainingBalance);
                         }
                       }}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
                     >
                       {student.liveFeeItems && student.liveFeeItems.length > 0 ? (
-                        student.liveFeeItems.map((it) => (
-                          <option key={it.itemKey} value={it.componentName}>
-                            {it.componentName} (Due: {fmtCurrency(it.remainingBalance, it.currency || curr)})
-                          </option>
-                        ))
+                        (() => {
+                          const unpaidItems = student.liveFeeItems.filter(
+                            (it) => it.remainingBalance > 0
+                          );
+                          if (unpaidItems.length === 0) {
+                            return <option value="">All Fee Components Fully Paid</option>;
+                          }
+                          return unpaidItems.map((it) => (
+                            <option key={it.itemKey} value={it.componentName}>
+                              {it.componentName} (Due: {fmtCurrency(it.remainingBalance, it.currency || curr)})
+                            </option>
+                          ));
+                        })()
                       ) : (
                         <>
                           <option value="Tuition Fee">Tuition Fee</option>
