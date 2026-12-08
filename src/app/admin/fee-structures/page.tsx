@@ -394,6 +394,19 @@ export default function AdminFeeStructuresPage() {
     return { compulsory, optional, grand: compulsory + optional, perYear };
   }, [years]);
 
+  useEffect(() => {
+    if (!builderOpen || editingId || !countryName) return;
+    const countryObj = countries.find(
+      (c) => c.country.trim().toLowerCase() === countryName.trim().toLowerCase()
+    );
+    if (countryObj?.currencyCode) {
+      const code = countryObj.currencyCode.trim().toUpperCase();
+      if (code && code !== currency) {
+        applyCurrency(code);
+      }
+    }
+  }, [builderOpen, editingId, countryName, countries]);
+
   const openCreateBuilder = () => {
     setEditingId(null);
     const defaultCountryObj = countries[0];
