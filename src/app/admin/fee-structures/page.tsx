@@ -1659,13 +1659,9 @@ export default function AdminFeeStructuresPage() {
                                 {mc.name}
                               </option>
                             ))}
-                            {!components.some((mc) => mc.name.toLowerCase() === "manage equal fee") && (
-                              <option value="Manage Equal Fee">Manage Equal Fee</option>
+                            {!components.some((mc) => mc.name === comp.componentName) && (
+                              <option value={comp.componentName}>{comp.componentName}</option>
                             )}
-                            {!components.some((mc) => mc.name === comp.componentName) &&
-                              comp.componentName.toLowerCase() !== "manage equal fee" && (
-                                <option value={comp.componentName}>{comp.componentName}</option>
-                              )}
                           </select>
                         </div>
 

@@ -17,21 +17,14 @@ export async function GET(req: NextRequest) {
       components = await FeeComponent.find({}).sort({ sortOrder: 1, name: 1 }).lean();
     }
 
-    // Ensure "Manage Equal Fee" exists in master fee components
-    if (!components.some((c) => c.name?.toLowerCase() === "manage equal fee")) {
-      try {
-        await FeeComponent.create({
-          name: "Manage Equal Fee",
-          code: "MANAGE_EQUAL_FEE",
-          isCompulsory: false,
-          defaultFrequency: "Annual",
-          sortOrder: components.length + 1,
-          isActive: true,
-        });
-        components = await FeeComponent.find({}).sort({ sortOrder: 1, name: 1 }).lean();
-      } catch {
-        // Ignore duplicate race condition
-      }
+    // Remove previously auto-seeded "Manage Equal Fee" if present
+    if (components.some((c) => c.code === "MANAGE_EQUAL_FEE" || c.name?.toLowerCase() === "manage equal fee")) {
+      await FeeComponent.deleteMany({
+        $or: [{ code: "MANAGE_EQUAL_FEE" }, { name: /^manage equal fee$/i }],
+      });
+      components = components.filter(
+        (c) => c.code !== "MANAGE_EQUAL_FEE" && c.name?.toLowerCase() !== "manage equal fee"
+      );
     }
 
     return NextResponse.json({ success: true, components });
