@@ -311,6 +311,30 @@ export default function AdminFeeStructuresPage() {
     loadAll();
   }, []);
 
+  const availableCurrencies = useMemo(() => {
+    const set = new Set<string>(CURRENCIES);
+    for (const c of countries) {
+      if (c.currencyCode && c.currencyCode.trim()) {
+        set.add(c.currencyCode.trim().toUpperCase());
+      }
+    }
+    if (currency && currency.trim()) {
+      set.add(currency.trim().toUpperCase());
+    }
+    return Array.from(set);
+  }, [countries, currency]);
+
+  const applyCurrency = (nextCurr: string) => {
+    const code = (nextCurr || "USD").trim().toUpperCase();
+    setCurrency(code);
+    setYears((prev) =>
+      prev.map((yr) => ({
+        ...yr,
+        components: yr.components.map((c) => ({ ...c, currency: code })),
+      }))
+    );
+  };
+
   const filteredUniversities = useMemo(() => {
     if (!countryName) return universities;
     return universities.filter(
@@ -1416,7 +1440,7 @@ export default function AdminFeeStructuresPage() {
                         (c) => c.country.toLowerCase() === nextC.toLowerCase()
                       );
                       if (countryObj?.currencyCode) {
-                        setCurrency(countryObj.currencyCode.toUpperCase());
+                        applyCurrency(countryObj.currencyCode);
                       }
                       const firstUni = universities.find(
                         (u) => u.country?.toLowerCase() === nextC.toLowerCase()
@@ -1546,10 +1570,10 @@ export default function AdminFeeStructuresPage() {
                     <label className="block text-xs font-semibold text-slate-700 mb-1">Currency</label>
                     <select
                       value={currency}
-                      onChange={(e) => setCurrency(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
+                      onChange={(e) => applyCurrency(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white font-semibold"
                     >
-                      {CURRENCIES.map((cur) => (
+                      {availableCurrencies.map((cur) => (
                         <option key={cur} value={cur}>
                           {cur}
                         </option>
