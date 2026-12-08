@@ -93,6 +93,7 @@ interface CountryOption {
   _id: string;
   country: string;
   flag?: string;
+  currencyCode?: string;
 }
 
 interface UniversityOption {
@@ -105,6 +106,9 @@ interface CourseOption {
   _id: string;
   courseName: string;
   courseCode: string;
+  countryName?: string;
+  universityName?: string;
+  durationYears?: number;
   duration?: string;
 }
 
@@ -278,11 +282,14 @@ export default function AdminFeeStructuresPage() {
       if (cData.success) setComponents(cData.components || []);
       if (masterData.success) {
         setCountries(
-          (masterData.countries || []).map((c: { _id: string; name: string; flag?: string }) => ({
-            _id: c._id,
-            country: c.name,
-            flag: c.flag,
-          }))
+          (masterData.countries || []).map(
+            (c: { _id: string; name: string; flag?: string; currencyCode?: string }) => ({
+              _id: c._id,
+              country: c.name,
+              flag: c.flag,
+              currencyCode: c.currencyCode,
+            })
+          )
         );
         setUniversities(
           (masterData.universities || []).map((u: { _id: string; name: string; countryName: string }) => ({
@@ -311,6 +318,38 @@ export default function AdminFeeStructuresPage() {
     );
   }, [universities, countryName]);
 
+  const filteredCourses = useMemo(() => {
+    const byUni = universityName
+      ? courses.filter(
+          (c) =>
+            (c.universityName || "").trim().toLowerCase() === universityName.trim().toLowerCase()
+        )
+      : [];
+    if (byUni.length > 0) return byUni;
+    if (countryName) {
+      const byCountry = courses.filter(
+        (c) => (c.countryName || "").trim().toLowerCase() === countryName.trim().toLowerCase()
+      );
+      if (byCountry.length > 0) return byCountry;
+    }
+    return [];
+  }, [courses, universityName, countryName]);
+
+  const findCoursesForUni = (cName: string, uName: string) => {
+    const byUni = uName
+      ? courses.filter(
+          (c) => (c.universityName || "").trim().toLowerCase() === uName.trim().toLowerCase()
+        )
+      : [];
+    if (byUni.length > 0) return byUni;
+    if (cName) {
+      return courses.filter(
+        (c) => (c.countryName || "").trim().toLowerCase() === cName.trim().toLowerCase()
+      );
+    }
+    return [];
+  };
+
   const liveTotals = useMemo(() => {
     let compulsory = 0;
     let optional = 0;
@@ -333,19 +372,25 @@ export default function AdminFeeStructuresPage() {
 
   const openCreateBuilder = () => {
     setEditingId(null);
-    const defaultCountry = countries[0]?.country || "Uzbekistan";
+    const defaultCountryObj = countries[0];
+    const defaultCountry = defaultCountryObj?.country || "Uzbekistan";
+    const defaultCurrency = (defaultCountryObj?.currencyCode || "USD").toUpperCase();
     setCountryName(defaultCountry);
     const matchingUni = universities.find(
       (u) => u.country?.toLowerCase() === defaultCountry.toLowerCase()
     );
-    setUniversityName(matchingUni?.name || "");
-    setCourseName(courses[0]?.courseName || "MBBS (General Medicine - MD Physician)");
+    const nextUniName = matchingUni?.name || "";
+    setUniversityName(nextUniName);
+    const matchingCourses = findCoursesForUni(defaultCountry, nextUniName);
+    const firstCourse = matchingCourses[0];
+    const nextDuration = firstCourse?.durationYears || 6;
+    setCourseName(firstCourse?.courseName || "MBBS (General Medicine - MD Physician)");
     setSessionName(sessions[0]?.sessionName || "2027-2028");
-    setDurationYears(6);
-    setCurrency("USD");
+    setDurationYears(nextDuration);
+    setCurrency(defaultCurrency);
     setEffectiveFrom(new Date().toISOString().slice(0, 10));
     setChangeSummary("Initial year-wise fee structure");
-    setYears(createEmptyYears(6, "USD"));
+    setYears(createEmptyYears(nextDuration, defaultCurrency));
     setActiveYearIdx(0);
     setBuilderOpen(true);
   };
@@ -1367,10 +1412,26 @@ export default function AdminFeeStructuresPage() {
                     onChange={(e) => {
                       const nextC = e.target.value;
                       setCountryName(nextC);
+                      const countryObj = countries.find(
+                        (c) => c.country.toLowerCase() === nextC.toLowerCase()
+                      );
+                      if (countryObj?.currencyCode) {
+                        setCurrency(countryObj.currencyCode.toUpperCase());
+                      }
                       const firstUni = universities.find(
                         (u) => u.country?.toLowerCase() === nextC.toLowerCase()
                       );
-                      setUniversityName(firstUni?.name || "");
+                      const nextUniName = firstUni?.name || "";
+                      setUniversityName(nextUniName);
+                      const matchedCourses = findCoursesForUni(nextC, nextUniName);
+                      if (matchedCourses.length > 0) {
+                        setCourseName(matchedCourses[0].courseName);
+                        if (matchedCourses[0].durationYears) {
+                          handleDurationChange(matchedCourses[0].durationYears);
+                        }
+                      } else {
+                        setCourseName("");
+                      }
                     }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
                   >
@@ -1387,7 +1448,19 @@ export default function AdminFeeStructuresPage() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">2. University *</label>
                   <select
                     value={universityName}
-                    onChange={(e) => setUniversityName(e.target.value)}
+                    onChange={(e) => {
+                      const nextUni = e.target.value;
+                      setUniversityName(nextUni);
+                      const matchedCourses = findCoursesForUni(countryName, nextUni);
+                      if (matchedCourses.length > 0) {
+                        setCourseName(matchedCourses[0].courseName);
+                        if (matchedCourses[0].durationYears) {
+                          handleDurationChange(matchedCourses[0].durationYears);
+                        }
+                      } else {
+                        setCourseName("");
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white"
                   >
                     <option value="">Select University</option>
@@ -1401,20 +1474,39 @@ export default function AdminFeeStructuresPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">3. Course *</label>
-                  <input
-                    type="text"
-                    list="rare-courses-list"
-                    value={courseName}
-                    onChange={(e) => setCourseName(e.target.value)}
-                    placeholder="MBBS (General Medicine)"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
-                  />
-                  <datalist id="rare-courses-list">
-                    <option value="MBBS (General Medicine - MD Physician)" />
-                    {courses.map((c) => (
-                      <option key={c._id} value={c.courseName} />
-                    ))}
-                  </datalist>
+                  {filteredCourses.length > 0 ? (
+                    <select
+                      value={courseName}
+                      onChange={(e) => {
+                        const nextCourseName = e.target.value;
+                        setCourseName(nextCourseName);
+                        const matched = filteredCourses.find(
+                          (c) => c.courseName === nextCourseName
+                        );
+                        if (matched?.durationYears) {
+                          handleDurationChange(matched.durationYears);
+                        }
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 bg-white font-semibold"
+                    >
+                      {!filteredCourses.some((c) => c.courseName === courseName) && courseName && (
+                        <option value={courseName}>{courseName}</option>
+                      )}
+                      {filteredCourses.map((c) => (
+                        <option key={c._id} value={c.courseName}>
+                          {c.courseName} {c.durationYears ? `(${c.durationYears} Yrs)` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      value={courseName}
+                      onChange={(e) => setCourseName(e.target.value)}
+                      placeholder="No course in Portal Master — type course name"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900"
+                    />
+                  )}
                 </div>
 
                 <div>
