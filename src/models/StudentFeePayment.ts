@@ -9,13 +9,7 @@ export interface IStudentFeePayment extends Document {
   receiptNumber: string;
   amount: number;
   currency: string;
-  feeType:
-    | "Tuition Fee"
-    | "Hostel & Mess Fee"
-    | "Visa & Registration"
-    | "Installment 1"
-    | "Installment 2"
-    | "Full Annual Package";
+  feeType: string;
   paymentMethod: "UPI / QR" | "Bank Transfer (NEFT/RTGS)" | "Card" | "Cash / Desk";
   transactionId: string;
   slipUrl?: string;
@@ -75,15 +69,8 @@ const StudentFeePaymentSchema = new Schema<IStudentFeePayment>(
     },
     feeType: {
       type: String,
-      enum: [
-        "Tuition Fee",
-        "Hostel & Mess Fee",
-        "Visa & Registration",
-        "Installment 1",
-        "Installment 2",
-        "Full Annual Package",
-      ],
-      default: "Installment 1",
+      trim: true,
+      default: "Tuition Fee",
     },
     paymentMethod: {
       type: String,

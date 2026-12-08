@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
 import dbConnect from "@/lib/dbConnect";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 import StudentFeePayment from "@/models/StudentFeePayment";
@@ -157,16 +159,72 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Student account not found" }, { status: 404 });
     }
 
-    const body = await req.json();
-    const amount = Number(body.amount);
-    const currency = String(body.currency || ((student.country || "").trim().toLowerCase() === "india" ? "INR" : "USD"))
-      .trim()
-      .toUpperCase();
-    const feeType = body.feeType || "Installment 1";
-    const paymentMethod = body.paymentMethod || "UPI / QR";
-    const transactionId = String(body.transactionId || "").trim();
-    const slipUrl = String(body.slipUrl || "").trim();
-    const notes = String(body.notes || "").trim();
+    let amount = 0;
+    let currency = (student.country || "").trim().toLowerCase() === "india" ? "INR" : "USD";
+    let feeType = "Tuition Fee";
+    let paymentMethod: "UPI / QR" | "Bank Transfer (NEFT/RTGS)" | "Card" | "Cash / Desk" = "UPI / QR";
+    let transactionId = "";
+    let slipUrl = "";
+    let notes = "";
+
+    const normalizePaymentMethod = (
+      raw: unknown
+    ): "UPI / QR" | "Bank Transfer (NEFT/RTGS)" | "Card" | "Cash / Desk" => {
+      const v = String(raw || "").trim();
+      if (
+        v === "UPI / QR" ||
+        v === "Bank Transfer (NEFT/RTGS)" ||
+        v === "Card" ||
+        v === "Cash / Desk"
+      ) {
+        return v;
+      }
+      return "UPI / QR";
+    };
+
+    const contentType = req.headers.get("content-type") || "";
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      amount = Number(formData.get("amount") || 0);
+      currency = String(formData.get("currency") || currency).trim().toUpperCase();
+      feeType = String(formData.get("feeType") || "Tuition Fee").trim();
+      paymentMethod = normalizePaymentMethod(formData.get("paymentMethod"));
+      transactionId = String(formData.get("transactionId") || "").trim();
+      notes = String(formData.get("notes") || "").trim();
+
+      const slipFile = formData.get("slip") as File | null;
+      if (slipFile && slipFile.size > 0) {
+        const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "application/pdf"];
+        if (!allowedTypes.includes(slipFile.type)) {
+          return NextResponse.json(
+            { success: false, error: "Only JPG, PNG, WEBP images or PDF receipts are allowed." },
+            { status: 400 }
+          );
+        }
+        if (slipFile.size > 10 * 1024 * 1024) {
+          return NextResponse.json(
+            { success: false, error: "Receipt file size must be under 10 MB." },
+            { status: 400 }
+          );
+        }
+        const safeName = slipFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const fileName = `${Date.now()}-${Math.floor(Math.random() * 10000)}-${safeName}`;
+        const uploadDir = path.join(process.cwd(), "public", "uploads", "fee_slips");
+        await mkdir(uploadDir, { recursive: true });
+        const bytes = await slipFile.arrayBuffer();
+        await writeFile(path.join(uploadDir, fileName), Buffer.from(bytes));
+        slipUrl = `/uploads/fee_slips/${fileName}`;
+      }
+    } else {
+      const body = await req.json();
+      amount = Number(body.amount);
+      currency = String(body.currency || currency).trim().toUpperCase();
+      feeType = String(body.feeType || "Tuition Fee").trim();
+      paymentMethod = normalizePaymentMethod(body.paymentMethod);
+      transactionId = String(body.transactionId || "").trim();
+      slipUrl = String(body.slipUrl || "").trim();
+      notes = String(body.notes || "").trim();
+    }
 
     if (!amount || amount <= 0) {
       return NextResponse.json({ success: false, error: "Please enter a valid payment amount" }, { status: 400 });

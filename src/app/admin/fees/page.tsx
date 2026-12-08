@@ -100,6 +100,7 @@ interface PaymentRecord {
   feeType: string;
   paymentMethod: string;
   transactionId: string;
+  slipUrl?: string;
   status: string;
   paymentDate: string;
   verifiedBy?: string;
@@ -564,13 +565,25 @@ export default function AdminFeesPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setReceiptToPrint(p)}
-                        className="px-2.5 py-1 bg-slate-100 hover:bg-[#002147] hover:text-white text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
-                      >
-                        Print Receipt
-                      </button>
+                      <div className="inline-flex items-center gap-1.5">
+                        {p.slipUrl && (
+                          <a
+                            href={p.slipUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 rounded-lg text-xs font-bold transition-all"
+                          >
+                            View Slip
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setReceiptToPrint(p)}
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-[#002147] hover:text-white text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                        >
+                          Print Receipt
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
