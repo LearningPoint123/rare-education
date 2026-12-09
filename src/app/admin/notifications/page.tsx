@@ -30,28 +30,62 @@ interface Notification {
   link?: string;
   lead_id?: string;
   is_read: boolean;
+  read_at?: string;
   createdAt: string;
+}
+
+function broadcastUnreadCount(unreadCount: number) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("rare:notifications-updated", { detail: { unreadCount } })
+    );
+  }
 }
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [readCount, setReadCount] = useState(0);
+  const [totalCount, setTotalCount] = useState(0);
   const [leadCount, setLeadCount] = useState(0);
   const [tab, setTab] = useState<"all" | "inquiries" | "unread" | "read">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+
+  const applyCountsFromResponse = (data: {
+    unreadCount?: number;
+    readCount?: number;
+    totalCount?: number;
+    leadCount?: number;
+  }) => {
+    if (typeof data.unreadCount === "number") {
+      setUnreadCount(data.unreadCount);
+      broadcastUnreadCount(data.unreadCount);
+    }
+    if (typeof data.readCount === "number") setReadCount(data.readCount);
+    if (typeof data.totalCount === "number") setTotalCount(data.totalCount);
+    if (typeof data.leadCount === "number") setLeadCount(data.leadCount);
+  };
 
   const loadNotifications = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/notifications");
+      const res = await fetch("/api/notifications", { cache: "no-store" });
       const data = await res.json();
       if (data.success && Array.isArray(data.notifications)) {
         setNotifications(data.notifications);
-        setUnreadCount(data.unreadCount || 0);
+        const computedUnread = data.notifications.filter((n: Notification) => !n.is_read).length;
+        const computedRead = data.notifications.filter((n: Notification) => n.is_read).length;
+        const nextUnread = typeof data.unreadCount === "number" ? data.unreadCount : computedUnread;
+        setUnreadCount(nextUnread);
+        setReadCount(typeof data.readCount === "number" ? data.readCount : computedRead);
+        setTotalCount(typeof data.totalCount === "number" ? data.totalCount : data.notifications.length);
         setLeadCount(data.leadCount || 0);
+        broadcastUnreadCount(nextUnread);
       }
     } catch (err) {
       console.error("Failed to load notifications:", err);
@@ -87,48 +121,118 @@ export default function NotificationsPage() {
   };
 
   const handleMarkAllRead = async () => {
+    setMarkingAll(true);
     try {
       const res = await fetch("/api/notifications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        cache: "no-store",
         body: JSON.stringify({ action: "mark_all_read" }),
       });
       const data = await res.json();
-      if (data.success) {
-        loadNotifications();
+      if (res.ok && data.success) {
+        const nowIso = new Date().toISOString();
+        setNotifications((prev) =>
+          prev.map((n) => (n.is_read ? n : { ...n, is_read: true, read_at: nowIso }))
+        );
+        applyCountsFromResponse(data);
+        setStatusMessage("All notifications marked as read.");
+        setTimeout(() => setStatusMessage(null), 3000);
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setMarkingAll(false);
     }
   };
 
-  const handleMarkRead = async (id: string) => {
+  const handleMarkRead = async (id: string, keepalive = false) => {
+    const target = notifications.find((n) => n._id === id);
+    if (target?.is_read) return;
+    setBusyId(id);
     try {
       const res = await fetch("/api/notifications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        keepalive,
         body: JSON.stringify({ action: "mark_read", id }),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
+        const readAt = data.notification?.read_at || new Date().toISOString();
         setNotifications((prev) =>
-          prev.map((n) => (n._id === id ? { ...n, is_read: true } : n))
+          prev.map((n) => (n._id === id ? { ...n, is_read: true, read_at: readAt } : n))
         );
-        setUnreadCount((prev) => Math.max(0, prev - 1));
+        if (typeof data.unreadCount === "number") {
+          applyCountsFromResponse(data);
+        } else {
+          setUnreadCount((prev) => {
+            const next = Math.max(0, prev - 1);
+            broadcastUnreadCount(next);
+            return next;
+          });
+          setReadCount((prev) => prev + 1);
+        }
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleMarkUnread = async (id: string) => {
+    setBusyId(id);
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ action: "mark_unread", id }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setNotifications((prev) =>
+          prev.map((n) => (n._id === id ? { ...n, is_read: false, read_at: undefined } : n))
+        );
+        if (typeof data.unreadCount === "number") {
+          applyCountsFromResponse(data);
+        } else {
+          setUnreadCount((prev) => {
+            const next = prev + 1;
+            broadcastUnreadCount(next);
+            return next;
+          });
+          setReadCount((prev) => Math.max(0, prev - 1));
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleDelete = async (id: string) => {
+    const target = notifications.find((n) => n._id === id);
     try {
-      const res = await fetch(`/api/notifications?id=${id}`, {
+      const res = await fetch(`/api/notifications?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
+        cache: "no-store",
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         setNotifications((prev) => prev.filter((n) => n._id !== id));
+        if (typeof data.unreadCount === "number") {
+          applyCountsFromResponse(data);
+        } else if (target && !target.is_read) {
+          setUnreadCount((prev) => {
+            const next = Math.max(0, prev - 1);
+            broadcastUnreadCount(next);
+            return next;
+          });
+        }
       }
     } catch (err) {
       console.error(err);
@@ -140,10 +244,13 @@ export default function NotificationsPage() {
     try {
       const res = await fetch("/api/notifications?clearRead=true", {
         method: "DELETE",
+        cache: "no-store",
       });
       const data = await res.json();
-      if (data.success) {
-        loadNotifications();
+      if (res.ok && data.success) {
+        await loadNotifications();
+        setStatusMessage("Cleared all read notifications.");
+        setTimeout(() => setStatusMessage(null), 3000);
       }
     } catch (err) {
       console.error(err);
@@ -239,10 +346,11 @@ export default function NotificationsPage() {
           {unreadCount > 0 && (
             <button
               onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 shadow-2xs transition-colors cursor-pointer"
+              disabled={markingAll}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
             >
               <CheckCheck className="w-4 h-4 text-emerald-600" />
-              <span>Mark All Read</span>
+              <span>{markingAll ? "Marking..." : "Mark All Read"}</span>
             </button>
           )}
 
@@ -268,7 +376,7 @@ export default function NotificationsPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white border border-slate-200 p-4 rounded-2xl shadow-2xs">
           <div className="text-xs text-slate-500 font-medium">Total Notifications</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{notifications.length}</div>
+          <div className="text-2xl font-bold text-slate-900 mt-1">{totalCount || notifications.length}</div>
           <div className="text-[11px] text-slate-400 mt-0.5">Across all events</div>
         </div>
 
@@ -314,7 +422,7 @@ export default function NotificationsPage() {
                 : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
             }`}
           >
-            All ({notifications.length})
+            All ({totalCount || notifications.length})
           </button>
           <button
             onClick={() => setTab("inquiries")}
@@ -345,7 +453,7 @@ export default function NotificationsPage() {
                 : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
             }`}
           >
-            Read ({Math.max(0, notifications.length - unreadCount)})
+            Read ({readCount})
           </button>
         </div>
 
@@ -472,6 +580,9 @@ export default function NotificationsPage() {
                         {item.link ? (
                           <Link
                             href={item.link}
+                            onClick={() => {
+                              if (!item.is_read) void handleMarkRead(item._id, true);
+                            }}
                             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#002147] hover:bg-[#0c396d] text-white transition-colors shadow-2xs"
                           >
                             <UserCheck className="w-3.5 h-3.5 text-[#ffdf00]" />
@@ -506,12 +617,24 @@ export default function NotificationsPage() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        {!item.is_read && (
+                        {!item.is_read ? (
                           <button
                             onClick={() => handleMarkRead(item._id)}
-                            className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer px-2 py-1 rounded hover:bg-slate-100"
+                            disabled={busyId === item._id}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors cursor-pointer px-2.5 py-1 rounded-lg disabled:opacity-50"
                           >
-                            Mark as read
+                            <Check className="w-3 h-3" />
+                            <span>{busyId === item._id ? "Updating..." : "Mark as read"}</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => handleMarkUnread(item._id)}
+                            disabled={busyId === item._id}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-slate-700 bg-emerald-50 hover:bg-slate-100 border border-emerald-200 hover:border-slate-200 transition-colors cursor-pointer px-2.5 py-1 rounded-lg disabled:opacity-50"
+                            title="Click to mark back as unread"
+                          >
+                            <CheckCheck className="w-3 h-3" />
+                            <span>{busyId === item._id ? "Updating..." : "Read • Mark unread"}</span>
                           </button>
                         )}
                         <button

@@ -79,7 +79,7 @@ export default function AdminSidebar() {
         const [meRes, invRes, notifRes] = await Promise.all([
           fetch("/api/auth/me"),
           fetch("/api/invoices?status=pending_approval"),
-          fetch("/api/notifications"),
+          fetch("/api/notifications", { cache: "no-store" }),
         ]);
 
         if (meRes.ok) {
@@ -114,6 +114,17 @@ export default function AdminSidebar() {
       loadData();
     }
   }, [isLoginPage, pathname]);
+
+  useEffect(() => {
+    const handleNotifUpdate = (e: Event) => {
+      const custom = e as CustomEvent<{ unreadCount?: number }>;
+      if (typeof custom.detail?.unreadCount === "number") {
+        setUnreadNotifications(custom.detail.unreadCount);
+      }
+    };
+    window.addEventListener("rare:notifications-updated", handleNotifUpdate);
+    return () => window.removeEventListener("rare:notifications-updated", handleNotifUpdate);
+  }, []);
 
   const handleLogout = async () => {
     try {

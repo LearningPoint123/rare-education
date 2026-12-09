@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import InAppNotification from "@/models/InAppNotification";
 import StudentLead from "@/models/StudentLead";
+
+export const dynamic = "force-dynamic";
+
+async function getNotificationCounts() {
+  const [totalCount, unreadCount, readCount, leadCount] = await Promise.all([
+    InAppNotification.countDocuments(),
+    InAppNotification.countDocuments({ is_read: { $ne: true } }),
+    InAppNotification.countDocuments({ is_read: true }),
+    InAppNotification.countDocuments({
+      $or: [
+        { type: "lead" },
+        { type: "inquiry" },
+        { title: { $regex: "inquiry|lead", $options: "i" } },
+      ],
+    }),
+  ]);
+  return { totalCount, unreadCount, readCount, leadCount };
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -50,7 +69,9 @@ export async function GET(request: NextRequest) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const query: Record<string, any> = {};
     if (filterType === "unread") {
-      query.is_read = false;
+      query.is_read = { $ne: true };
+    } else if (filterType === "read") {
+      query.is_read = true;
     } else if (filterType === "lead" || filterType === "inquiry") {
       query.$or = [
         { type: "lead" },
@@ -59,27 +80,23 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    const notifications = await InAppNotification.find(query)
-      .sort({ createdAt: -1 })
-      .limit(100);
+    const [notifications, counts] = await Promise.all([
+      InAppNotification.find(query).sort({ createdAt: -1 }).limit(100).lean(),
+      getNotificationCounts(),
+    ]);
 
-    const totalCount = await InAppNotification.countDocuments();
-    const unreadCount = await InAppNotification.countDocuments({ is_read: false });
-    const leadCount = await InAppNotification.countDocuments({
-      $or: [
-        { type: "lead" },
-        { type: "inquiry" },
-        { title: { $regex: "inquiry|lead", $options: "i" } },
-      ],
-    });
-
-    return NextResponse.json({
-      success: true,
-      notifications,
-      unreadCount,
-      totalCount,
-      leadCount,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        notifications,
+        ...counts,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }
@@ -91,13 +108,59 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
 
     if (body.action === "mark_all_read") {
-      await InAppNotification.updateMany({ is_read: false }, { is_read: true, read_at: new Date() });
-      return NextResponse.json({ success: true, message: "All notifications marked as read" });
+      const result = await InAppNotification.updateMany(
+        { is_read: { $ne: true } },
+        { $set: { is_read: true, read_at: new Date() } }
+      );
+      const counts = await getNotificationCounts();
+      return NextResponse.json({
+        success: true,
+        message: "All notifications marked as read",
+        modifiedCount: result.modifiedCount ?? 0,
+        ...counts,
+      });
     }
 
     if (body.action === "mark_read" && body.id) {
-      await InAppNotification.findByIdAndUpdate(body.id, { is_read: true, read_at: new Date() });
-      return NextResponse.json({ success: true, message: "Notification marked as read" });
+      if (!mongoose.Types.ObjectId.isValid(String(body.id))) {
+        return NextResponse.json({ success: false, error: "Invalid notification ID" }, { status: 400 });
+      }
+      const updated = await InAppNotification.findByIdAndUpdate(
+        body.id,
+        { $set: { is_read: true, read_at: new Date() } },
+        { new: true }
+      ).lean();
+      if (!updated) {
+        return NextResponse.json({ success: false, error: "Notification not found" }, { status: 404 });
+      }
+      const counts = await getNotificationCounts();
+      return NextResponse.json({
+        success: true,
+        message: "Notification marked as read",
+        notification: updated,
+        ...counts,
+      });
+    }
+
+    if (body.action === "mark_unread" && body.id) {
+      if (!mongoose.Types.ObjectId.isValid(String(body.id))) {
+        return NextResponse.json({ success: false, error: "Invalid notification ID" }, { status: 400 });
+      }
+      const updated = await InAppNotification.findByIdAndUpdate(
+        body.id,
+        { $set: { is_read: false }, $unset: { read_at: "" } },
+        { new: true }
+      ).lean();
+      if (!updated) {
+        return NextResponse.json({ success: false, error: "Notification not found" }, { status: 404 });
+      }
+      const counts = await getNotificationCounts();
+      return NextResponse.json({
+        success: true,
+        message: "Notification marked as unread",
+        notification: updated,
+        ...counts,
+      });
     }
 
     if (body.action === "sync_leads") {
@@ -161,15 +224,28 @@ export async function DELETE(request: NextRequest) {
 
     if (clearRead === "true") {
       await InAppNotification.deleteMany({ is_read: true });
-      return NextResponse.json({ success: true, message: "Cleared all read notifications" });
+      const counts = await getNotificationCounts();
+      return NextResponse.json({
+        success: true,
+        message: "Cleared all read notifications",
+        ...counts,
+      });
     }
 
     if (!id) {
-      return NextResponse.json({ error: "Notification ID is required" }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Notification ID is required" }, { status: 400 });
+    }
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ success: false, error: "Invalid Notification ID" }, { status: 400 });
     }
 
     await InAppNotification.findByIdAndDelete(id);
-    return NextResponse.json({ success: true, message: "Notification deleted successfully" });
+    const counts = await getNotificationCounts();
+    return NextResponse.json({
+      success: true,
+      message: "Notification deleted successfully",
+      ...counts,
+    });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
   }

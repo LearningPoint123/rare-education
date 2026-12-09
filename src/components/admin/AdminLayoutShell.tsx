@@ -42,7 +42,7 @@ export default function AdminLayoutShell({
       });
 
     // Fetch unread notifications count
-    fetch("/api/notifications")
+    fetch("/api/notifications", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && typeof data.unreadCount === "number") {
@@ -51,6 +51,17 @@ export default function AdminLayoutShell({
       })
       .catch(() => {});
   }, [isLoginPage, pathname]);
+
+  useEffect(() => {
+    const handleNotifUpdate = (e: Event) => {
+      const custom = e as CustomEvent<{ unreadCount?: number }>;
+      if (typeof custom.detail?.unreadCount === "number") {
+        setUnreadNotifications(custom.detail.unreadCount);
+      }
+    };
+    window.addEventListener("rare:notifications-updated", handleNotifUpdate);
+    return () => window.removeEventListener("rare:notifications-updated", handleNotifUpdate);
+  }, []);
 
   if (isLoginPage) {
     return <div className="min-h-screen bg-[#f1f5f9] admin-font-clear">{children}</div>;
