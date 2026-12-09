@@ -135,10 +135,10 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
           TRANSPARENT OVERLAY HEADER
           ======================================================== */}
       <div className="relative z-30 w-full max-w-[1360px] mx-auto pt-5 sm:pt-6 px-4 sm:px-6 md:px-10 flex items-center justify-between">
-        {/* Top-Left Black Logo Card (1px white border, 5px padding, 60px height on sm screens) */}
+        {/* Top-Left Logo Card (1px white border, 5px padding, 60px height on sm screens) */}
         <Link
           href="/"
-          className="bg-black border border-white p-[5px] rounded-[5px] shadow-2xl flex items-center justify-center group transition-transform hover:scale-102"
+          className="bg-[#222222] border border-white p-[5px] rounded-[5px] shadow-2xl flex items-center justify-center group transition-transform hover:scale-102"
         >
           <div className="relative h-10 sm:h-[60px] w-auto flex items-center justify-center">
             <Image
@@ -156,7 +156,7 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
         {/* Top-Right Navigation Pills (Exact Gap and Height matching Oxford Design) */}
         <div className="flex items-center gap-[20px]">
           {/* Left Pill: Admissions, News, Universities (Exact Height 40px, Left/Right Padding 20px) */}
-          <ul className="hidden md:flex items-center h-[40px] gap-6 sm:gap-7 bg-black border border-white/10 rounded-[5px] px-5 shadow-xl m-0 list-none box-border">
+          <ul className="hidden md:flex items-center h-[40px] gap-6 sm:gap-7 bg-[#222222] border border-white/10 rounded-[5px] px-5 shadow-xl m-0 list-none box-border">
             <li className="group flex items-center">
               <Link href="/contact" className="nav-header-pill-item animated-underline leading-none">
                 <span>Admissions</span>
@@ -175,7 +175,7 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
           </ul>
 
           {/* Right Pill: Search 🔍 and Menu ☰ (Exact Same Height 40px, Left/Right Padding 20px) */}
-          <div className="flex items-center h-[40px] gap-5 sm:gap-6 bg-black border border-white/10 rounded-[5px] px-5 shadow-xl box-border">
+          <div className="flex items-center h-[40px] gap-5 sm:gap-6 bg-[#222222] border border-white/10 rounded-[5px] px-5 shadow-xl box-border">
             <button
               type="button"
               onClick={() => {
