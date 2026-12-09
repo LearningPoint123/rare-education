@@ -9,6 +9,16 @@ import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import {
+  DEFAULT_SITE_NAME,
+  DEFAULT_OFFICE_ADDRESS,
+  DEFAULT_CONTACT_PHONE,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SOCIAL_LINKS,
+  formatTelHref,
+  formatWhatsAppUrl,
+  formatWhatsAppDigits,
+} from "@/lib/siteConfig";
+import {
   Building2,
   MapPin,
   Calendar,
@@ -176,17 +186,14 @@ export default async function UniversityDetailPage({ params }: PageProps) {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = settings?.socialLinks?.whatsapp
-    ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919669019969";
-  const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919669019969",
-    facebook: "https://facebook.com/rareeducation",
-    instagram: "https://instagram.com/rareeducation",
-    youtube: "https://youtube.com/@rareeducation",
-    linkedin: "https://linkedin.com/company/rareeducation",
-    twitter: "https://x.com/rareeducation",
-  };
+  const siteName = settings?.siteName || DEFAULT_SITE_NAME;
+  const officeAddress = settings?.address || DEFAULT_OFFICE_ADDRESS;
+  const contactPhone = settings?.contactPhone || DEFAULT_CONTACT_PHONE;
+  const contactPhoneHref = formatTelHref(contactPhone);
+  const contactEmail = settings?.contactEmail || DEFAULT_CONTACT_EMAIL;
+  const socialLinks = settings?.socialLinks || DEFAULT_SOCIAL_LINKS;
+  const whatsappClean = formatWhatsAppUrl(socialLinks.whatsapp || contactPhone);
+  const whatsappDigits = formatWhatsAppDigits(socialLinks.whatsapp || contactPhone);
 
   const countryUrl = uni.countrySlug
     ? `/${uni.countrySlug.replace(/^\//, "")}`
@@ -333,7 +340,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                   </a>
 
                   <a
-                    href={`https://wa.me/919669019969?text=Hello%20Rare%20Education,%20I%20am%20interested%20in%20MBBS%20at%20${encodeURIComponent(uni.name)}`}
+                    href={`https://wa.me/${whatsappDigits}?text=Hello%20Rare%20Education,%20I%20am%20interested%20in%20MBBS%20at%20${encodeURIComponent(uni.name)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center space-x-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95"
@@ -614,7 +621,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                     {/* Pre-filled Direct Contact Options */}
                     <div className="space-y-3 pt-2">
                       <a
-                        href={`https://wa.me/919669019969?text=Hello%20Rare%20Education,%20I%20want%20to%20apply%20for%20${encodeURIComponent(uni.name)}`}
+                        href={`https://wa.me/${whatsappDigits}?text=Hello%20Rare%20Education,%20I%20want%20to%20apply%20for%20${encodeURIComponent(uni.name)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
@@ -624,11 +631,11 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                       </a>
 
                       <a
-                        href="tel:+919669019969"
+                        href={contactPhoneHref}
                         className="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
                       >
                         <PhoneCall className="w-4 h-4 text-blue-600" />
-                        <span>Call +91 96690 19969</span>
+                        <span>Call {contactPhone}</span>
                       </a>
                     </div>
 
@@ -685,6 +692,10 @@ export default async function UniversityDetailPage({ params }: PageProps) {
         socialLinks={socialLinks}
         whatsappClean={whatsappClean}
         logoUrl={logoUrl}
+        companyTitle={siteName}
+        officeAddress={officeAddress}
+        contactPhone={contactPhone}
+        contactEmail={contactEmail}
       />
     </div>
   );

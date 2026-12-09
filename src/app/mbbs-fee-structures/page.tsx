@@ -48,10 +48,10 @@ async function getFeePageData() {
 export default async function MbbsFeeStructuresPage() {
   const { settings, destinations, universities } = await getFeePageData();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
-  const socialLinks = settings?.socialLinks || { whatsapp: "+919669019969" };
+  const socialLinks = settings?.socialLinks || { whatsapp: "+917717782184" };
   const whatsappClean = socialLinks.whatsapp?.startsWith("http")
     ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "919669019969").replace(/[^0-9]/g, "")}`;
+    : `https://wa.me/${(socialLinks.whatsapp || "917717782184").replace(/[^0-9]/g, "")}`;
 
   const activeCountries = new Set(
     (destinations || []).map((d: any) => (d.country || "").toLowerCase().trim())

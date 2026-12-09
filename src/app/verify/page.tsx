@@ -20,6 +20,7 @@ import {
   BadgeCheck,
   UserCheck,
 } from "lucide-react";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 interface VerifiedStudent {
   fullName: string;
@@ -40,6 +41,7 @@ interface VerifiedStudent {
 }
 
 function VerifyStudentContent() {
+  const { contactEmail, contactPhone } = useSiteContact();
   const searchParams = useSearchParams();
   const router = useRouter();
   const initialRef = searchParams.get("ref") || "";
@@ -365,7 +367,7 @@ function VerifyStudentContent() {
                   This digital record confirms that <strong>{student.fullName}</strong> is an officially registered student with{" "}
                   <strong>Rare Education Consultancy Pvt. Ltd.</strong> under Admission Reference{" "}
                   <strong className="font-mono">{student.admissionRefNo}</strong>. For official embassy or university inquiries, contact{" "}
-                  <span className="font-semibold">info@rareeducation.in</span> or <span className="font-semibold">+91 96690 19969</span>.
+                  <span className="font-semibold">{contactEmail}</span> or <span className="font-semibold">{contactPhone}</span>.
                 </p>
               </div>
             </div>

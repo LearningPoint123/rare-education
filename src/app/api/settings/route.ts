@@ -4,6 +4,14 @@ import dbConnect from "@/lib/dbConnect";
 import SiteSetting from "@/models/SiteSetting";
 import { verifyToken, AUTH_COOKIE_NAME } from "@/lib/auth";
 
+import {
+  DEFAULT_SITE_NAME,
+  DEFAULT_OFFICE_ADDRESS,
+  DEFAULT_CONTACT_PHONE,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_WHATSAPP_RAW,
+} from "@/lib/siteConfig";
+
 export async function GET() {
   try {
     await dbConnect();
@@ -11,19 +19,18 @@ export async function GET() {
 
     if (!settings) {
       settings = await SiteSetting.create({
-        siteName: "Rare Education",
+        siteName: DEFAULT_SITE_NAME,
         siteDescription: "Premier Overseas Education & MBBS Abroad Admissions",
         logoUrl: "/images/logo/main-logo.webp",
         faviconUrl: "/images/logo/fav.webp",
         loginBannerUrl: "/images/login-banner.webp",
         loginBannerHeading: "Shaping Medical Careers Through Global Admissions",
         loginBannerSubheading: "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Russia, and Europe.",
-        contactEmail: "hello@rareeducation.in",
-        contactPhone: "+91 77177 82184",
-        address:
-          "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309",
+        contactEmail: DEFAULT_CONTACT_EMAIL,
+        contactPhone: DEFAULT_CONTACT_PHONE,
+        address: DEFAULT_OFFICE_ADDRESS,
         socialLinks: {
-          whatsapp: "+919669019969",
+          whatsapp: DEFAULT_WHATSAPP_RAW,
           facebook: "https://facebook.com/rareeducation",
           instagram: "https://instagram.com/rareeducation",
           youtube: "https://youtube.com/@rareeducation",
@@ -44,7 +51,7 @@ export async function GET() {
         needsSave = true;
       }
       if (!settings.socialLinks.whatsapp || settings.socialLinks.whatsapp === "+919876543210") {
-        settings.socialLinks.whatsapp = "+919669019969";
+        settings.socialLinks.whatsapp = DEFAULT_WHATSAPP_RAW;
         needsSave = true;
       }
       if (!settings.socialLinks.facebook) {
@@ -130,13 +137,19 @@ export async function PUT(request: NextRequest) {
 
     await settings.save();
 
-    // 3. Purge cache on homepage and admin routes immediately
+    // 3. Purge cache on homepage, public pages, and admin routes immediately
     try {
       revalidateTag("site-settings", "max");
       revalidatePath("/", "page");
       revalidatePath("/contact", "page");
       revalidatePath("/about", "page");
       revalidatePath("/blog", "page");
+      revalidatePath("/privacy-policy", "page");
+      revalidatePath("/cookie-statement", "page");
+      revalidatePath("/terms-of-service", "page");
+      revalidatePath("/our-partners", "page");
+      revalidatePath("/nmc-guidelines", "page");
+      revalidatePath("/why-choose-us", "page");
       revalidatePath("/admin", "page");
       revalidatePath("/admin/settings", "page");
       revalidatePath("/admin/banners", "page");

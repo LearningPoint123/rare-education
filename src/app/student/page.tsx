@@ -24,6 +24,7 @@ import {
   AlertCircle,
   HelpCircle,
 } from "lucide-react";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 interface StudentData {
   _id: string;
@@ -67,6 +68,7 @@ interface StudentData {
 }
 
 export default function StudentDashboardPage() {
+  const { whatsappClean, contactPhoneHref } = useSiteContact();
   const [student, setStudent] = useState<StudentData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -444,7 +446,7 @@ export default function StudentDashboardPage() {
 
             <div className="space-y-2 text-xs">
               <a
-                href="https://wa.me/919669019969"
+                href={whatsappClean}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center space-x-2 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors cursor-pointer shadow-xs"
@@ -454,7 +456,7 @@ export default function StudentDashboardPage() {
               </a>
 
               <a
-                href="tel:+919669019969"
+                href={contactPhoneHref}
                 className="flex items-center justify-center space-x-2 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition-colors cursor-pointer"
               >
                 <Phone className="w-3.5 h-3.5 text-slate-600" />

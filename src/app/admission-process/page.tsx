@@ -171,9 +171,9 @@ export default async function AdmissionProcessPage() {
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
   const whatsappClean = settings?.socialLinks?.whatsapp
     ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919669019969";
+    : "https://wa.me/917717782184";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919669019969",
+    whatsapp: "+917717782184",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -451,6 +451,10 @@ export default async function AdmissionProcessPage() {
         socialLinks={socialLinks}
         whatsappClean={whatsappClean}
         logoUrl={logoUrl}
+        companyTitle={settings?.siteName}
+        officeAddress={settings?.address}
+        contactPhone={settings?.contactPhone}
+        contactEmail={settings?.contactEmail}
       />
     </div>
   );

@@ -49,7 +49,7 @@ export const metadata: Metadata = {
     "AMA School of Medicine Philippines",
     "NMC FMGL 2021 Guidelines",
     "Best MBBS Abroad Consultancy in India",
-    "MBBS Abroad Consultancy Guwahati Assam",
+    "Best MBBS Abroad Consultancy Noida Delhi NCR",
   ],
   authors: [{ name: "Rare Education Admissions Team", url: siteUrl }],
   creator: "Rare Education",

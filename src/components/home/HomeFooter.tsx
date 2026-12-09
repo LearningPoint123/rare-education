@@ -47,10 +47,14 @@ export interface HomeFooterProps {
   universities?: FooterUniversity[];
 }
 
-const DEFAULT_OFFICE_ADDRESS =
-  "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309";
-const DEFAULT_CONTACT_PHONE = "+91 77177 82184";
-const DEFAULT_CONTACT_EMAIL = "hello@rareeducation.in";
+import {
+  DEFAULT_SITE_NAME,
+  DEFAULT_OFFICE_ADDRESS,
+  DEFAULT_CONTACT_PHONE,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SOCIAL_LINKS,
+  formatWhatsAppUrl,
+} from "@/lib/siteConfig";
 
 const DEFAULT_DESTINATIONS: FooterDestination[] = [
   { country: "Uzbekistan", slug: "mbbs-in-uzbekistan" },
@@ -70,15 +74,8 @@ const DEFAULT_UNIVERSITIES: FooterUniversity[] = [
 ];
 
 export default function HomeFooter({
-  socialLinks = {
-    whatsapp: "+919669019969",
-    facebook: "https://facebook.com/rareeducation",
-    instagram: "https://instagram.com/rareeducation",
-    youtube: "https://youtube.com/@rareeducation",
-    linkedin: "https://linkedin.com/company/rareeducation",
-    twitter: "https://x.com/rareeducation",
-  },
-  whatsappClean = "https://wa.me/919669019969",
+  socialLinks = DEFAULT_SOCIAL_LINKS,
+  whatsappClean = formatWhatsAppUrl(),
   logoUrl,
   companyTitle,
   officeAddress,
@@ -93,7 +90,7 @@ export default function HomeFooter({
   const [dynamicUniversities, setDynamicUniversities] = useState<FooterUniversity[]>(
     universities && universities.length > 0 ? universities : DEFAULT_UNIVERSITIES
   );
-  const [dynamicTitle, setDynamicTitle] = useState<string>(companyTitle || "Rare Education");
+  const [dynamicTitle, setDynamicTitle] = useState<string>(companyTitle || DEFAULT_SITE_NAME);
   const [dynamicAddress, setDynamicAddress] = useState<string>(
     officeAddress || DEFAULT_OFFICE_ADDRESS
   );
@@ -103,13 +100,15 @@ export default function HomeFooter({
   const [dynamicEmail, setDynamicEmail] = useState<string>(
     contactEmail || DEFAULT_CONTACT_EMAIL
   );
+  const [dynamicWhatsappClean, setDynamicWhatsappClean] = useState<string>(whatsappClean);
 
   useEffect(() => {
     if (companyTitle) setDynamicTitle(companyTitle);
     if (officeAddress) setDynamicAddress(officeAddress);
     if (contactPhone) setDynamicPhone(contactPhone);
     if (contactEmail) setDynamicEmail(contactEmail);
-  }, [companyTitle, officeAddress, contactPhone, contactEmail]);
+    if (whatsappClean) setDynamicWhatsappClean(whatsappClean);
+  }, [companyTitle, officeAddress, contactPhone, contactEmail, whatsappClean]);
 
   useEffect(() => {
     if (!officeAddress || !contactPhone || !contactEmail) {
@@ -122,6 +121,9 @@ export default function HomeFooter({
           if (!officeAddress && s.address) setDynamicAddress(s.address);
           if (!contactPhone && s.contactPhone) setDynamicPhone(s.contactPhone);
           if (!contactEmail && s.contactEmail) setDynamicEmail(s.contactEmail);
+          if (s.socialLinks?.whatsapp || s.contactPhone) {
+            setDynamicWhatsappClean(formatWhatsAppUrl(s.socialLinks?.whatsapp || s.contactPhone));
+          }
         })
         .catch(() => {});
     }
@@ -351,7 +353,7 @@ export default function HomeFooter({
           <div className="flex items-center space-x-3">
             {socialLinks.whatsapp && (
               <a
-                href={whatsappClean}
+                href={dynamicWhatsappClean}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"

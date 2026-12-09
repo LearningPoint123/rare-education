@@ -50,10 +50,10 @@ async function getHostelPageData() {
 export default async function IndianHostelsMessPage() {
   const { settings, destinations, universities } = await getHostelPageData();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
-  const socialLinks = settings?.socialLinks || { whatsapp: "+919669019969" };
+  const socialLinks = settings?.socialLinks || { whatsapp: "+917717782184" };
   const whatsappClean = socialLinks.whatsapp?.startsWith("http")
     ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "919669019969").replace(/[^0-9]/g, "")}`;
+    : `https://wa.me/${(socialLinks.whatsapp || "917717782184").replace(/[^0-9]/g, "")}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans">

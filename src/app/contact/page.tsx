@@ -26,17 +26,27 @@ import {
   Headphones,
 } from "lucide-react";
 
+import {
+  DEFAULT_SITE_NAME,
+  DEFAULT_OFFICE_ADDRESS,
+  DEFAULT_CONTACT_PHONE,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SOCIAL_LINKS,
+  formatTelHref,
+  formatWhatsAppUrl,
+} from "@/lib/siteConfig";
+
 export const metadata: Metadata = {
-  title: "Contact Admissions Desk | Guwahati & Overseas",
+  title: "Contact Admissions Desk | India HQ & Overseas",
   description:
-    "Connect with Rare Education admissions desk at our Guwahati Corporate Head Office or overseas student center. Call +91 96690 19969 for 1-on-1 counselling.",
+    "Connect with Rare Education admissions desk at our Corporate Head Office or overseas student center. Call +91 77177 82184 for 1-on-1 counselling.",
   keywords: [
     "Contact Rare Education",
-    "Rare Education Guwahati Office",
+    "Rare Education Noida Office",
     "MBBS Abroad Admission Helpline",
     "Dr Rekib Uddin Contact",
     "Rare Education Phone Number",
-    "Medical College Admission Office Assam",
+    "Medical College Admission Office Noida",
     "Uzbekistan MBBS Contractor Contact",
   ],
   alternates: {
@@ -45,7 +55,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Contact Rare Education | Official MBBS Abroad Admissions Desk",
     description:
-      "Speak directly with Rare Education counsellors in Guwahati, Assam or our overseas student desk for NMC-compliant MBBS admissions in Uzbekistan, Mongolia & Philippines.",
+      "Speak directly with Rare Education counsellors at our India HQ or our overseas student desk for NMC-compliant MBBS admissions in Uzbekistan, Mongolia & Philippines.",
     url: "/contact",
     type: "website",
     images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
@@ -115,25 +125,13 @@ export default async function ContactPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const officeAddress =
-    settings?.address ||
-    "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309";
-  const contactPhone = settings?.contactPhone || "+91 77177 82184";
-  const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, "")}`;
-  const contactEmail = settings?.contactEmail || "hello@rareeducation.in";
-  const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919669019969",
-    facebook: "https://facebook.com/rareeducation",
-    instagram: "https://instagram.com/rareeducation",
-    youtube: "https://youtube.com/@rareeducation",
-    linkedin: "https://linkedin.com/company/rareeducation",
-    twitter: "https://x.com/rareeducation",
-  };
-  const whatsappClean = socialLinks.whatsapp
-    ? socialLinks.whatsapp.startsWith("http")
-      ? socialLinks.whatsapp
-      : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/919669019969";
+  const siteName = settings?.siteName || DEFAULT_SITE_NAME;
+  const officeAddress = settings?.address || DEFAULT_OFFICE_ADDRESS;
+  const contactPhone = settings?.contactPhone || DEFAULT_CONTACT_PHONE;
+  const contactPhoneHref = formatTelHref(contactPhone);
+  const contactEmail = settings?.contactEmail || DEFAULT_CONTACT_EMAIL;
+  const socialLinks = settings?.socialLinks || DEFAULT_SOCIAL_LINKS;
+  const whatsappClean = formatWhatsAppUrl(socialLinks.whatsapp || contactPhone);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
@@ -233,7 +231,7 @@ export default async function ContactPage() {
                 >
                   {contactEmail}
                 </a>
-                <span className="text-xs text-slate-500 block">info@rareeducation.in</span>
+                <span className="text-xs text-slate-500 block">Official Admissions &amp; Support Desk</span>
               </div>
             </div>
 
@@ -402,14 +400,14 @@ export default async function ContactPage() {
               Locate Rare Education on the Map
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 font-dm-sans">
-              Opposite Metropolitan Girls High School, Panjabari Road, Six Mile, Guwahati, Assam
+              {officeAddress}
             </p>
           </div>
 
           <div className="w-full h-[380px] sm:h-[450px] rounded-2xl overflow-hidden border border-slate-300 shadow-lg relative bg-slate-200">
             <iframe
-              title="Rare Education Guwahati Head Office Location"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3581.6573981086274!2d91.8028!3d26.1368!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x375a5913f0445d37%3A0x673dbb893cb62114!2sSix%20Mile%2C%20Guwahati%2C%20Assam!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
+              title={`${siteName} Head Office Location`}
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(officeAddress)}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
               width="100%"
               height="100%"
               style={{ border: 0 }}

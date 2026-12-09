@@ -12,6 +12,7 @@ import {
   Send,
   ArrowRight,
 } from "lucide-react";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 interface LeadCaptureModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export default function LeadCaptureModal({
   preselectedCountry,
   preselectedUniversity,
 }: LeadCaptureModalProps) {
+  const { whatsappDigits } = useSiteContact();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -173,7 +175,7 @@ export default function LeadCaptureModal({
 
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <a
-                  href={`https://wa.me/919669019969?text=${encodeURIComponent(
+                  href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
                     `Hello Rare Education, I just submitted an admission application for ${targetCountry} (${fullName}, Ph: ${phone}). Please share the official university seat brochure.`
                   )}`}
                   target="_blank"

@@ -10,6 +10,15 @@ import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import {
+  DEFAULT_SITE_NAME,
+  DEFAULT_OFFICE_ADDRESS,
+  DEFAULT_CONTACT_PHONE,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SOCIAL_LINKS,
+  formatTelHref,
+  formatWhatsAppUrl,
+} from "@/lib/siteConfig";
+import {
   ShieldCheck,
   Building2,
   Award,
@@ -315,17 +324,13 @@ export default async function OurPartnersPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = settings?.socialLinks?.whatsapp
-    ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919669019969";
-  const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919669019969",
-    facebook: "https://facebook.com/rareeducation",
-    instagram: "https://instagram.com/rareeducation",
-    youtube: "https://youtube.com/@rareeducation",
-    linkedin: "https://linkedin.com/company/rareeducation",
-    twitter: "https://x.com/rareeducation",
-  };
+  const siteName = settings?.siteName || DEFAULT_SITE_NAME;
+  const officeAddress = settings?.address || DEFAULT_OFFICE_ADDRESS;
+  const contactPhone = settings?.contactPhone || DEFAULT_CONTACT_PHONE;
+  const contactPhoneHref = formatTelHref(contactPhone);
+  const contactEmail = settings?.contactEmail || DEFAULT_CONTACT_EMAIL;
+  const socialLinks = settings?.socialLinks || DEFAULT_SOCIAL_LINKS;
+  const whatsappClean = formatWhatsAppUrl(socialLinks.whatsapp || contactPhone);
 
   const partnerCards =
     catalog.dbUniversities.length > 0
@@ -389,18 +394,18 @@ export default async function OurPartnersPage() {
       },
       {
         "@type": "EducationalOrganization",
-        "name": "Rare Education",
+        "name": siteName,
         "url": "https://rareeducation.com",
         "logo": "https://rareeducation.com/images/logo/main-logo.webp",
         "description":
           "Official international admission contractor for top government medical universities across Uzbekistan, Mongolia, and the Philippines.",
-        "telephone": "+919669019969",
+        "telephone": contactPhone,
         "address": {
           "@type": "PostalAddress",
-          "streetAddress": "35, 2nd floor, Opp. Metropolitan Girls high school, Six Mile, Panjabari Road",
-          "addressLocality": "Guwahati",
-          "addressRegion": "Assam",
-          "postalCode": "7810022",
+          "streetAddress": officeAddress,
+          "addressLocality": "Noida",
+          "addressRegion": "Uttar Pradesh",
+          "postalCode": "201309",
           "addressCountry": "IN",
         },
       },
@@ -725,11 +730,11 @@ export default async function OurPartnersPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
                 <a
-                  href="tel:+919669019969"
+                  href={contactPhoneHref}
                   className="inline-flex items-center space-x-2 bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md active:scale-95"
                 >
                   <PhoneCall className="w-4 h-4 text-blue-600" />
-                  <span>Call +91 96690 19969</span>
+                  <span>Call {contactPhone}</span>
                 </a>
 
                 <a
@@ -751,6 +756,10 @@ export default async function OurPartnersPage() {
         socialLinks={socialLinks}
         whatsappClean={whatsappClean}
         logoUrl={logoUrl}
+        companyTitle={siteName}
+        officeAddress={officeAddress}
+        contactPhone={contactPhone}
+        contactEmail={contactEmail}
       />
     </div>
   );

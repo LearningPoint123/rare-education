@@ -16,8 +16,10 @@ import {
   Award,
   ArrowRight,
 } from "lucide-react";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 export default function AdmissionInquirySection() {
+  const { whatsappDigits } = useSiteContact();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -181,7 +183,7 @@ export default function AdmissionInquirySection() {
 
                   <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
                     <a
-                      href={`https://wa.me/919669019969?text=${encodeURIComponent(
+                      href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
                         `Hello Rare Education, I just submitted an application for ${targetCountry} (${fullName}). Please share the official university seat brochure.`
                       )}`}
                       target="_blank"

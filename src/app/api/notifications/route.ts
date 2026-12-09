@@ -4,8 +4,6 @@ import { connectDB } from "@/lib/db";
 import InAppNotification from "@/models/InAppNotification";
 import StudentLead from "@/models/StudentLead";
 
-export const dynamic = "force-dynamic";
-
 async function getNotificationCounts() {
   const [totalCount, unreadCount, readCount, leadCount] = await Promise.all([
     InAppNotification.countDocuments(),

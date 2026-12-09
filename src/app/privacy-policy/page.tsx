@@ -6,6 +6,14 @@ import SiteSetting from "@/models/SiteSetting";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import { ShieldCheck, Home, ChevronRight, Mail, Phone, MapPin } from "lucide-react";
+import {
+  DEFAULT_SITE_NAME,
+  DEFAULT_OFFICE_ADDRESS,
+  DEFAULT_CONTACT_PHONE,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SOCIAL_LINKS,
+  formatWhatsAppUrl,
+} from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Rare Education",
@@ -30,17 +38,12 @@ async function getSiteSettings() {
 export default async function PrivacyPolicyPage() {
   const settings = await getSiteSettings();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
-  const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919669019969",
-    facebook: "https://facebook.com/rareeducation",
-    instagram: "https://instagram.com/rareeducation",
-    youtube: "https://youtube.com/@rareeducation",
-    linkedin: "https://linkedin.com/company/rareeducation",
-    twitter: "https://x.com/rareeducation",
-  };
-  const whatsappClean = socialLinks.whatsapp?.startsWith("http")
-    ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "919669019969").replace(/[^0-9]/g, "")}`;
+  const siteName = settings?.siteName || DEFAULT_SITE_NAME;
+  const officeAddress = settings?.address || DEFAULT_OFFICE_ADDRESS;
+  const contactPhone = settings?.contactPhone || DEFAULT_CONTACT_PHONE;
+  const contactEmail = settings?.contactEmail || DEFAULT_CONTACT_EMAIL;
+  const socialLinks = settings?.socialLinks || DEFAULT_SOCIAL_LINKS;
+  const whatsappClean = formatWhatsAppUrl(socialLinks.whatsapp || contactPhone);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans">
@@ -136,24 +139,32 @@ export default async function PrivacyPolicyPage() {
             at any time by contacting our Grievance &amp; Admissions Desk:
           </p>
           <div className="p-5 rounded-2xl bg-[#f8fafc] border border-slate-200 space-y-2 text-xs sm:text-sm">
-            <p className="font-bold text-[#002147]">Rare Education Consultancy Pvt Ltd</p>
+            <p className="font-bold text-[#002147]">{siteName}</p>
             <p className="flex items-start gap-2 text-slate-600">
               <MapPin className="w-4 h-4 text-[#1e3e8a] shrink-0 mt-0.5" />
-              <span>H.No. 35, Near Canara Bank, PO: Khanapara, PS: Dispur, Guwahati, Assam – 781022</span>
+              <span>{officeAddress}</span>
             </p>
             <p className="flex items-center gap-2 text-slate-600">
               <Mail className="w-4 h-4 text-[#1e3e8a] shrink-0" />
-              <span>info@rareeducation.in</span>
+              <span>{contactEmail}</span>
             </p>
             <p className="flex items-center gap-2 text-slate-600">
               <Phone className="w-4 h-4 text-[#1e3e8a] shrink-0" />
-              <span>+91 96690 19969</span>
+              <span>{contactPhone}</span>
             </p>
           </div>
         </section>
       </main>
 
-      <HomeFooter socialLinks={socialLinks} whatsappClean={whatsappClean} logoUrl={logoUrl} />
+      <HomeFooter
+        socialLinks={socialLinks}
+        whatsappClean={whatsappClean}
+        logoUrl={logoUrl}
+        companyTitle={siteName}
+        officeAddress={officeAddress}
+        contactPhone={contactPhone}
+        contactEmail={contactEmail}
+      />
     </div>
   );
 }

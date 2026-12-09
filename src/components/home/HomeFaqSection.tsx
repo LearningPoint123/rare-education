@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 export interface FaqItemProp {
   _id?: string;
@@ -27,12 +28,18 @@ export interface FaqItemProp {
 interface HomeFaqSectionProps {
   faqs?: FaqItemProp[];
   whatsappClean?: string;
+  contactPhone?: string;
 }
 
 export default function HomeFaqSection({
   faqs = [],
-  whatsappClean = "https://wa.me/919669019969",
+  whatsappClean,
+  contactPhone,
 }: HomeFaqSectionProps) {
+  const siteContact = useSiteContact();
+  const resolvedPhone = contactPhone || siteContact.contactPhone;
+  const resolvedPhoneHref = `tel:${resolvedPhone.replace(/[^0-9+]/g, "")}`;
+  const resolvedWhatsapp = whatsappClean || siteContact.whatsappClean;
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   // Keep all questions closed by default
@@ -244,15 +251,15 @@ export default function HomeFaqSection({
 
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <a
-              href="tel:+919669019969"
+              href={resolvedPhoneHref}
               className="inline-flex items-center space-x-2 bg-[#002147] hover:bg-[#0c396d] text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md active:scale-95"
             >
               <PhoneCall className="w-4 h-4 text-[#ffdf00]" />
-              <span>+91 96690 19969</span>
+              <span>{resolvedPhone}</span>
             </a>
 
             <a
-              href={whatsappClean}
+              href={resolvedWhatsapp}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center space-x-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md active:scale-95"

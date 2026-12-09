@@ -6,6 +6,14 @@ import SiteSetting from "@/models/SiteSetting";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import { FileText, Home, ChevronRight } from "lucide-react";
+import {
+  DEFAULT_SITE_NAME,
+  DEFAULT_OFFICE_ADDRESS,
+  DEFAULT_CONTACT_PHONE,
+  DEFAULT_CONTACT_EMAIL,
+  DEFAULT_SOCIAL_LINKS,
+  formatWhatsAppUrl,
+} from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
   title: "Terms of Service | Rare Education",
@@ -30,17 +38,12 @@ async function getSiteSettings() {
 export default async function TermsOfServicePage() {
   const settings = await getSiteSettings();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
-  const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919669019969",
-    facebook: "https://facebook.com/rareeducation",
-    instagram: "https://instagram.com/rareeducation",
-    youtube: "https://youtube.com/@rareeducation",
-    linkedin: "https://linkedin.com/company/rareeducation",
-    twitter: "https://x.com/rareeducation",
-  };
-  const whatsappClean = socialLinks.whatsapp?.startsWith("http")
-    ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "919669019969").replace(/[^0-9]/g, "")}`;
+  const siteName = settings?.siteName || DEFAULT_SITE_NAME;
+  const officeAddress = settings?.address || DEFAULT_OFFICE_ADDRESS;
+  const contactPhone = settings?.contactPhone || DEFAULT_CONTACT_PHONE;
+  const contactEmail = settings?.contactEmail || DEFAULT_CONTACT_EMAIL;
+  const socialLinks = settings?.socialLinks || DEFAULT_SOCIAL_LINKS;
+  const whatsappClean = formatWhatsAppUrl(socialLinks.whatsapp || contactPhone);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans">
@@ -129,12 +132,20 @@ export default async function TermsOfServicePage() {
           <p>
             These Terms of Service shall be governed by and construed in accordance with the laws of
             India. Any disputes arising from these terms or our services shall be subject to the
-            exclusive jurisdiction of the competent courts in Guwahati, Assam.
+            exclusive jurisdiction of the competent courts in Noida, Uttar Pradesh.
           </p>
         </section>
       </main>
 
-      <HomeFooter socialLinks={socialLinks} whatsappClean={whatsappClean} logoUrl={logoUrl} />
+      <HomeFooter
+        socialLinks={socialLinks}
+        whatsappClean={whatsappClean}
+        logoUrl={logoUrl}
+        companyTitle={siteName}
+        officeAddress={officeAddress}
+        contactPhone={contactPhone}
+        contactEmail={contactEmail}
+      />
     </div>
   );
 }

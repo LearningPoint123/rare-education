@@ -116,7 +116,7 @@ export default async function Home() {
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919669019969",
+    whatsapp: "+917717782184",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -127,7 +127,7 @@ export default async function Home() {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/919669019969";
+    : "https://wa.me/917717782184";
 
   const heroSlides = settings?.heroSlides && settings.heroSlides.length > 0 ? settings.heroSlides : undefined;
   const bannerHeight = settings?.heroBannerHeight || "720px";
@@ -269,7 +269,11 @@ export default async function Home() {
       <ImpactStatsStrip />
 
       {/* 14. Frequently Asked Questions (Managed via Admin Panel) */}
-      <HomeFaqSection faqs={faqs} whatsappClean={whatsappClean} />
+      <HomeFaqSection
+        faqs={faqs}
+        whatsappClean={whatsappClean}
+        contactPhone={settings?.contactPhone}
+      />
 
       {/* 15. Direct Online Admission & Lead Capture Form */}
       <AdmissionInquirySection />

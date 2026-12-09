@@ -32,7 +32,7 @@ export function CountryEnquiryForm({
   countryName,
   defaultUniversity = "",
   compact = false,
-  whatsappClean = "919669019969",
+  whatsappClean = "917717782184",
   heading,
   subheading,
 }: CountryEnquiryFormProps) {

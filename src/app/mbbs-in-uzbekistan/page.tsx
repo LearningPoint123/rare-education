@@ -424,7 +424,7 @@ export default async function MbbsInUzbekistanPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = (settings?.socialLinks?.whatsapp || settings?.contactPhone || "919669019969").replace(/[^0-9]/g, "");
+  const whatsappClean = (settings?.socialLinks?.whatsapp || settings?.contactPhone || "917717782184").replace(/[^0-9]/g, "");
   const uzDest = activeDestinations.find(
     (d: any) => (d.country || "").toLowerCase() === "uzbekistan"
   );

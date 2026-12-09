@@ -15,6 +15,7 @@ import {
   Award,
   Calendar,
 } from "lucide-react";
+import { useSiteContact } from "@/hooks/useSiteContact";
 
 const DEFAULT_TARGET_COUNTRIES = [
   "Uzbekistan",
@@ -24,6 +25,7 @@ const DEFAULT_TARGET_COUNTRIES = [
 ];
 
 export default function ContactForm() {
+  const { whatsappClean } = useSiteContact();
   const [targetCountries, setTargetCountries] = useState<string[]>(DEFAULT_TARGET_COUNTRIES);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -132,7 +134,7 @@ export default function ContactForm() {
             Send Another Message
           </button>
           <a
-            href="https://wa.me/919669019969"
+            href={whatsappClean}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebd5a] text-white text-xs font-bold transition-all shadow-md flex items-center justify-center space-x-1.5"

@@ -1160,6 +1160,40 @@ export default function AdminSidebar() {
                     </span>
                   </Link>
                   )}
+
+                  {can("cms_settings") && (
+                  <Link
+                    href="/admin/branding"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/branding"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-3.5 h-3.5 text-pink-400 shrink-0" />
+                      <span>Logo &amp; Social Links</span>
+                    </div>
+                  </Link>
+                  )}
+
+                  {can("cms_settings") && (
+                  <Link
+                    href="/admin/settings"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-all ${
+                      pathname === "/admin/settings"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Sliders className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>Footer &amp; Site Settings</span>
+                    </div>
+                  </Link>
+                  )}
                 </nav>
               )}
 
