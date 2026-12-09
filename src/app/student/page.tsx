@@ -444,7 +444,7 @@ export default function StudentDashboardPage() {
 
             <div className="space-y-2 text-xs">
               <a
-                href="https://wa.me/919876543210"
+                href="https://wa.me/919669019969"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-center space-x-2 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors cursor-pointer shadow-xs"
@@ -454,7 +454,7 @@ export default function StudentDashboardPage() {
               </a>
 
               <a
-                href="tel:+919876543210"
+                href="tel:+919669019969"
                 className="flex items-center justify-center space-x-2 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition-colors cursor-pointer"
               >
                 <Phone className="w-3.5 h-3.5 text-slate-600" />

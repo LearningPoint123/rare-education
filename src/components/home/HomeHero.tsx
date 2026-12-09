@@ -246,8 +246,8 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
             </span>
           )}
 
-          {/* Authentic Newsreader Serif, 42px, Medium 500, Pure White with Crisp Shadow */}
-          <h2
+          {/* Authentic Newsreader Serif, 42px, Medium 500, Pure White with Crisp Shadow (H1 for SEO) */}
+          <h1
             className="font-medium text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)] tracking-tight"
             style={{
               fontFamily: '"Newsreader", serif',
@@ -257,7 +257,7 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
             }}
           >
             {active.title}
-          </h2>
+          </h1>
 
           {/* Subtitle Paragraph */}
           <p className="body-dm-sans text-white/95 max-w-xl leading-relaxed text-xs sm:text-sm md:text-base font-normal drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]">

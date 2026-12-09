@@ -28,11 +28,19 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "About Rare Education | Official MBBS Abroad Partner (Uzbekistan, Mongolia & Philippines)",
+  title: "About Us | Official MBBS Abroad Partner",
   description:
-    "Learn about Rare Education Consultancy Pvt Ltd — our journey, mission, expert medical admission counsellors, and direct partnerships with 8 NMC & WHO recognized medical universities across Uzbekistan, Mongolia, and the Philippines.",
+    "Learn about Rare Education Consultancy Pvt Ltd — our journey, mission, medical admission counsellors, and direct partnerships across Uzbekistan, Mongolia & Philippines.",
   alternates: {
     canonical: "/about",
+  },
+  openGraph: {
+    title: "About Rare Education | Official MBBS Abroad Partner",
+    description:
+      "Our journey, leadership team, and direct university partnerships across Uzbekistan, Mongolia, and the Philippines.",
+    url: "/about",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
   },
 };
 
@@ -83,7 +91,7 @@ const JOURNEY_CHAPTERS = [
     period: "Direct University Ties",
     title: "Building Official Rectorate Partnerships",
     description:
-      "We established direct official partnerships with premier government medical universities in Uzbekistan — including Samarkand, Tashkent, Bukhara, Andijan, and Kursk State Medical University — streamlining direct admission letters, visa invitations, and transparent tuition schedules.",
+      "We established direct official partnerships with premier government medical universities in Uzbekistan — including Samarkand, Tashkent, Bukhara, Andijan, and Karshi State University — streamlining direct admission letters, visa invitations, and transparent tuition schedules.",
   },
   {
     chapter: "Chapter 3",
@@ -184,7 +192,7 @@ export default async function AboutPage() {
 
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+918707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -195,7 +203,7 @@ export default async function AboutPage() {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/918707525025";
+    : "https://wa.me/919669019969";
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">

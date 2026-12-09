@@ -768,7 +768,7 @@ export default function CountryLandingTemplate({
               Ready to Secure Your MBBS Seat in {data.country}?
             </h2>
             <p className="text-white/80 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-              Speak directly with Rare Education&apos;s authorized admission desk. Get free career counselling, university selection guidance, and guaranteed hostel accommodation.
+              Speak directly with Rare Education&apos;s authorized admission desk. Get free career counselling, university selection guidance, and dedicated hostel accommodation support.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
               <a

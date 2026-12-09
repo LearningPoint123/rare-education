@@ -53,11 +53,26 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "MBBS in Mongolia 2026–27 | Fees, Top Universities & Admission – RARE GLOBAL",
+  title: "MBBS in Mongolia 2026–27 | Fees & Universities",
   description:
-    "Explore MBBS in Mongolia for Indian students. Check medical universities, eligibility, tuition fees, admission process, hostel facilities and expert counselling with RARE GLOBAL.",
+    "Study MBBS in Mongolia for Indian students. Explore top medical universities in Ulaanbaatar, tuition fees, eligibility, Indian hostels & NMC guidelines.",
   alternates: {
     canonical: "/mbbs-in-mongolia",
+  },
+  openGraph: {
+    title: "MBBS in Mongolia 2026–27 | Fees & Universities | Rare Education",
+    description:
+      "Compare Mongolia medical universities, 6-year tuition fees, NMC rules, and student hostel facilities for Indian aspirants.",
+    url: "/mbbs-in-mongolia",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS in Mongolia 2026–27 | Rare Education",
+    description:
+      "Explore MBBS in Mongolia universities, fees, eligibility & Indian hostel options.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
   },
   keywords: [
     "MBBS in Mongolia",
@@ -460,7 +475,7 @@ export default async function MbbsInMongoliaPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = (settings?.phone || "919876543210").replace(/[^0-9]/g, "");
+  const whatsappClean = (settings?.socialLinks?.whatsapp || settings?.contactPhone || "919669019969").replace(/[^0-9]/g, "");
 
   const mongoliaDest = activeDestinations.find(
     (d: any) => (d.country || "").toLowerCase() === "mongolia"

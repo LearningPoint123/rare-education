@@ -173,7 +173,7 @@ export default function LeadCaptureModal({
 
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <a
-                  href={`https://wa.me/919876543210?text=${encodeURIComponent(
+                  href={`https://wa.me/919669019969?text=${encodeURIComponent(
                     `Hello Rare Education, I just submitted an admission application for ${targetCountry} (${fullName}, Ph: ${phone}). Please share the official university seat brochure.`
                   )}`}
                   target="_blank"

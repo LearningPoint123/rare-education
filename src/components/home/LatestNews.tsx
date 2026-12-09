@@ -62,7 +62,7 @@ const NEWS_ITEMS: NewsItem[] = [
     badgeBg: "bg-[#ffdf00] text-slate-950",
     title: "Direct Admission & Visa processing open for Uzbekistan Govt Universities",
     description:
-      "Hassle-free admissions without sub-agents, guaranteed MEA apostille, official university invitation letters, and airport reception.",
+      "Streamlined admissions without sub-agents, complete MEA apostille, official university invitation letters, and airport reception.",
     date: "14 Nov 2026",
     category: "Admissions 2026-27",
     categoryColor: "text-amber-700",

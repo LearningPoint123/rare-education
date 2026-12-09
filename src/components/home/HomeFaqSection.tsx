@@ -31,7 +31,7 @@ interface HomeFaqSectionProps {
 
 export default function HomeFaqSection({
   faqs = [],
-  whatsappClean = "https://wa.me/919707525025",
+  whatsappClean = "https://wa.me/919669019969",
 }: HomeFaqSectionProps) {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -199,25 +199,29 @@ export default function HomeFaqSection({
                     />
                   </button>
 
-                  {/* Accordion Answer Content */}
-                  {isOpen && (
-                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed font-dm-sans animate-fade-in border-t border-slate-100/90 bg-white">
-                      <div className="pt-3 space-y-2 whitespace-pre-line">
-                        <p>{faq.answer}</p>
-                      </div>
-
-                      {/* Micro Category & Verification Bar */}
-                      <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
-                          {faq.category}
-                        </span>
-                        <span className="flex items-center gap-1 text-emerald-700 font-medium">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 inline" />
-                          <span>Verified Answer</span>
-                        </span>
-                      </div>
+                  {/* Accordion Answer Content (rendered in DOM for SEO crawlability; toggled via CSS) */}
+                  <div
+                    className={
+                      isOpen
+                        ? "px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed font-dm-sans animate-fade-in border-t border-slate-100/90 bg-white"
+                        : "hidden"
+                    }
+                  >
+                    <div className="pt-3 space-y-2 whitespace-pre-line">
+                      <p>{faq.answer}</p>
                     </div>
-                  )}
+
+                    {/* Micro Category & Verification Bar */}
+                    <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
+                        {faq.category}
+                      </span>
+                      <span className="flex items-center gap-1 text-emerald-700 font-medium">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 inline" />
+                        <span>Verified Answer</span>
+                      </span>
+                    </div>
+                  </div>
                 </div>
               );
             })}
@@ -240,11 +244,11 @@ export default function HomeFaqSection({
 
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <a
-              href="tel:+919707525025"
+              href="tel:+919669019969"
               className="inline-flex items-center space-x-2 bg-[#002147] hover:bg-[#0c396d] text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md active:scale-95"
             >
               <PhoneCall className="w-4 h-4 text-[#ffdf00]" />
-              <span>+91 97075 25025</span>
+              <span>+91 96690 19969</span>
             </a>
 
             <a

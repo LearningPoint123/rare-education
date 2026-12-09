@@ -191,7 +191,7 @@ const SEED_UNIVERSITIES = [
     indianMessAvailable: true,
     imageUrl: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=800&auto=format&fit=crop",
     description: "Apex government medical university located in the capital city of Tashkent, offering advanced simulation centers, robotic surgery units, and international medical faculty.",
-    ranking: "Ranked #1 Apex Medical University in Tashkent",
+    ranking: "Apex Government Medical University in Tashkent",
     displayOrder: 5,
     isActive: true,
     courses: [
@@ -214,17 +214,17 @@ const SEED_UNIVERSITIES = [
     ],
   },
 
-  // 6. Uzbekistan - Kursk State Medical University (KSMU)
+  // 6. Uzbekistan - Karshi State University
   {
-    name: "Kursk State Medical University (KSMU)",
+    name: "Karshi State University",
     country: "Uzbekistan",
     countrySlug: "mbbs-in-uzbekistan",
-    city: "Tashkent",
-    websiteUrl: "https://ksmu.com.my/",
+    city: "Karshi",
+    websiteUrl: "https://qarshidu.uz/en",
     tuitionFeePerYear: "$3,600 / yr (₹3.0 Lakhs)",
     hostelFeePerYear: "$1,250 / yr (₹1.05 Lakhs)",
     courseDuration: "5.8 Years (NMC Compliant)",
-    establishedYear: 1935,
+    establishedYear: 1992,
     totalQuotaSeats: 130,
     filledSeats: 92,
     nmcApproved: true,

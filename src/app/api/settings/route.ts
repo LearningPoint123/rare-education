@@ -19,10 +19,10 @@ export async function GET() {
         loginBannerHeading: "Shaping Medical Careers Through Global Admissions",
         loginBannerSubheading: "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Russia, and Europe.",
         contactEmail: "contact@rareeducation.com",
-        contactPhone: "+91 98765 43210",
+        contactPhone: "+91 96690 19969",
         address: "Rare Education Overseas Admissions Center",
         socialLinks: {
-          whatsapp: "+919876543210",
+          whatsapp: "+919669019969",
           facebook: "https://facebook.com/rareeducation",
           instagram: "https://instagram.com/rareeducation",
           youtube: "https://youtube.com/@rareeducation",
@@ -42,8 +42,8 @@ export async function GET() {
         settings.socialLinks = {};
         needsSave = true;
       }
-      if (!settings.socialLinks.whatsapp) {
-        settings.socialLinks.whatsapp = "+919876543210";
+      if (!settings.socialLinks.whatsapp || settings.socialLinks.whatsapp === "+919876543210") {
+        settings.socialLinks.whatsapp = "+919669019969";
         needsSave = true;
       }
       if (!settings.socialLinks.facebook) {

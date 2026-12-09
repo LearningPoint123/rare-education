@@ -32,7 +32,7 @@ export function CountryEnquiryForm({
   countryName,
   defaultUniversity = "",
   compact = false,
-  whatsappClean = "919876543210",
+  whatsappClean = "919669019969",
   heading,
   subheading,
 }: CountryEnquiryFormProps) {
@@ -745,6 +745,7 @@ export function CountryFaqAccordion({ faqs }: { faqs: CountryFaqItem[] }) {
             <button
               type="button"
               onClick={() => setOpenIdx(isOpen ? -1 : idx)}
+              aria-expanded={isOpen}
               className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-slate-50 transition-colors cursor-pointer"
             >
               <span className="text-sm sm:text-base font-bold text-[#0d2139]">{faq.q}</span>
@@ -754,11 +755,15 @@ export function CountryFaqAccordion({ faqs }: { faqs: CountryFaqItem[] }) {
                 }`}
               />
             </button>
-            {isOpen && (
-              <div className="px-5 pb-4 pt-2 border-t border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                {faq.a}
-              </div>
-            )}
+            <div
+              className={
+                isOpen
+                  ? "px-5 pb-4 pt-2 border-t border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed"
+                  : "hidden"
+              }
+            >
+              {faq.a}
+            </div>
           </div>
         );
       })}

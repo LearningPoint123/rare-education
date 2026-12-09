@@ -54,10 +54,10 @@ async function getPageData() {
 export default async function FaqPage() {
   const { settings, faqs } = await getPageData();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
-  const socialLinks = settings?.socialLinks || { whatsapp: "+918707525025" };
+  const socialLinks = settings?.socialLinks || { whatsapp: "+919669019969" };
   const whatsappClean = socialLinks.whatsapp?.startsWith("http")
     ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "918707525025").replace(/[^0-9]/g, "")}`;
+    : `https://wa.me/${(socialLinks.whatsapp || "919669019969").replace(/[^0-9]/g, "")}`;
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
   const faqSchema = {

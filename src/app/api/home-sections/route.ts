@@ -16,7 +16,7 @@ export const DEFAULT_HOME_SECTIONS = [
         tag: "GOVT CONTRACTOR",
         title: "Official Authorized Contractor for Top 4 Uzbek Universities",
         description:
-          "Guaranteed authentic university invitation letters and transparent direct university fee deposits.",
+          "Official university invitation letters and transparent direct university fee deposits.",
         image:
           "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
         link: "#why-rare-education",
@@ -70,7 +70,7 @@ export const DEFAULT_HOME_SECTIONS = [
         tag: "EMBASSY DESK",
         title: "Complete MEA Apostille & Visa Clearance",
         description:
-          "Full document legalization, HRD attestation, and guaranteed student visa stamping handled directly by our legal team.",
+          "Full document legalization, HRD attestation, and embassy student visa filing handled directly by our legal team.",
         image:
           "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop",
         link: "#why-rare-education",
@@ -284,7 +284,7 @@ export const DEFAULT_HOME_SECTIONS = [
         badgeBg: "bg-[#ffdf00] text-slate-950",
         title: "Direct Admission & Visa processing open for Uzbekistan Govt Universities",
         description:
-          "Hassle-free admissions without sub-agents, guaranteed MEA apostille, official university invitation letters, and airport reception.",
+          "Streamlined admissions without sub-agents, complete MEA apostille, official university invitation letters, and airport reception.",
         date: "14 Nov 2026",
         category: "Admissions 2026-27",
         categoryColor: "text-amber-700",
@@ -511,7 +511,7 @@ export const DEFAULT_HOME_SECTIONS = [
       {
         title: "100% English-Medium Classes Across 8 Universities",
         description:
-          "Structured English-medium MBBS/MD cohorts across Samarkand, Tashkent, Bukhara, Andijan, Kursk, Mongolian National, Ikh Zasag & AMA School of Medicine.",
+          "Structured English-medium MBBS/MD cohorts across Samarkand, Tashkent, Bukhara, Andijan, Karshi, Mongolian National, Ikh Zasag & AMA School of Medicine.",
         image:
           "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=800&auto=format&fit=crop",
         link: "/universities",
@@ -747,7 +747,7 @@ export const DEFAULT_HOME_SECTIONS = [
         badge: "5.0 ★ Authorized Partner",
         badgeBg: "bg-blue-100 text-blue-900 border-blue-300",
         description:
-          "For NEET aspirants from Rajasthan looking for verified NMC-compliant medical universities in Uzbekistan and Mongolia, Rare Education is the ultimate partner. Timely documentation and zero visa rejection record make working together a pleasure.",
+          "For NEET aspirants from Rajasthan looking for verified NMC-compliant medical universities in Uzbekistan and Mongolia, Rare Education is a reliable partner. Timely documentation and dedicated visa filing support make working together seamless.",
         image:
           "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?q=80&w=800&auto=format&fit=crop",
         link: "https://www.youtube.com/watch?v=uUzT-KUs_a8",

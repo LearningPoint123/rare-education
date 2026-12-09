@@ -28,9 +28,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "MBBS Abroad Admission Process 2026-27 | Step-by-Step Guide | Rare Education",
+  title: "MBBS Abroad Admission Process 2026–27",
   description:
-    "Complete step-by-step admission roadmap for MBBS abroad in Uzbekistan, Mongolia, and the Philippines. Provisional admission letters issued in 48-72 hours. Check documents required & visa timelines.",
+    "Step-by-step admission roadmap for MBBS abroad in Uzbekistan, Mongolia, and the Philippines. Provisional letters, documents required, and embassy visa timelines.",
   keywords: [
     "MBBS abroad admission process 2026",
     "Step by step MBBS admission process",
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "MBBS Abroad Admission Process 2026-27 | Rare Education",
     description:
-      "Official 7-step guide to securing a government medical seat abroad with Rare Education. 100% visa guarantee.",
+      "Official 7-step guide to applying for a government medical seat abroad with Rare Education and end-to-end visa assistance.",
   },
 };
 
@@ -169,11 +169,11 @@ export default async function AdmissionProcessPage() {
   const settings = await getSiteSettings();
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = settings?.whatsappNumber
-    ? `https://wa.me/${settings.whatsappNumber.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919707525025";
+  const whatsappClean = settings?.socialLinks?.whatsapp
+    ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
+    : "https://wa.me/919669019969";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",

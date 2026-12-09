@@ -24,14 +24,23 @@ export default function JsonLd() {
         },
         address: {
           "@type": "PostalAddress",
+          streetAddress: "35, 2nd floor, Opp. Metropolitan Girls High School, Six Mile, Panjabari Road",
           addressLocality: "Guwahati",
           addressRegion: "Assam",
+          postalCode: "781022",
           addressCountry: "IN",
         },
+        sameAs: [
+          "https://facebook.com/rareeducation",
+          "https://instagram.com/rareeducation",
+          "https://youtube.com/@rareeducation",
+          "https://linkedin.com/company/rareeducation",
+          "https://x.com/rareeducation",
+        ],
         contactPoint: [
           {
             "@type": "ContactPoint",
-            telephone: "+91-97075-25025",
+            telephone: "+91-96690-19969",
             contactType: "admissions",
             areaServed: ["IN", "UZ", "MN", "PH"],
             availableLanguage: ["English", "Hindi"],

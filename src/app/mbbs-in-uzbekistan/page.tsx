@@ -9,11 +9,26 @@ import MasterCountryLandingPage, {
 } from "@/components/destinations/MasterCountryLandingPage";
 
 export const metadata: Metadata = {
-  title: "MBBS in Uzbekistan 2026–27 | Fees, Top Universities & Admission – RARE GLOBAL",
+  title: "MBBS in Uzbekistan 2026–27 | Fees & Top Universities",
   description:
-    "Explore MBBS in Uzbekistan for Indian students. Compare government medical universities (Samarkand, Tashkent, Bukhara, Andijan), tuition fees, eligibility, hostel facilities and RARE GLOBAL counselling.",
+    "Study MBBS in Uzbekistan for Indian students. Compare government medical colleges (Samarkand, Tashkent, Bukhara, Karshi), fees, eligibility & NMC rules.",
   alternates: {
     canonical: "/mbbs-in-uzbekistan",
+  },
+  openGraph: {
+    title: "MBBS in Uzbekistan 2026–27 | Fees & Universities | Rare Education",
+    description:
+      "Compare NMC & WDOMS listed Uzbekistan medical universities, tuition fees, English-medium curriculum, eligibility, and Indian hostel options.",
+    url: "/mbbs-in-uzbekistan",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS in Uzbekistan 2026–27 | Rare Education",
+    description:
+      "Compare Uzbekistan government medical universities, fees, eligibility & NMC guidelines.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
   },
   keywords: [
     "MBBS in Uzbekistan",
@@ -232,7 +247,7 @@ const UZBEKISTAN_CONFIG: MasterCountryConfig = {
     { name: "Tashkent State Medical University", tuitionPerYearUSD: 3800, hostelPerYearUSD: 1400, oneTimeUSD: 1300, years: 6 },
     { name: "Bukhara State University (BSU)", tuitionPerYearUSD: 3200, hostelPerYearUSD: 900, oneTimeUSD: 1100, years: 6 },
     { name: "Andijan State Medical Institute", tuitionPerYearUSD: 3300, hostelPerYearUSD: 1100, oneTimeUSD: 1200, years: 6 },
-    { name: "Kursk State Medical University (KSMU Tashkent)", tuitionPerYearUSD: 3600, hostelPerYearUSD: 1250, oneTimeUSD: 1200, years: 6 },
+    { name: "Karshi State University (Karshi)", tuitionPerYearUSD: 3600, hostelPerYearUSD: 1250, oneTimeUSD: 1200, years: 6 },
   ],
   budgetDurationLabel: "6 Years (5.8 / 5+1)",
   eligibilityItems: [
@@ -382,7 +397,7 @@ const UZBEKISTAN_CONFIG: MasterCountryConfig = {
     "RARE GLOBAL provided a clear breakdown of Samarkand vs Tashkent fees, apostille timelines and hostel details before we confirmed admission.",
   faqs: [
     { q: "Q1. Is MBBS in Uzbekistan valid in India?", a: "Graduates from WDOMS-listed Uzbekistan medical universities who strictly satisfy NMC FMGL Regulations 2021 (54+ months course, 12-month internship at the same university, English medium, valid NEET) are eligible to appear for India's licensing exam (NExT/FMGE)." },
-    { q: "Q2. Which top universities can students consider in Uzbekistan?", a: "Major institutions include Samarkand State Medical University, Tashkent State Medical University, Bukhara State University, Andijan State Medical Institute and Kursk State Medical University (Tashkent)." },
+    { q: "Q2. Which top universities can students consider in Uzbekistan?", a: "Major institutions include Samarkand State Medical University, Tashkent State Medical University, Bukhara State University, Andijan State Medical Institute and Karshi State University." },
     { q: "Q3. What is the average tuition fee for MBBS in Uzbekistan?", a: "Tuition generally ranges between $3,200 and $3,800 per year depending on the selected state university. Always obtain a complete written fee sheet." },
     { q: "Q4. Is NEET mandatory for MBBS in Uzbekistan?", a: "Yes, Indian students planning to return and practise medicine in India must satisfy valid NEET-UG qualification rules." },
     { q: "Q5. What is the medium of instruction?", a: "International MBBS/MD cohorts are taught in English; basic Uzbek/Russian is taught alongside to assist during clinical hospital rotations." },
@@ -409,7 +424,7 @@ export default async function MbbsInUzbekistanPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = (settings?.phone || "919876543210").replace(/[^0-9]/g, "");
+  const whatsappClean = (settings?.socialLinks?.whatsapp || settings?.contactPhone || "919669019969").replace(/[^0-9]/g, "");
   const uzDest = activeDestinations.find(
     (d: any) => (d.country || "").toLowerCase() === "uzbekistan"
   );

@@ -65,7 +65,7 @@ const DEFAULT_AGENT_TESTIMONIALS: TestimonialItem[] = [
     badge: "5.0 ★ Authorized Partner",
     badgeBg: "bg-blue-100 text-blue-900 border-blue-300",
     description:
-      "Rare Education sets the benchmark for transparency in the medical abroad industry. Direct university fee deposits, official telex invitation codes within 48 hours, and round-the-clock student assistance abroad make them our #1 choice.",
+      "Rare Education sets the benchmark for transparency in medical admissions abroad. Direct university fee deposits, prompt telex invitation codes, and round-the-clock student assistance make them our preferred choice.",
     image:
       "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?q=80&w=800&auto=format&fit=crop",
     link: "https://www.youtube.com/watch?v=oXHqy8oegNk",
@@ -80,7 +80,7 @@ const DEFAULT_AGENT_TESTIMONIALS: TestimonialItem[] = [
     badge: "5.0 ★ Authorized Partner",
     badgeBg: "bg-blue-100 text-blue-900 border-blue-300",
     description:
-      "For NEET aspirants from Rajasthan looking for verified NMC-compliant medical universities in Uzbekistan and Mongolia, Rare Education is the ultimate partner. Timely documentation and zero visa rejection record make working together a pleasure.",
+      "For NEET aspirants from Rajasthan looking for verified NMC-compliant medical universities in Uzbekistan and Mongolia, Rare Education is a reliable partner. Timely documentation and dedicated visa filing support make working together seamless.",
     image:
       "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?q=80&w=800&auto=format&fit=crop",
     link: "https://www.youtube.com/watch?v=uUzT-KUs_a8",

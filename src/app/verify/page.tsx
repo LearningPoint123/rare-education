@@ -365,7 +365,7 @@ function VerifyStudentContent() {
                   This digital record confirms that <strong>{student.fullName}</strong> is an officially registered student with{" "}
                   <strong>Rare Education Consultancy Pvt. Ltd.</strong> under Admission Reference{" "}
                   <strong className="font-mono">{student.admissionRefNo}</strong>. For official embassy or university inquiries, contact{" "}
-                  <span className="font-semibold">info@rareeducation.in</span> or <span className="font-semibold">+91 8707525025</span>.
+                  <span className="font-semibold">info@rareeducation.in</span> or <span className="font-semibold">+91 96690 19969</span>.
                 </p>
               </div>
             </div>

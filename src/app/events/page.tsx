@@ -38,10 +38,10 @@ async function getPageData() {
 export default async function EventsPage() {
   const { settings, events } = await getPageData();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
-  const socialLinks = settings?.socialLinks || { whatsapp: "+918707525025" };
+  const socialLinks = settings?.socialLinks || { whatsapp: "+919669019969" };
   const whatsappClean = socialLinks.whatsapp?.startsWith("http")
     ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "918707525025").replace(/[^0-9]/g, "")}`;
+    : `https://wa.me/${(socialLinks.whatsapp || "919669019969").replace(/[^0-9]/g, "")}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans">

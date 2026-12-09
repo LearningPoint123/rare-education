@@ -31,9 +31,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Why Choose Rare Education | #1 Official Contractor for MBBS Abroad",
+  title: "Why Choose Us | Official MBBS Contractor",
   description:
-    "Discover why 5,000+ Indian students & parents trust Rare Education for MBBS abroad. Official university contractor status, 100% NMC 2021 compliance, 24x7 Indian campus coordinators, and authentic Indian food mess.",
+    "Discover why 5,000+ Indian students choose Rare Education for MBBS abroad: NMC 2021 compliant colleges, transparent fees, Indian mess & 24/7 campus support.",
   keywords: [
     "Why choose Rare Education",
     "Rare Education reviews",
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Why Choose Rare Education | Official MBBS Contractor",
     description:
-      "The #1 official university contractor for Indian medical aspirants. 100% NMC compliant, authentic Indian mess, 24x7 coordinators on campus.",
+      "Official university contractor for Indian medical aspirants. NMC compliant universities, Indian mess & 24/7 on-campus coordinators.",
     images: ["/images/about-rare-education.webp"],
   },
 };
@@ -116,10 +116,10 @@ const PILLARS = [
   },
   {
     icon: FileCheck2,
-    tag: "100% VISA RECORD",
-    title: "Guaranteed Ministry Telex Invitation & Visa Stamping",
+    tag: "VISA ASSISTANCE",
+    title: "Streamlined Ministry Telex Invitation & Visa Stamping",
     description:
-      "Because of our direct contractor status, admission letters and Ministry of Foreign Affairs (MFA) Telex invitations are processed within record time. We take complete responsibility for embassy document submission with an unbroken 100% student visa success rate.",
+      "Through our direct contractor channel, admission letters and Ministry of Foreign Affairs (MFA) Telex invitations are processed promptly with complete embassy document verification and visa filing support.",
     color: "teal",
   },
   {
@@ -215,11 +215,11 @@ export default async function WhyChooseUsPage() {
   const settings = await getSiteSettings();
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = settings?.whatsappNumber
-    ? `https://wa.me/${settings.whatsappNumber.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919707525025";
+  const whatsappClean = settings?.socialLinks?.whatsapp
+    ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
+    : "https://wa.me/919669019969";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -543,11 +543,11 @@ export default async function WhyChooseUsPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
                 <a
-                  href="tel:+919707525025"
+                  href="tel:+919669019969"
                   className="inline-flex items-center space-x-2 bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md active:scale-95"
                 >
                   <PhoneCall className="w-4 h-4 text-blue-600" />
-                  <span>Call +91 97075 25025</span>
+                  <span>Call +91 96690 19969</span>
                 </a>
 
                 <a

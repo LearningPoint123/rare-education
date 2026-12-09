@@ -28,7 +28,7 @@ interface EnquiryFormProps {
 export function MongoliaEnquiryForm({
   id,
   compact = false,
-  whatsappClean = "919876543210",
+  whatsappClean = "919669019969",
   heading = "Get MBBS in Mongolia Counselling",
   subheading = "Share your details and our counselling team at RARE GLOBAL can help you understand the 2026–27 admission process.",
 }: EnquiryFormProps) {

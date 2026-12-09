@@ -72,7 +72,7 @@ const SiteSettingSchema = new Schema<ISiteSetting>(
     },
     contactPhone: {
       type: String,
-      default: "+91 98765 43210",
+      default: "+91 96690 19969",
       trim: true,
     },
     address: {

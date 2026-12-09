@@ -123,10 +123,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { post, related } = data;
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const contactPhone = settings?.phone || "+91 97075 25025";
+  const contactPhone = settings?.contactPhone || "+91 96690 19969";
   const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, "")}`;
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -137,7 +137,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/919707525025";
+    : "https://wa.me/919669019969";
 
   const formatDate = (d: string | Date) => {
     try {

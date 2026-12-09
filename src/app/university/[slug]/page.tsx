@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import dbConnect from "@/lib/dbConnect";
 import University, { IUniversity } from "@/models/University";
 import SiteSetting from "@/models/SiteSetting";
@@ -118,12 +118,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const title = `${uni.name} MBBS Admission 2026-27 | Fees, Eligibility & Indian Hostels`;
-  const description = `${uni.name} in ${uni.city}, ${uni.country}. Tuition Fee: ${uni.tuitionFeePerYear}. 100% English Medium, NMC 2021 & WHO recognized. Separate Indian hostels & mess. Apply with Rare Education.`;
+  const canonicalSlug = uni.slug || cleanSlug(uni.name);
+  const fullTitle = `${uni.name} MBBS Fees & Admission 2026–27`;
+  const description = `${uni.name}, ${uni.city}, ${uni.country}. Annual tuition ${uni.tuitionFeePerYear}. English-medium MD/MBBS program with NMC & WDOMS recognition and Indian mess.`;
 
   return {
-    title,
-    description,
+    title: {
+      absolute: fullTitle.length <= 62 ? fullTitle : `${uni.name} | MBBS Admission`,
+    },
+    description: description.slice(0, 158),
     keywords: [
       uni.name,
       `${uni.name} MBBS fees`,
@@ -134,12 +137,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       "Rare Education official contractor",
     ],
     alternates: {
-      canonical: `https://rareeducation.com/university/${uni.slug || cleanSlug(uni.name)}`,
+      canonical: `/university/${canonicalSlug}`,
     },
     openGraph: {
-      title,
-      description,
-      url: `https://rareeducation.com/university/${uni.slug || cleanSlug(uni.name)}`,
+      title: fullTitle,
+      description: description.slice(0, 158),
+      url: `/university/${canonicalSlug}`,
       siteName: "Rare Education",
       images: [
         {
@@ -161,17 +164,23 @@ export default async function UniversityDetailPage({ params }: PageProps) {
     notFound();
   }
 
+  const canonicalSlug = uni.slug || cleanSlug(uni.name);
+  const decodedSlug = decodeURIComponent(slug).trim();
+  if (canonicalSlug && decodedSlug !== canonicalSlug) {
+    permanentRedirect(`/university/${canonicalSlug}`);
+  }
+
   const [settings, relatedUnis] = await Promise.all([
     getSiteSettings(),
     getRelatedUniversities(uni.country, uni._id),
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = settings?.whatsappNumber
-    ? `https://wa.me/${settings.whatsappNumber.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919707525025";
+  const whatsappClean = settings?.socialLinks?.whatsapp
+    ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
+    : "https://wa.me/919669019969";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -324,7 +333,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                   </a>
 
                   <a
-                    href={`https://wa.me/919707525025?text=Hello%20Rare%20Education,%20I%20am%20interested%20in%20MBBS%20at%20${encodeURIComponent(uni.name)}`}
+                    href={`https://wa.me/919669019969?text=Hello%20Rare%20Education,%20I%20am%20interested%20in%20MBBS%20at%20${encodeURIComponent(uni.name)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center space-x-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md active:scale-95"
@@ -605,7 +614,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                     {/* Pre-filled Direct Contact Options */}
                     <div className="space-y-3 pt-2">
                       <a
-                        href={`https://wa.me/919707525025?text=Hello%20Rare%20Education,%20I%20want%20to%20apply%20for%20${encodeURIComponent(uni.name)}`}
+                        href={`https://wa.me/919669019969?text=Hello%20Rare%20Education,%20I%20want%20to%20apply%20for%20${encodeURIComponent(uni.name)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
@@ -615,11 +624,11 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                       </a>
 
                       <a
-                        href="tel:+919707525025"
+                        href="tel:+919669019969"
                         className="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md active:scale-95"
                       >
                         <PhoneCall className="w-4 h-4 text-blue-600" />
-                        <span>Call +91 97075 25025</span>
+                        <span>Call +91 96690 19969</span>
                       </a>
                     </div>
 
@@ -627,11 +636,11 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                     <div className="pt-4 border-t border-white/10 space-y-2 text-xs text-white/80">
                       <div className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>100% Direct University Fee Receipt</span>
+                        <span>Direct University Fee Receipt</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                        <span>Guaranteed Indian Mess &amp; Hostels</span>
+                        <span>Separate Hostels &amp; Indian Mess</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-emerald-400 shrink-0" />

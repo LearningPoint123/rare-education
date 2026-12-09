@@ -27,9 +27,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Contact Us | Rare Education - Official MBBS Admissions Contractor",
+  title: "Contact Admissions Desk | Guwahati & Overseas",
   description:
-    "Connect directly with Rare Education admissions desk at our Corporate Head Office in Guwahati, Assam or our Tashkent student center. Call +91 97075 25025 for 1-on-1 counseling.",
+    "Connect with Rare Education admissions desk at our Guwahati Corporate Head Office or overseas student center. Call +91 96690 19969 for 1-on-1 counselling.",
   keywords: [
     "Contact Rare Education",
     "Rare Education Guwahati Office",
@@ -116,7 +116,7 @@ export default async function ContactPage() {
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -127,7 +127,7 @@ export default async function ContactPage() {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/919707525025";
+    : "https://wa.me/919669019969";
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFFFFF] text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
@@ -182,12 +182,12 @@ export default async function ContactPage() {
                   Admissions Helpline
                 </span>
                 <a
-                  href="tel:+919707525025"
+                  href="tel:+919669019969"
                   className="text-sm sm:text-base font-bold text-slate-900 hover:text-[#002147] transition-colors block mt-0.5"
                 >
-                  +91 97075 25025
+                  +91 96690 19969
                 </a>
-                <span className="text-xs text-slate-500 block">Alt: +91 97075 25051</span>
+                <span className="text-xs text-slate-500 block">Official Admissions Helpline</span>
               </div>
             </div>
 
@@ -308,7 +308,7 @@ export default async function ContactPage() {
 
                   <div className="flex items-center space-x-3">
                     <Phone className="w-4 h-4 text-[#002147] shrink-0" />
-                    <span>+91 97075 25025 &bull; +91 97075 25051</span>
+                    <span>+91 96690 19969</span>
                   </div>
 
                   <div className="flex items-center space-x-3">
@@ -470,7 +470,7 @@ export default async function ContactPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
-              href="tel:+919707525025"
+              href="tel:+919669019969"
               className="inline-flex items-center space-x-2 bg-white text-[#002147] font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-md hover:bg-slate-100 transition-colors shadow-sm"
             >
               <Phone className="w-4 h-4" />

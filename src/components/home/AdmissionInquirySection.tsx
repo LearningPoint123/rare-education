@@ -157,7 +157,7 @@ export default function AdmissionInquirySection() {
                     Indian Hostels &amp; Homely Mess
                   </h4>
                   <p className="text-[11px] text-white/70 mt-0.5">
-                    Guaranteed separate boys &amp; girls hostels with 3 daily North/South Indian meals.
+                    Dedicated separate boys &amp; girls hostels with 3 daily North/South Indian meals.
                   </p>
                 </div>
               </div>
@@ -181,7 +181,7 @@ export default function AdmissionInquirySection() {
 
                   <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
                     <a
-                      href={`https://wa.me/919876543210?text=${encodeURIComponent(
+                      href={`https://wa.me/919669019969?text=${encodeURIComponent(
                         `Hello Rare Education, I just submitted an application for ${targetCountry} (${fullName}). Please share the official university seat brochure.`
                       )}`}
                       target="_blank"

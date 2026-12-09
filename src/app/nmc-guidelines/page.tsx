@@ -25,9 +25,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "NMC 2021 Gazette Guidelines for MBBS Abroad | Rare Education",
+  title: "NMC 2021 Gazette Guidelines for MBBS Abroad",
   description:
-    "Complete breakdown of National Medical Commission (NMC) FMGL Gazette Regulations 2021 for Indian students studying MBBS abroad. 54-month course, 12-month internship, English medium & NExT exam rules.",
+    "Complete breakdown of NMC FMGL Regulations 2021 for Indian students studying MBBS abroad: 54-month course, 12-month internship, English medium & NExT rules.",
   keywords: [
     "NMC gazette 2021 MBBS abroad",
     "NMC guidelines for foreign medical graduates",
@@ -152,11 +152,11 @@ export default async function NmcGuidelinesPage() {
   const settings = await getSiteSettings();
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = settings?.whatsappNumber
-    ? `https://wa.me/${settings.whatsappNumber.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919707525025";
+  const whatsappClean = settings?.socialLinks?.whatsapp
+    ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
+    : "https://wa.me/919669019969";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -392,11 +392,11 @@ export default async function NmcGuidelinesPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
                 <a
-                  href="tel:+919707525025"
+                  href="tel:+919669019969"
                   className="inline-flex items-center space-x-2 bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md active:scale-95"
                 >
                   <PhoneCall className="w-4 h-4 text-blue-600" />
-                  <span>Call +91 97075 25025</span>
+                  <span>Call +91 96690 19969</span>
                 </a>
 
                 <a

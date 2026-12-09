@@ -53,7 +53,7 @@ const DEFAULT_UNIVERSITIES: FooterUniversity[] = [
   { name: "Samarkand State Medical University", slug: "samarkand-state-medical-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
   { name: "Andijan State Medical Institute", slug: "andijan-state-medical-institute", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
   { name: "Tashkent State Medical University", slug: "tashkent-state-medical-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
-  { name: "Kursk State Medical University (KSMU)", slug: "kursk-state-medical-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
+  { name: "Karshi State University", slug: "karshi-state-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
   { name: "Bukhara State University (BSU)", slug: "bukhara-state-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
   { name: "Mongolian National University", slug: "mongolian-national-university", country: "Mongolia", countrySlug: "mbbs-in-mongolia" },
   { name: "Ikh Zasag International University", slug: "ikh-zasag-international-university", country: "Mongolia", countrySlug: "mbbs-in-mongolia" },
@@ -62,14 +62,14 @@ const DEFAULT_UNIVERSITIES: FooterUniversity[] = [
 
 export default function HomeFooter({
   socialLinks = {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
     linkedin: "https://linkedin.com/company/rareeducation",
     twitter: "https://x.com/rareeducation",
   },
-  whatsappClean = "https://wa.me/919707525025",
+  whatsappClean = "https://wa.me/919669019969",
   logoUrl,
   destinations,
   universities,
@@ -175,10 +175,10 @@ export default function HomeFooter({
               <p className="text-sm text-slate-600 leading-relaxed font-dm-sans">
                 35, 2nd floor, Opp. Metropolitan Girls high school,<br />
                 Six Mile, Panjabari Road, Guwahati,<br />
-                Assam 7810022, India
+                Assam 781022, India
               </p>
               <div className="text-sm text-slate-600 space-y-1 font-dm-sans">
-                <p><span className="font-semibold text-[#002147]">Phone:</span> +91 97075 25025 </p>
+                <p><span className="font-semibold text-[#002147]">Phone:</span> +91 96690 19969</p>
                 <p><span className="font-semibold text-[#002147]">Email:</span> hello@rareeducation.in</p>
               </div>
             </div>
@@ -276,7 +276,7 @@ export default function HomeFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link href="/admin/login" className="footer-link-dm-sans text-amber-600 font-bold hover:text-amber-800 animated-underline">
+                  <Link href="/admin/login" rel="nofollow" className="footer-link-dm-sans text-amber-600 font-bold hover:text-amber-800 animated-underline">
                     <span>Admin Portal Login</span>
                   </Link>
                 </li>

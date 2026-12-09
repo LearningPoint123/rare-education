@@ -9,11 +9,26 @@ import MasterCountryLandingPage, {
 } from "@/components/destinations/MasterCountryLandingPage";
 
 export const metadata: Metadata = {
-  title: "MBBS in Philippines 2026–27 | MD Curriculum, Fees & NMC Guidelines – RARE GLOBAL",
+  title: "MBBS in Philippines 2026–27 | MD Fees & NMC Rules",
   description:
-    "Explore MBBS in Philippines for Indian students. Review AMA School of Medicine, BS-MD pathway, English-speaking clinical training, NMC FMGL regulations, tuition fees and RARE GLOBAL counselling.",
+    "Study MBBS (BS-MD) in the Philippines for Indian students. Review AMA School of Medicine fees, NMAT, clinical training & NMC FMGL 2021 guidelines.",
   alternates: {
     canonical: "/mbbs-in-philippines",
+  },
+  openGraph: {
+    title: "MBBS in Philippines 2026–27 | MD Fees & NMC Rules | Rare Education",
+    description:
+      "Explore AMA School of Medicine, English-medium clinical curriculum, NMAT criteria, and NMC FMGL compliance for Indian students.",
+    url: "/mbbs-in-philippines",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS in Philippines 2026–27 | Rare Education",
+    description:
+      "Explore MBBS (BS-MD) in Philippines fees, NMAT eligibility & NMC rules.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
   },
   keywords: [
     "MBBS in Philippines",
@@ -355,7 +370,7 @@ export default async function MbbsInPhilippinesPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = (settings?.phone || "919876543210").replace(/[^0-9]/g, "");
+  const whatsappClean = (settings?.socialLinks?.whatsapp || settings?.contactPhone || "919669019969").replace(/[^0-9]/g, "");
   const phDest = activeDestinations.find(
     (d: any) => (d.country || "").toLowerCase() === "philippines"
   );

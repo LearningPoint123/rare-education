@@ -132,7 +132,7 @@ export default function ContactForm() {
             Send Another Message
           </button>
           <a
-            href="https://wa.me/919707525025"
+            href="https://wa.me/919669019969"
             target="_blank"
             rel="noopener noreferrer"
             className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebd5a] text-white text-xs font-bold transition-all shadow-md flex items-center justify-center space-x-1.5"

@@ -36,6 +36,11 @@ const nextConfig: NextConfig = {
         destination: "/admin/universities",
         permanent: true,
       },
+      {
+        source: "/university/kursk-state-medical-university",
+        destination: "/university/karshi-state-university",
+        permanent: true,
+      },
     ];
   },
 };

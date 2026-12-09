@@ -31,7 +31,7 @@ export default async function PrivacyPolicyPage() {
   const settings = await getSiteSettings();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+918707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -40,7 +40,7 @@ export default async function PrivacyPolicyPage() {
   };
   const whatsappClean = socialLinks.whatsapp?.startsWith("http")
     ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "918707525025").replace(/[^0-9]/g, "")}`;
+    : `https://wa.me/${(socialLinks.whatsapp || "919669019969").replace(/[^0-9]/g, "")}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans">
@@ -147,7 +147,7 @@ export default async function PrivacyPolicyPage() {
             </p>
             <p className="flex items-center gap-2 text-slate-600">
               <Phone className="w-4 h-4 text-[#1e3e8a] shrink-0" />
-              <span>+91 87075 25025</span>
+              <span>+91 96690 19969</span>
             </p>
           </div>
         </section>

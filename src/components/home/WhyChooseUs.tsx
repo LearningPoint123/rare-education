@@ -18,7 +18,7 @@ const WHY_CHOOSE_ITEMS: PromiseItem[] = [
     tag: "GOVT CONTRACTOR",
     title: "Official Authorized Contractor for Top 4 Uzbek Universities",
     description:
-      "Guaranteed authentic university invitation letters and transparent direct university fee deposits.",
+      "Official university invitation letters and transparent direct university fee deposits.",
     image:
       "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
     link: "#why-rare-education",
@@ -72,7 +72,7 @@ const WHY_CHOOSE_ITEMS: PromiseItem[] = [
     tag: "EMBASSY DESK",
     title: "Complete MEA Apostille & Visa Clearance",
     description:
-      "Full document legalization, HRD attestation, and guaranteed student visa stamping handled directly by our legal team.",
+      "Full document legalization, HRD attestation, and embassy student visa filing handled directly by our legal team.",
     image:
       "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop",
     link: "#why-rare-education",

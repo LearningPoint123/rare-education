@@ -31,9 +31,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Our Partner Medical Universities | Rare Education Official Contractor",
+  title: "Our Partner Medical Universities Abroad",
   description:
-    "Explore top government medical universities partnered with Rare Education across Uzbekistan, Mongolia, and the Philippines. 100% NMC 2021 & WHO compliant.",
+    "Explore partner government medical universities in Uzbekistan, Mongolia, and the Philippines. NMC FMGL 2021 & WDOMS listed English-medium MBBS programs.",
   keywords: [
     "MBBS abroad partner universities",
     "Rare Education official university contractor",
@@ -315,11 +315,11 @@ export default async function OurPartnersPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const whatsappClean = settings?.whatsappNumber
-    ? `https://wa.me/${settings.whatsappNumber.replace(/[^0-9]/g, "")}`
-    : "https://wa.me/919707525025";
+  const whatsappClean = settings?.socialLinks?.whatsapp
+    ? `https://wa.me/${settings.socialLinks.whatsapp.replace(/[^0-9]/g, "")}`
+    : "https://wa.me/919669019969";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+919707525025",
+    whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -394,7 +394,7 @@ export default async function OurPartnersPage() {
         "logo": "https://rareeducation.com/images/logo/main-logo.webp",
         "description":
           "Official international admission contractor for top government medical universities across Uzbekistan, Mongolia, and the Philippines.",
-        "telephone": "+919707525025",
+        "telephone": "+919669019969",
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "35, 2nd floor, Opp. Metropolitan Girls high school, Six Mile, Panjabari Road",
@@ -725,11 +725,11 @@ export default async function OurPartnersPage() {
 
               <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
                 <a
-                  href="tel:+919707525025"
+                  href="tel:+919669019969"
                   className="inline-flex items-center space-x-2 bg-white hover:bg-slate-100 text-slate-950 font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl transition-all shadow-md active:scale-95"
                 >
                   <PhoneCall className="w-4 h-4 text-blue-600" />
-                  <span>Call +91 97075 25025</span>
+                  <span>Call +91 96690 19969</span>
                 </a>
 
                 <a
