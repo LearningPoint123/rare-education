@@ -67,17 +67,18 @@ const SiteSettingSchema = new Schema<ISiteSetting>(
     },
     contactEmail: {
       type: String,
-      default: "contact@rareeducation.com",
+      default: "hello@rareeducation.in",
       trim: true,
     },
     contactPhone: {
       type: String,
-      default: "+91 96690 19969",
+      default: "+91 77177 82184",
       trim: true,
     },
     address: {
       type: String,
-      default: "Rare Education Overseas Admissions Center",
+      default:
+        "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309",
       trim: true,
     },
     socialLinks: {

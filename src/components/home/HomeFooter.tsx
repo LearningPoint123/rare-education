@@ -39,9 +39,18 @@ export interface HomeFooterProps {
   };
   whatsappClean?: string;
   logoUrl?: string;
+  companyTitle?: string;
+  officeAddress?: string;
+  contactPhone?: string;
+  contactEmail?: string;
   destinations?: FooterDestination[];
   universities?: FooterUniversity[];
 }
+
+const DEFAULT_OFFICE_ADDRESS =
+  "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309";
+const DEFAULT_CONTACT_PHONE = "+91 77177 82184";
+const DEFAULT_CONTACT_EMAIL = "hello@rareeducation.in";
 
 const DEFAULT_DESTINATIONS: FooterDestination[] = [
   { country: "Uzbekistan", slug: "mbbs-in-uzbekistan" },
@@ -71,6 +80,10 @@ export default function HomeFooter({
   },
   whatsappClean = "https://wa.me/919669019969",
   logoUrl,
+  companyTitle,
+  officeAddress,
+  contactPhone,
+  contactEmail,
   destinations,
   universities,
 }: HomeFooterProps) {
@@ -80,8 +93,39 @@ export default function HomeFooter({
   const [dynamicUniversities, setDynamicUniversities] = useState<FooterUniversity[]>(
     universities && universities.length > 0 ? universities : DEFAULT_UNIVERSITIES
   );
+  const [dynamicTitle, setDynamicTitle] = useState<string>(companyTitle || "Rare Education");
+  const [dynamicAddress, setDynamicAddress] = useState<string>(
+    officeAddress || DEFAULT_OFFICE_ADDRESS
+  );
+  const [dynamicPhone, setDynamicPhone] = useState<string>(
+    contactPhone || DEFAULT_CONTACT_PHONE
+  );
+  const [dynamicEmail, setDynamicEmail] = useState<string>(
+    contactEmail || DEFAULT_CONTACT_EMAIL
+  );
 
   useEffect(() => {
+    if (companyTitle) setDynamicTitle(companyTitle);
+    if (officeAddress) setDynamicAddress(officeAddress);
+    if (contactPhone) setDynamicPhone(contactPhone);
+    if (contactEmail) setDynamicEmail(contactEmail);
+  }, [companyTitle, officeAddress, contactPhone, contactEmail]);
+
+  useEffect(() => {
+    if (!officeAddress || !contactPhone || !contactEmail) {
+      fetch("/api/settings")
+        .then((res) => res.json())
+        .then((data) => {
+          const s = data?.settings;
+          if (!s) return;
+          if (!companyTitle && s.siteName) setDynamicTitle(s.siteName);
+          if (!officeAddress && s.address) setDynamicAddress(s.address);
+          if (!contactPhone && s.contactPhone) setDynamicPhone(s.contactPhone);
+          if (!contactEmail && s.contactEmail) setDynamicEmail(s.contactEmail);
+        })
+        .catch(() => {});
+    }
+
     // If destinations prop was not supplied or empty, fetch from live API
     if (!destinations || destinations.length === 0) {
       fetch("/api/destinations")
@@ -170,16 +214,30 @@ export default function HomeFooter({
                 />
               </div>
               <h3 className="heading-tiempos-card">
-                Rare Education
+                {dynamicTitle}
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed font-dm-sans">
-                35, 2nd floor, Opp. Metropolitan Girls high school,<br />
-                Six Mile, Panjabari Road, Guwahati,<br />
-                Assam 781022, India
+              <p className="text-sm text-slate-600 leading-relaxed font-dm-sans whitespace-pre-line">
+                {dynamicAddress}
               </p>
               <div className="text-sm text-slate-600 space-y-1 font-dm-sans">
-                <p><span className="font-semibold text-[#002147]">Phone:</span> +91 96690 19969</p>
-                <p><span className="font-semibold text-[#002147]">Email:</span> hello@rareeducation.in</p>
+                <p>
+                  <span className="font-semibold text-[#002147]">Phone:</span>{" "}
+                  <a
+                    href={`tel:${dynamicPhone.replace(/[^0-9+]/g, "")}`}
+                    className="hover:text-[#002147] transition-colors"
+                  >
+                    {dynamicPhone}
+                  </a>
+                </p>
+                <p>
+                  <span className="font-semibold text-[#002147]">Email:</span>{" "}
+                  <a
+                    href={`mailto:${dynamicEmail}`}
+                    className="hover:text-[#002147] transition-colors"
+                  >
+                    {dynamicEmail}
+                  </a>
+                </p>
               </div>
             </div>
 

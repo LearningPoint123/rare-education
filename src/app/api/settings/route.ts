@@ -18,9 +18,10 @@ export async function GET() {
         loginBannerUrl: "/images/login-banner.webp",
         loginBannerHeading: "Shaping Medical Careers Through Global Admissions",
         loginBannerSubheading: "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Russia, and Europe.",
-        contactEmail: "contact@rareeducation.com",
-        contactPhone: "+91 96690 19969",
-        address: "Rare Education Overseas Admissions Center",
+        contactEmail: "hello@rareeducation.in",
+        contactPhone: "+91 77177 82184",
+        address:
+          "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309",
         socialLinks: {
           whatsapp: "+919669019969",
           facebook: "https://facebook.com/rareeducation",
@@ -133,7 +134,11 @@ export async function PUT(request: NextRequest) {
     try {
       revalidateTag("site-settings", "max");
       revalidatePath("/", "page");
+      revalidatePath("/contact", "page");
+      revalidatePath("/about", "page");
+      revalidatePath("/blog", "page");
       revalidatePath("/admin", "page");
+      revalidatePath("/admin/settings", "page");
       revalidatePath("/admin/banners", "page");
     } catch {
       // Ignore in dev if cache revalidation handler is skipped

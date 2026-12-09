@@ -115,6 +115,12 @@ export default async function ContactPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
+  const officeAddress =
+    settings?.address ||
+    "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309";
+  const contactPhone = settings?.contactPhone || "+91 77177 82184";
+  const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, "")}`;
+  const contactEmail = settings?.contactEmail || "hello@rareeducation.in";
   const socialLinks = settings?.socialLinks || {
     whatsapp: "+919669019969",
     facebook: "https://facebook.com/rareeducation",
@@ -182,10 +188,10 @@ export default async function ContactPage() {
                   Admissions Helpline
                 </span>
                 <a
-                  href="tel:+919669019969"
+                  href={contactPhoneHref}
                   className="text-sm sm:text-base font-bold text-slate-900 hover:text-[#002147] transition-colors block mt-0.5"
                 >
-                  +91 96690 19969
+                  {contactPhone}
                 </a>
                 <span className="text-xs text-slate-500 block">Official Admissions Helpline</span>
               </div>
@@ -222,10 +228,10 @@ export default async function ContactPage() {
                   Official Email
                 </span>
                 <a
-                  href="mailto:hello@rareeducation.in"
+                  href={`mailto:${contactEmail}`}
                   className="text-sm font-bold text-slate-900 hover:text-[#002147] transition-colors block mt-0.5 truncate max-w-[180px]"
                 >
-                  hello@rareeducation.in
+                  {contactEmail}
                 </a>
                 <span className="text-xs text-slate-500 block">info@rareeducation.in</span>
               </div>
@@ -299,28 +305,24 @@ export default async function ContactPage() {
                 <div className="space-y-3 text-xs sm:text-sm text-slate-600 font-dm-sans">
                   <div className="flex items-start space-x-3">
                     <MapPin className="w-4 h-4 text-[#002147] shrink-0 mt-0.5" />
-                    <span>
-                      35, 2nd floor, Opp. Metropolitan Girls High School,
-                      <br />
-                      Six Mile, Panjabari Road, Guwahati, Assam 781022, India
-                    </span>
+                    <span className="whitespace-pre-line">{officeAddress}</span>
                   </div>
 
                   <div className="flex items-center space-x-3">
                     <Phone className="w-4 h-4 text-[#002147] shrink-0" />
-                    <span>+91 96690 19969</span>
+                    <span>{contactPhone}</span>
                   </div>
 
                   <div className="flex items-center space-x-3">
                     <Mail className="w-4 h-4 text-[#002147] shrink-0" />
-                    <span>hello@rareeducation.in</span>
+                    <span>{contactEmail}</span>
                   </div>
                 </div>
 
                 <div className="mt-5 pt-4 border-t border-slate-200/80 flex items-center justify-between">
                   <span className="text-xs text-slate-500">Walk-ins welcome (Mon-Sat)</span>
                   <a
-                    href="https://maps.google.com/?q=Panjabari+Road,+Six+Mile,+Guwahati,+Assam+781022"
+                    href={`https://maps.google.com/?q=${encodeURIComponent(officeAddress)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs font-bold text-[#002147] hover:underline flex items-center gap-1"
@@ -470,7 +472,7 @@ export default async function ContactPage() {
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
-              href="tel:+919669019969"
+              href={contactPhoneHref}
               className="inline-flex items-center space-x-2 bg-white text-[#002147] font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-md hover:bg-slate-100 transition-colors shadow-sm"
             >
               <Phone className="w-4 h-4" />
@@ -492,6 +494,10 @@ export default async function ContactPage() {
       {/* 8. Global Dynamic Footer */}
       <HomeFooter
         logoUrl={logoUrl}
+        companyTitle={settings?.siteName}
+        officeAddress={officeAddress}
+        contactPhone={contactPhone}
+        contactEmail={contactEmail}
         socialLinks={socialLinks}
         whatsappClean={whatsappClean}
         destinations={footerData.destinations}

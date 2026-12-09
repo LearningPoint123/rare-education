@@ -1,15 +1,49 @@
+import dbConnect from "@/lib/dbConnect";
+import SiteSetting from "@/models/SiteSetting";
+import { cacheLife, cacheTag } from "next/cache";
+
 const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
 
-export default function JsonLd() {
+async function getDynamicSiteSettings() {
+  "use cache";
+  cacheLife({ revalidate: 60, expire: 3600 });
+  cacheTag("site-settings");
+  try {
+    await dbConnect();
+    const s = await SiteSetting.findOne().lean();
+    return s ? JSON.parse(JSON.stringify(s)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function JsonLd() {
+  const settings = await getDynamicSiteSettings();
+  const officeAddress =
+    settings?.address ||
+    "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309";
+  const contactPhone = settings?.contactPhone || "+91 77177 82184";
+  const contactEmail = settings?.contactEmail || "hello@rareeducation.in";
+  const socialLinks = settings?.socialLinks || {};
+  const sameAs = [
+    socialLinks.facebook || "https://facebook.com/rareeducation",
+    socialLinks.instagram || "https://instagram.com/rareeducation",
+    socialLinks.youtube || "https://youtube.com/@rareeducation",
+    socialLinks.linkedin || "https://linkedin.com/company/rareeducation",
+    socialLinks.twitter || "https://x.com/rareeducation",
+  ].filter(Boolean);
+
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "EducationalOrganization",
         "@id": `${siteUrl}/#organization`,
-        name: "Rare Education",
+        name: settings?.siteName || "Rare Education",
         alternateName: ["Rare Edutech", "Rare Education MBBS Abroad"],
         url: siteUrl,
+        email: contactEmail,
+        telephone: contactPhone,
         logo: {
           "@type": "ImageObject",
           url: `${siteUrl}/images/logo/main-logo.webp`,
@@ -24,23 +58,18 @@ export default function JsonLd() {
         },
         address: {
           "@type": "PostalAddress",
-          streetAddress: "35, 2nd floor, Opp. Metropolitan Girls High School, Six Mile, Panjabari Road",
-          addressLocality: "Guwahati",
-          addressRegion: "Assam",
-          postalCode: "781022",
+          streetAddress: officeAddress,
+          addressLocality: "Noida",
+          addressRegion: "Uttar Pradesh",
+          postalCode: "201309",
           addressCountry: "IN",
         },
-        sameAs: [
-          "https://facebook.com/rareeducation",
-          "https://instagram.com/rareeducation",
-          "https://youtube.com/@rareeducation",
-          "https://linkedin.com/company/rareeducation",
-          "https://x.com/rareeducation",
-        ],
+        sameAs,
         contactPoint: [
           {
             "@type": "ContactPoint",
-            telephone: "+91-96690-19969",
+            telephone: contactPhone,
+            email: contactEmail,
             contactType: "admissions",
             areaServed: ["IN", "UZ", "MN", "PH"],
             availableLanguage: ["English", "Hindi"],

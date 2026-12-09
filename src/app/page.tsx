@@ -279,6 +279,10 @@ export default async function Home() {
         socialLinks={socialLinks}
         whatsappClean={whatsappClean}
         logoUrl={logoUrl}
+        companyTitle={settings?.siteName}
+        officeAddress={settings?.address}
+        contactPhone={settings?.contactPhone}
+        contactEmail={settings?.contactEmail}
         destinations={footerData?.destinations}
         universities={footerData?.universities}
       />
