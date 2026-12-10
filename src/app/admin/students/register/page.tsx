@@ -88,12 +88,24 @@ interface PortalCountryItem {
   _id: string;
   name: string;
   flag?: string;
+  currencyCode?: string;
 }
 
 interface PortalUniItem {
   _id: string;
   name: string;
   countryName: string;
+}
+
+interface PortalCourseItem {
+  _id: string;
+  courseName: string;
+  courseCode?: string;
+  countryName?: string;
+  universityId?: string;
+  universityName: string;
+  durationYears?: number;
+  isActive?: boolean;
 }
 
 interface SessionItem {
@@ -148,6 +160,7 @@ export default function RegisterNewCandidatePage() {
   // 2. Admission & University Setup
   const [portalCountries, setPortalCountries] = useState<PortalCountryItem[]>([]);
   const [portalUnis, setPortalUnis] = useState<PortalUniItem[]>([]);
+  const [portalCourses, setPortalCourses] = useState<PortalCourseItem[]>([]);
   const [portalSessions, setPortalSessions] = useState<SessionItem[]>([]);
 
   const [formCountry, setFormCountry] = useState("Mongolia");
@@ -230,7 +243,7 @@ export default function RegisterNewCandidatePage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [registered, setRegistered] = useState<RegisteredSummary | null>(null);
 
-  // Load Portal Countries, Universities & Sessions
+  // Load Portal Countries, Universities, Courses & Sessions
   useEffect(() => {
     Promise.all([
       fetch("/api/portal/master", { cache: "no-store" }).then((r) => r.json()),
@@ -240,6 +253,7 @@ export default function RegisterNewCandidatePage() {
         if (m.success) {
           setPortalCountries(m.countries || []);
           setPortalUnis(m.universities || []);
+          setPortalCourses(m.courses || []);
         }
         if (s.success && Array.isArray(s.sessions)) {
           setPortalSessions(s.sessions);
@@ -248,11 +262,42 @@ export default function RegisterNewCandidatePage() {
       .catch(() => {});
   }, []);
 
-  // Auto-fetch Year-Wise Fee Structure when Country, University or Session changes
+  // Auto-filter courses belonging to the selected university and auto-select first course
+  const filteredCourses = useMemo(() => {
+    if (!formUniversity || portalCourses.length === 0) return [];
+    const targetUniObj = portalUnis.find(
+      (u) => u.name.trim().toLowerCase() === formUniversity.trim().toLowerCase()
+    );
+    return portalCourses.filter((c) => {
+      if (c.isActive === false) return false;
+      const byName =
+        (c.universityName || "").trim().toLowerCase() === formUniversity.trim().toLowerCase();
+      const byId = targetUniObj && c.universityId && String(c.universityId) === String(targetUniObj._id);
+      return Boolean(byName || byId);
+    });
+  }, [portalCourses, portalUnis, formUniversity]);
+
+  useEffect(() => {
+    if (filteredCourses.length > 0) {
+      const stillValid = filteredCourses.some(
+        (c) => c.courseName.trim().toLowerCase() === formCourse.trim().toLowerCase()
+      );
+      if (!stillValid) {
+        setFormCourse(filteredCourses[0].courseName);
+      }
+    }
+  }, [filteredCourses, formCourse]);
+
+  // Auto-fetch Year-Wise Fee Structure when Country, University, Course or Session changes
   useEffect(() => {
     if (!formCountry || !formUniversity) return;
     let cancelled = false;
     setResolvingStructure(true);
+
+    const countryDoc = portalCountries.find(
+      (c) => c.name.trim().toLowerCase() === formCountry.trim().toLowerCase()
+    );
+    const defaultCountryCurr = (countryDoc?.currencyCode || "USD").toUpperCase();
 
     const resolveStructure = async () => {
       try {
@@ -260,6 +305,7 @@ export default function RegisterNewCandidatePage() {
           resolve: "true",
           country: formCountry,
           university: formUniversity,
+          ...(formCourse ? { course: formCourse } : {}),
           session: formIntakeYear,
         });
         let res = await fetch(`/api/portal/fee-structures?${qsExact.toString()}`, {
@@ -267,7 +313,21 @@ export default function RegisterNewCandidatePage() {
         });
         let data = await res.json();
 
-        // Fallback: match by Country + University if exact session not yet built
+        // Fallback 1: match by Country + University + Course across sessions
+        if (!data?.structure && formCourse) {
+          const qsCourseFallback = new URLSearchParams({
+            resolve: "true",
+            country: formCountry,
+            university: formUniversity,
+            course: formCourse,
+          });
+          res = await fetch(`/api/portal/fee-structures?${qsCourseFallback.toString()}`, {
+            cache: "no-store",
+          });
+          data = await res.json();
+        }
+
+        // Fallback 2: match by Country + University if exact course/session not yet built
         if (!data?.structure) {
           const qsFallback = new URLSearchParams({
             resolve: "true",
@@ -283,7 +343,7 @@ export default function RegisterNewCandidatePage() {
         if (cancelled) return;
         const st = data?.structure;
         if (st && Array.isArray(st.years) && st.years.length > 0) {
-          const cur = st.currency || "USD";
+          const cur = st.currency || defaultCountryCurr;
           setFeeCurrency(cur);
           setMatchedPackageMeta({
             id: st._id,
@@ -312,6 +372,7 @@ export default function RegisterNewCandidatePage() {
           );
           setActiveFeeYearIdx(idx);
         } else {
+          setFeeCurrency(defaultCountryCurr);
           setMatchedPackageMeta(null);
           setEditableYears([]);
         }
@@ -329,7 +390,7 @@ export default function RegisterNewCandidatePage() {
     return () => {
       cancelled = true;
     };
-  }, [formCountry, formUniversity, formIntakeYear]);
+  }, [formCountry, formUniversity, formCourse, formIntakeYear, portalCountries]);
 
   // Sync active year tab when user changes Starting Academic Year dropdown
   useEffect(() => {
@@ -1099,14 +1160,29 @@ export default function RegisterNewCandidatePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
                 <label className="font-semibold text-slate-700 block">Academic Course:</label>
-                <input
-                  type="text"
-                  required
-                  value={formCourse}
-                  onChange={(e) => setFormCourse(e.target.value)}
-                  placeholder="General Medicine - MD Physician"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                {filteredCourses.length > 0 ? (
+                  <select
+                    required
+                    value={formCourse}
+                    onChange={(e) => setFormCourse(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {filteredCourses.map((c) => (
+                      <option key={c._id} value={c.courseName}>
+                        {c.courseName} {c.durationYears ? `(${c.durationYears} Yrs)` : ""}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    required
+                    value={formCourse}
+                    onChange={(e) => setFormCourse(e.target.value)}
+                    placeholder="No course added for university — type course name"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                )}
               </div>
 
               <div className="space-y-1.5">
