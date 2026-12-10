@@ -175,11 +175,25 @@ export async function POST(
       });
 
       try {
+        const escapedReqId = feeReq.requestId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        await InAppNotification.updateMany(
+          {
+            is_deleted: { $ne: true },
+            is_read: { $ne: true },
+            $or: [
+              { title: { $regex: escapedReqId, $options: "i" } },
+              { link: { $regex: escapedReqId, $options: "i" } },
+            ],
+          },
+          { $set: { is_read: true, read_at: new Date() } }
+        );
         await InAppNotification.create({
           title: `University Fee Approved: ${feeReq.requestId}`,
           message: `${feeReq.currency} ${feeReq.amount} for ${feeReq.studentName} (${feeReq.yearLabel} ${feeReq.componentName}) approved by ${auth.session.name}. Ref: ${approvalRef}.`,
           type: "payment_approved",
-          is_read: false,
+          link: `/admin/university-fees?requestId=${encodeURIComponent(feeReq.requestId)}`,
+          is_read: true,
+          read_at: new Date(),
         });
       } catch {
         // Non-blocking
@@ -232,6 +246,23 @@ export async function POST(
         description: `Rejected ${feeReq.requestId} for ${feeReq.studentCode}. Reason: ${remarks}`,
       });
 
+      try {
+        const escapedReqId = feeReq.requestId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        await InAppNotification.updateMany(
+          {
+            is_deleted: { $ne: true },
+            is_read: { $ne: true },
+            $or: [
+              { title: { $regex: escapedReqId, $options: "i" } },
+              { link: { $regex: escapedReqId, $options: "i" } },
+            ],
+          },
+          { $set: { is_read: true, read_at: new Date() } }
+        );
+      } catch {
+        // Non-blocking
+      }
+
       return NextResponse.json({
         success: true,
         message: `Request ${feeReq.requestId} rejected. Approved balance unchanged.`,
@@ -261,6 +292,23 @@ export async function POST(
       recordId: feeReq.requestId,
       description: `Requested clarification on ${feeReq.requestId}. Remarks: ${remarks}`,
     });
+
+    try {
+      const escapedReqId = feeReq.requestId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      await InAppNotification.updateMany(
+        {
+          is_deleted: { $ne: true },
+          is_read: { $ne: true },
+          $or: [
+            { title: { $regex: escapedReqId, $options: "i" } },
+            { link: { $regex: escapedReqId, $options: "i" } },
+          ],
+        },
+        { $set: { is_read: true, read_at: new Date() } }
+      );
+    } catch {
+      // Non-blocking
+    }
 
     return NextResponse.json({
       success: true,

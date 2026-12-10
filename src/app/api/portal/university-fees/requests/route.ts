@@ -378,6 +378,7 @@ export async function POST(req: NextRequest) {
           title: `University Fee Approval Pending: ${requestId}`,
           message: `${auth.session.name} submitted ${feeAccount.currency} ${amount} for ${feeAccount.studentName} (${feeAccount.studentCode}) — ${targetItem.yearLabel} ${targetItem.componentName}.`,
           type: "payment_approval",
+          link: `/admin/university-fees?requestId=${encodeURIComponent(requestId)}`,
           is_read: false,
         });
       } catch {

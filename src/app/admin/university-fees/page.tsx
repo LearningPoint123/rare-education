@@ -151,6 +151,32 @@ export default function AdminUniversityFeesPage() {
   const [inspectReq, setInspectReq] = useState<FeeRequestDoc | null>(null);
   const [decisionRemarks, setDecisionRemarks] = useState("");
   const [deciding, setDeciding] = useState(false);
+  const [handledDeepLink, setHandledDeepLink] = useState(false);
+
+  const markFeeNotificationsRead = async (ref?: string) => {
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify(
+          ref
+            ? { action: "mark_read_by_ref", ref, path: "/admin/university-fees" }
+            : { action: "mark_read_by_ref", path: "/admin/university-fees" }
+        ),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && typeof data.unreadCount === "number") {
+        window.dispatchEvent(
+          new CustomEvent("rare:notifications-updated", {
+            detail: { unreadCount: data.unreadCount },
+          })
+        );
+      }
+    } catch {
+      // Non-blocking
+    }
+  };
 
   // Employee Submit Form State
   const [studentQuery, setStudentQuery] = useState("");
@@ -187,9 +213,25 @@ export default function AdminUniversityFeesPage() {
       if (data.success) {
         setIsSuperAdmin(Boolean(data.isSuperAdmin));
         setSummary(data.summary);
-        setRequests(data.requests || []);
+        const nextRequests: FeeRequestDoc[] = data.requests || [];
+        setRequests(nextRequests);
         setAccounts(data.accounts || []);
         setLedger(data.ledgerEntries || []);
+
+        if (!handledDeepLink && typeof window !== "undefined") {
+          const reqIdParam = new URLSearchParams(window.location.search).get("requestId");
+          if (reqIdParam) {
+            const matched = nextRequests.find(
+              (item) => item.requestId.toLowerCase() === reqIdParam.toLowerCase()
+            );
+            if (matched) {
+              setInspectReq(matched);
+              setDecisionRemarks("");
+              void markFeeNotificationsRead(matched.requestId);
+            }
+          }
+          setHandledDeepLink(true);
+        }
       } else {
         notify(data.error || "Failed to load university fee data", "error");
       }
@@ -199,6 +241,10 @@ export default function AdminUniversityFeesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    void markFeeNotificationsRead();
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -344,9 +390,10 @@ export default function AdminUniversityFeesPage() {
       }
 
       notify(data.message || `Request ${action}D successfully!`);
+      const decidedRequestId = inspectReq.requestId;
       setInspectReq(null);
       setDecisionRemarks("");
-      await loadData();
+      await Promise.all([loadData(), markFeeNotificationsRead(decidedRequestId)]);
     } catch {
       notify("Error processing decision", "error");
     } finally {
@@ -574,6 +621,7 @@ export default function AdminUniversityFeesPage() {
                             onClick={() => {
                               setInspectReq(r);
                               setDecisionRemarks("");
+                              void markFeeNotificationsRead(r.requestId);
                             }}
                             className="px-3 py-1.5 rounded-lg bg-[#002147] hover:bg-[#00316b] text-white text-[11px] font-semibold cursor-pointer"
                           >

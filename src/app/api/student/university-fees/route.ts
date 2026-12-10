@@ -343,6 +343,7 @@ export async function POST(req: NextRequest) {
         title: `Student Fee Proof Submitted: ${requestId}`,
         message: `${feeAccount.studentName} submitted ${feeAccount.currency} ${amount} (${targetItem.yearLabel} ${targetItem.componentName}) — UTR: ${transactionRef}. Pending Super Admin approval.`,
         type: "payment_approval",
+        link: `/admin/university-fees?requestId=${encodeURIComponent(requestId)}`,
         is_read: false,
       });
     } catch {

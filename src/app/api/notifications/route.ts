@@ -143,6 +143,46 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    if (body.action === "mark_read_by_ref") {
+      const orFilters: any[] = [];
+      if (typeof body.ref === "string" && body.ref.trim()) {
+        const escapedRef = body.ref.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        orFilters.push(
+          { title: { $regex: escapedRef, $options: "i" } },
+          { message: { $regex: escapedRef, $options: "i" } },
+          { link: { $regex: escapedRef, $options: "i" } }
+        );
+      }
+      if (body.path === "/admin/university-fees") {
+        orFilters.push(
+          { type: { $in: ["payment_approval", "payment_approved"] } },
+          { link: { $regex: "^/admin/university-fees", $options: "i" } },
+          { title: { $regex: "University Fee|Fee Proof Submitted", $options: "i" } }
+        );
+      }
+
+      if (orFilters.length === 0) {
+        const counts = await getNotificationCounts();
+        return NextResponse.json({ success: true, modifiedCount: 0, ...counts });
+      }
+
+      const result = await InAppNotification.updateMany(
+        {
+          ...ACTIVE_NOTIFICATION_FILTER,
+          is_read: { $ne: true },
+          $or: orFilters,
+        },
+        { $set: { is_read: true, read_at: new Date() } }
+      );
+      const counts = await getNotificationCounts();
+      return NextResponse.json({
+        success: true,
+        message: "Matching notifications marked as read",
+        modifiedCount: result.modifiedCount ?? 0,
+        ...counts,
+      });
+    }
+
     if (body.action === "mark_unread" && body.id) {
       if (!mongoose.Types.ObjectId.isValid(String(body.id))) {
         return NextResponse.json({ success: false, error: "Invalid notification ID" }, { status: 400 });

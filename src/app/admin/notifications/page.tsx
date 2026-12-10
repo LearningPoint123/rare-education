@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bell,
   CheckCheck,
@@ -43,6 +44,7 @@ function broadcastUnreadCount(unreadCount: number) {
 }
 
 export default function NotificationsPage() {
+  const router = useRouter();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [readCount, setReadCount] = useState(0);
@@ -731,17 +733,25 @@ export default function NotificationsPage() {
                     {/* Action Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-2.5 mt-3 pt-3 border-t border-slate-100">
                       <div className="flex flex-wrap items-center gap-2">
-                        {/* Student profile / details link */}
+                        {/* Student profile / details / university fees link */}
                         {item.link ? (
                           <Link
                             href={item.link}
-                            onClick={() => {
-                              if (!item.is_read) void handleMarkRead(item._id, true);
+                            onClick={async (e) => {
+                              if (!item.is_read) {
+                                e.preventDefault();
+                                await handleMarkRead(item._id, true);
+                                router.push(item.link!);
+                              }
                             }}
                             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#002147] hover:bg-[#0c396d] text-white transition-colors shadow-2xs"
                           >
                             <UserCheck className="w-3.5 h-3.5 text-[#ffdf00]" />
-                            <span>View in Directory</span>
+                            <span>
+                              {item.link.startsWith("/admin/university-fees")
+                                ? "Open University Fees"
+                                : "View in Directory"}
+                            </span>
                             <ArrowRight className="w-3 h-3" />
                           </Link>
                         ) : null}
