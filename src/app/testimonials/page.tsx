@@ -11,10 +11,24 @@ import AgentTestimonials from "@/components/home/AgentTestimonials";
 import { Home, ChevronRight, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Student & Partner Video Testimonials | Rare Education",
+  title: "Student & Partner Video Testimonials",
   description:
-    "Watch verified MBBS student video reviews and authorized partner testimonials for Rare Education across Uzbekistan, Mongolia, and the Philippines.",
+    "Watch MBBS student video reviews and authorized partner testimonials for Rare Education across Uzbekistan, Mongolia, and the Philippines.",
   alternates: { canonical: "/testimonials" },
+  openGraph: {
+    title: "Student & Partner Testimonials | Rare Education",
+    description:
+      "Real experiences from MBBS students, parents, and regional education partners.",
+    url: "/testimonials",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Student Testimonials | Rare Education",
+    description: "Watch verified student & partner video testimonials.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getPageData() {

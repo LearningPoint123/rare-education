@@ -16,10 +16,16 @@ import {
 } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Cookie Statement | Rare Education",
+  title: "Cookie Statement",
   description:
     "Learn how Rare Education uses essential, authentication, and preference cookies to deliver a secure and smooth browsing experience.",
   alternates: { canonical: "/cookie-statement" },
+  openGraph: {
+    title: "Cookie Statement | Rare Education",
+    description: "Cookie usage details across Rare Education portals and website.",
+    url: "/cookie-statement",
+    type: "website",
+  },
 };
 
 async function getSiteSettings() {

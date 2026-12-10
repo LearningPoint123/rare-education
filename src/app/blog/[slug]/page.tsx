@@ -636,6 +636,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   src={post.author?.avatar || "/images/logo/main-logo.webp"}
                   alt={post.author?.name || "Rare Education Editorial"}
                   fill
+                  loading="lazy"
+                  decoding="async"
+                  sizes="64px"
                   className="object-cover"
                 />
               </div>
@@ -744,6 +747,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                           src={rel.coverImage}
                           alt={rel.title}
                           fill
+                          loading="lazy"
+                          decoding="async"
+                          sizes="64px"
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       </div>
@@ -795,6 +801,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                         src={rel.coverImage}
                         alt={rel.title}
                         fill
+                        loading="lazy"
+                        decoding="async"
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                         sizes="(max-width: 768px) 100vw, 33vw"
                       />

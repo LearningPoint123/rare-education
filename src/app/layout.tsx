@@ -24,12 +24,11 @@ export const metadata: Metadata = {
   applicationName: "Rare Education",
   category: "Education",
   title: {
-    default:
-      "Rare Education | Official University Contractor for MBBS Abroad (Uzbekistan, Mongolia & Philippines)",
+    default: "Rare Education | Official MBBS Abroad Admissions Portal",
     template: "%s | Rare Education",
   },
   description:
-    "Rare Education is an Official University Contractor for direct NMC & WHO recognized MBBS Abroad admissions in Uzbekistan, Mongolia, and the Philippines. 100% transparent university fees, Indian hostels & mess, visa support, and FMGE/NExT guidance.",
+    "Direct MBBS Abroad admissions in NMC & WDOMS listed medical universities in Uzbekistan, Mongolia & the Philippines with transparent fees and Indian hostels.",
   keywords: [
     "Rare Education",
     "Rare Education MBBS Abroad",
@@ -129,6 +128,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${dmSans.variable} ${tiemposFallback.variable}`}
     >
+      <head>
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://images.unsplash.com" />
+      </head>
       <body
         suppressHydrationWarning
         className="antialiased bg-slate-950 text-slate-100 font-dm-sans selection:bg-[#13469c] selection:text-white"

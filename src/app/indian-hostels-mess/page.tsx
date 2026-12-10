@@ -20,10 +20,24 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Indian Hostels & Homely Mess Abroad | Rare Education",
+  title: "Indian Hostels & Homely Mess Abroad",
   description:
-    "Discover safe separate boys & girls hostels, 24/7 CCTV security, central heating/AC, and fresh North & South Indian mess facilities across Uzbekistan, Mongolia, and the Philippines.",
+    "Safe separate boys & girls hostels, 24/7 CCTV security, central heating/AC, and fresh North & South Indian mess facilities across Uzbekistan, Mongolia & Philippines.",
   alternates: { canonical: "/indian-hostels-mess" },
+  openGraph: {
+    title: "Indian Hostels & Homely Mess Abroad | Rare Education",
+    description:
+      "Separate hostels, biometric security, wardens & fresh North/South Indian meals across partner medical campuses.",
+    url: "/indian-hostels-mess",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Indian Hostels & Mess Abroad | Rare Education",
+    description: "Safe Indian hostels and homely meals for MBBS students abroad.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getHostelPageData() {
@@ -163,6 +177,8 @@ export default async function IndianHostelsMessPage() {
               <img
                 src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=900&auto=format&fit=crop"
                 alt="Indian Mess Dining Hall"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -171,6 +187,8 @@ export default async function IndianHostelsMessPage() {
               <img
                 src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=900&auto=format&fit=crop"
                 alt="Student Hostel Community"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             </div>

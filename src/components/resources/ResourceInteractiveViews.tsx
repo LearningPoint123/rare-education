@@ -66,6 +66,8 @@ export function GalleryClientView({ items }: { items: GalleryItemView[] }) {
               <img
                 src={item.imageUrl}
                 alt={item.title}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
@@ -120,6 +122,8 @@ export function GalleryClientView({ items }: { items: GalleryItemView[] }) {
               <img
                 src={selectedItem.imageUrl}
                 alt={selectedItem.title}
+                loading="lazy"
+                decoding="async"
                 className="max-h-[72vh] w-auto object-contain"
               />
             </div>

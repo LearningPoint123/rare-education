@@ -11,10 +11,24 @@ import { CareerClientView } from "@/components/resources/ResourceInteractiveView
 import { Home, ChevronRight, Briefcase } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Careers at Rare Education | Join Our MBBS Abroad Team",
+  title: "Careers | Join Our MBBS Abroad Team",
   description:
     "Explore open roles at Rare Education Consultancy Pvt Ltd — Academic Counsellors, Visa & Apostille Executives, and International Student Coordinators.",
   alternates: { canonical: "/career" },
+  openGraph: {
+    title: "Careers at Rare Education | Join Our MBBS Abroad Team",
+    description:
+      "Join Rare Education as an Academic Counsellor, Visa Executive, or Student Coordinator.",
+    url: "/career",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Careers | Rare Education",
+    description: "Explore career opportunities at Rare Education.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getPageData() {

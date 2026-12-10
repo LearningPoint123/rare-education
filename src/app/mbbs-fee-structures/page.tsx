@@ -18,10 +18,24 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "MBBS Abroad Fee Structure 2026–27 (Uzbekistan, Mongolia & Philippines) | Rare Education",
+  title: "MBBS Abroad Fee Structure 2026–27",
   description:
-    "Compare transparent annual tuition fees, hostel fees, and 6-year total budget across our 8 official partner medical universities in Uzbekistan, Mongolia, and the Philippines.",
+    "Compare transparent annual tuition, hostel fees & 6-year total budget across our official partner medical universities in Uzbekistan, Mongolia & Philippines.",
   alternates: { canonical: "/mbbs-fee-structures" },
+  openGraph: {
+    title: "MBBS Abroad Fee Structure 2026–27 | Rare Education",
+    description:
+      "Compare 1st-year & 6-year total MBBS tuition, hostel & mess cost across Uzbekistan, Mongolia & Philippines.",
+    url: "/mbbs-fee-structures",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS Abroad Fee Structure 2026–27 | Rare Education",
+    description: "Complete year-wise MBBS abroad fee breakdown across partner universities.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getFeePageData() {

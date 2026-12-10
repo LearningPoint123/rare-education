@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -298,6 +299,10 @@ export default function WhyChooseUs({
                       src={item.image}
                       alt={item.title}
                       fill
+                      loading="lazy"
+                      decoding="async"
+                      placeholder="blur"
+                      blurDataURL={IMAGE_BLUR_DATA_URL}
                       draggable={false}
                       className="object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"

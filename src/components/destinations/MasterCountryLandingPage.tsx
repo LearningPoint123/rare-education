@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
@@ -501,6 +502,11 @@ export default function MasterCountryLandingPage({
                               src={uniImg}
                               alt={u.name}
                               fill
+                              loading="lazy"
+                              decoding="async"
+                              placeholder="blur"
+                              blurDataURL={IMAGE_BLUR_DATA_URL}
+                              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                               className="object-cover"
                               unoptimized={Boolean(
                                 uniImg.startsWith("http") || uniImg.startsWith("/uploads")

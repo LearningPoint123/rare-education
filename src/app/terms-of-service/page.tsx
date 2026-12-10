@@ -16,10 +16,16 @@ import {
 } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Rare Education",
+  title: "Terms of Service",
   description:
     "Official Terms of Service for Rare Education Consultancy Pvt Ltd covering MBBS abroad counselling, university admission facilitation, fees, and website usage.",
   alternates: { canonical: "/terms-of-service" },
+  openGraph: {
+    title: "Terms of Service | Rare Education",
+    description: "Official Terms of Service for Rare Education admission services and portal.",
+    url: "/terms-of-service",
+    type: "website",
+  },
 };
 
 async function getSiteSettings() {

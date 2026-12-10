@@ -271,7 +271,7 @@ export async function POST(req: NextRequest) {
       dueFeesUSD: dueUSD,
       feeStructure,
       assignedCoordinator: body.assignedCoordinator || "Dr. Farrukh (On-ground Tashkent/Samarkand Head)",
-      emergencyContact: body.emergencyContact || "+91 98765 43210 (Parent)",
+      emergencyContact: String(body.emergencyContact || "").trim(),
       isActive: body.isActive !== false,
       avatar: body.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400",
     });

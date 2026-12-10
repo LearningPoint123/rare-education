@@ -99,6 +99,8 @@ export default function AdmissionInquirySection() {
               src="/images/admissions-counselor.webp"
               alt="Rare Education Academic Admissions Counselor"
               fill
+              loading="lazy"
+              decoding="async"
               sizes="(max-width: 1024px) 100vw, 42vw"
               className="object-cover object-top"
             />

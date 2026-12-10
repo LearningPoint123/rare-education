@@ -211,6 +211,8 @@ export default function HomeFooter({
                   alt="Rare Education Logo"
                   width={180}
                   height={55}
+                  loading="lazy"
+                  decoding="async"
                   className="h-12 w-auto object-contain"
                   unoptimized={logoUrl?.startsWith("http")}
                 />

@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import {
   Search,
   Calendar,
@@ -232,6 +233,9 @@ export default function BlogListingClient({
                         src={featuredPost.author.avatar}
                         alt={featuredPost.author.name}
                         fill
+                        loading="lazy"
+                        decoding="async"
+                        sizes="32px"
                         className="object-cover"
                       />
                     </div>
@@ -304,6 +308,10 @@ export default function BlogListingClient({
                         src={post.coverImage}
                         alt={post.title}
                         fill
+                        loading="lazy"
+                        decoding="async"
+                        placeholder="blur"
+                        blurDataURL={IMAGE_BLUR_DATA_URL}
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                         sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                       />
@@ -346,6 +354,9 @@ export default function BlogListingClient({
                           src={post.author.avatar}
                           alt={post.author.name}
                           fill
+                          loading="lazy"
+                          decoding="async"
+                          sizes="24px"
                           className="object-cover"
                         />
                       </div>

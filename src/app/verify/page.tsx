@@ -223,6 +223,8 @@ function VerifyStudentContent() {
                     <img
                       src={student.universityLogoUrl}
                       alt={student.university}
+                      loading="lazy"
+                      decoding="async"
                       onError={() => setLogoError(true)}
                       className="max-w-full max-h-full object-contain"
                     />
@@ -239,6 +241,8 @@ function VerifyStudentContent() {
                     <img
                       src={student.avatar}
                       alt={student.fullName}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   ) : (

@@ -272,8 +272,9 @@ export default function OxfordSearchOverlay({
           alt="Rare Education Watermark"
           width={820}
           height={820}
+          loading="lazy"
+          decoding="async"
           className="w-[500px] sm:w-[680px] lg:w-[860px] h-auto object-contain filter invert brightness-125"
-          priority
         />
       </div>
 
@@ -292,7 +293,8 @@ export default function OxfordSearchOverlay({
               alt="Rare Education Logo"
               width={240}
               height={60}
-              priority
+              loading="lazy"
+              decoding="async"
               className="h-9 sm:h-[60px] w-auto object-contain filter drop-shadow-md brightness-110"
               unoptimized
             />

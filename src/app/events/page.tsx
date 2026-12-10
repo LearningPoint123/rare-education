@@ -10,10 +10,24 @@ import HomeFooter from "@/components/home/HomeFooter";
 import { Calendar, Clock, MapPin, Home, ChevronRight, ArrowRight, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "MBBS Abroad Events, Seminars & Webinars | Rare Education",
+  title: "MBBS Abroad Events, Seminars & Webinars",
   description:
-    "Explore upcoming MBBS abroad admission seminars, doctor-led NMC webinars, and university spot counselling events by Rare Education.",
+    "Explore upcoming MBBS abroad admission seminars, doctor-led NMC webinars, and university spot counselling events across India.",
   alternates: { canonical: "/events" },
+  openGraph: {
+    title: "MBBS Abroad Events & Seminars | Rare Education",
+    description:
+      "Attend upcoming MBBS abroad admission seminars, NMC webinars, and counselling camps.",
+    url: "/events",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS Abroad Events | Rare Education",
+    description: "Upcoming MBBS abroad admission seminars and NMC webinars.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getPageData() {
@@ -85,6 +99,8 @@ export default async function EventsPage() {
                   <img
                     src={ev.imageUrl || "/images/campus.webp"}
                     alt={ev.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute top-3 left-3 flex items-center gap-2">

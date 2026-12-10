@@ -255,6 +255,9 @@ export default function HomePopupModal() {
               src={config.bannerImageUrl || defaultDoctorImage}
               alt="MBBS Admission Experts"
               fill
+              loading="lazy"
+              decoding="async"
+              sizes="(max-width: 768px) 55vw, 420px"
               className="object-cover object-top"
               unoptimized
             />

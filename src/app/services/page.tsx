@@ -26,10 +26,24 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "MBBS Abroad Student Services | Counselling, Visa, Hostel & Care – RARE GLOBAL",
+  title: "MBBS Abroad Student Services | Counselling & Visa",
   description:
-    "Explore end-to-end MBBS abroad student services by Rare Education (RARE GLOBAL): university counselling, admission letters, MEA apostille, embassy visa, flight escort, hostel allotment & on-ground support.",
+    "End-to-end MBBS abroad student services: counselling, university admission letters, MEA apostille, visa filing, flight escort, hostels & campus support.",
   alternates: { canonical: "/services" },
+  openGraph: {
+    title: "MBBS Abroad Student Services | Rare Education",
+    description:
+      "University counselling, admission letters, MEA apostille, visa processing & on-campus student care.",
+    url: "/services",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "MBBS Abroad Student Services | Rare Education",
+    description: "Complete student support from NEET counselling to campus graduation.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getSiteSettings() {

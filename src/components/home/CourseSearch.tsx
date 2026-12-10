@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -1002,6 +1003,10 @@ export default function CourseSearch() {
                           src={coverImg}
                           alt={cardTitle}
                           fill
+                          loading="lazy"
+                          decoding="async"
+                          placeholder="blur"
+                          blurDataURL={IMAGE_BLUR_DATA_URL}
                           draggable={false}
                           className="object-cover group-hover:scale-105 transition-transform duration-700 pointer-events-none"
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"

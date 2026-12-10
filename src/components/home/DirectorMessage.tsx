@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 
 export default function DirectorMessage() {
   return (
@@ -10,9 +11,12 @@ export default function DirectorMessage() {
             src="/images/Rare-Education-Director.webp"
             alt="Dr. Rekib Uddin, Founder & CEO of Rare Education"
             fill
+            loading="lazy"
+            decoding="async"
+            placeholder="blur"
+            blurDataURL={IMAGE_BLUR_DATA_URL}
             className="object-cover object-top"
             sizes="(max-width: 1024px) 100vw, 50vw"
-            priority
           />
         </div>
 

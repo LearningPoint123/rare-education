@@ -566,6 +566,9 @@ export default async function OurPartnersPage() {
                         src={uni.image}
                         alt={uni.name}
                         fill
+                        loading="lazy"
+                        decoding="async"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                         className="object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
                         unoptimized
                       />

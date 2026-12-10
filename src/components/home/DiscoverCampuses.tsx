@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -200,6 +201,10 @@ export default function DiscoverCampuses({ cards }: { cards?: CampusCard[] }) {
                       src={card.imageUrl || "/images/campus.webp"}
                       alt={card.title}
                       fill
+                      loading="lazy"
+                      decoding="async"
+                      placeholder="blur"
+                      blurDataURL={IMAGE_BLUR_DATA_URL}
                       unoptimized={Boolean(
                         card.imageUrl?.startsWith("http") || card.imageUrl?.startsWith("/uploads")
                       )}
@@ -260,6 +265,10 @@ export default function DiscoverCampuses({ cards }: { cards?: CampusCard[] }) {
                       src={card.imageUrl || "/images/campus.webp"}
                       alt={card.title}
                       fill
+                      loading="lazy"
+                      decoding="async"
+                      placeholder="blur"
+                      blurDataURL={IMAGE_BLUR_DATA_URL}
                       unoptimized={Boolean(
                         card.imageUrl?.startsWith("http") || card.imageUrl?.startsWith("/uploads")
                       )}

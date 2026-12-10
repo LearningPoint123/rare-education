@@ -7,6 +7,7 @@ import { Search, Menu, ChevronRight, ChevronLeft, X } from "lucide-react";
 import { HeroSlide, DEFAULT_HERO_SLIDES } from "@/types/slider";
 import OxfordMenuOverlay from "./OxfordMenuOverlay";
 import OxfordSearchOverlay from "./OxfordSearchOverlay";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 
 interface HomeHeroProps {
   logoUrl?: string;
@@ -112,6 +113,11 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
               alt={slide.title}
               fill
               priority={index === 0}
+              loading={index === 0 ? undefined : "lazy"}
+              fetchPriority={index === 0 ? "high" : "low"}
+              decoding="async"
+              placeholder="blur"
+              blurDataURL={IMAGE_BLUR_DATA_URL}
               unoptimized={slide.imageUrl.startsWith("/uploads/")}
               className={`object-cover object-center brightness-100 transition-transform duration-10000 ease-out ${
                 isCurrent ? "scale-105" : "scale-100"

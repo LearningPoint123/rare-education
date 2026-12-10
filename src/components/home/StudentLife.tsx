@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -274,6 +275,10 @@ export default function StudentLife({
                       src={item.image || "/images/campus.webp"}
                       alt={item.title}
                       fill
+                      loading="lazy"
+                      decoding="async"
+                      placeholder="blur"
+                      blurDataURL={IMAGE_BLUR_DATA_URL}
                       unoptimized={Boolean(
                         item.image?.startsWith("http") || item.image?.startsWith("/uploads")
                       )}

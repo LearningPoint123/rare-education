@@ -11,10 +11,24 @@ import { GalleryClientView } from "@/components/resources/ResourceInteractiveVie
 import { Home, ChevronRight, Camera } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Campus, Hostel & Student Life Gallery | Rare Education",
+  title: "Campus, Hostel & Student Life Gallery",
   description:
-    "Explore photos from Rare Education MBBS abroad counselling events, Indian hostels, university campuses, and clinical hospitals across Uzbekistan, Mongolia, and the Philippines.",
+    "Explore photos from MBBS abroad counselling events, separate Indian hostels, medical campuses, and clinical hospitals across Uzbekistan, Mongolia & Philippines.",
   alternates: { canonical: "/gallery" },
+  openGraph: {
+    title: "Campus & Student Life Gallery | Rare Education",
+    description:
+      "View photos of partner medical university campuses, Indian hostels, mess facilities & student events.",
+    url: "/gallery",
+    type: "website",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Campus & Hostel Gallery | Rare Education",
+    description: "Explore campus and student life photos across our partner destinations.",
+    images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
+  },
 };
 
 async function getPageData() {

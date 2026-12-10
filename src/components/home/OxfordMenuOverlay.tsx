@@ -171,8 +171,9 @@ export default function OxfordMenuOverlay({
           alt="Rare Education Crest Watermark"
           width={820}
           height={820}
+          loading="lazy"
+          decoding="async"
           className="w-[500px] sm:w-[680px] lg:w-[860px] h-auto object-contain filter invert brightness-125"
-          priority
         />
       </div>
 
@@ -192,7 +193,8 @@ export default function OxfordMenuOverlay({
               alt="Rare Education Logo"
               width={240}
               height={60}
-              priority
+              loading="lazy"
+              decoding="async"
               className="h-9 sm:h-[60px] w-auto object-contain filter drop-shadow-md brightness-110"
               unoptimized={logoUrl?.startsWith("http")}
             />
@@ -421,9 +423,10 @@ export default function OxfordMenuOverlay({
                 src="/images/rare-office.webp"
                 alt="Rare Education Premier Medical Campus"
                 fill
+                loading="lazy"
+                decoding="async"
                 sizes="(max-width: 1024px) 100vw, 40vw"
                 className="object-cover object-center group-hover:scale-104 transition-transform duration-700 ease-out"
-                priority
               />
 
               {/* Rich Bottom-to-Top Legibility Gradient */}

@@ -271,6 +271,8 @@ export default async function AboutPage() {
                 <img
                   src="/images/about-hero-visual.webp"
                   alt="Rare Education Global Medical Admissions"
+                  decoding="async"
+                  fetchPriority="high"
                   className="relative z-10 w-full h-auto max-h-[360px] sm:max-h-[420px] object-contain object-bottom drop-shadow-[0_14px_32px_rgba(0,0,0,0.45)]"
                 />
               </div>
@@ -299,9 +301,10 @@ export default async function AboutPage() {
                   src="/images/about-rare-education.webp"
                   alt="About Rare Education - Official MBBS Abroad Admissions"
                   fill
+                  loading="lazy"
+                  decoding="async"
                   className="object-cover object-center"
                   sizes="(max-width: 1024px) 100vw, 42vw"
-                  priority
                 />
                 <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#00152e]/85 via-[#00152e]/30 to-transparent" />
                 <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-white">
@@ -482,6 +485,8 @@ export default async function AboutPage() {
                 src="/images/Rare-Education-Director.webp"
                 alt="Dr. Rekib Uddin, Founder & CEO of Rare Education"
                 fill
+                loading="lazy"
+                decoding="async"
                 className="object-cover object-top"
                 sizes="(max-width: 1024px) 100vw, 40vw"
               />

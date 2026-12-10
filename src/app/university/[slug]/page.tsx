@@ -358,6 +358,9 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                     src={uni.imageUrl || "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop"}
                     alt={uni.name}
                     fill
+                    loading="lazy"
+                    decoding="async"
+                    sizes="(max-width: 1024px) 100vw, 33vw"
                     className="object-cover group-hover:scale-105 transition-transform duration-500"
                     unoptimized
                   />

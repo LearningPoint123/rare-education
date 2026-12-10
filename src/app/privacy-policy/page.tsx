@@ -16,10 +16,16 @@ import {
 } from "@/lib/siteConfig";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Rare Education",
+  title: "Privacy Policy",
   description:
     "Read the official Privacy Policy of Rare Education Consultancy Pvt Ltd regarding student admission enquiries, document protection, cookies, and personal data usage.",
   alternates: { canonical: "/privacy-policy" },
+  openGraph: {
+    title: "Privacy Policy | Rare Education",
+    description: "How Rare Education protects student enquiry data and admission records.",
+    url: "/privacy-policy",
+    type: "website",
+  },
 };
 
 async function getSiteSettings() {

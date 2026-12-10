@@ -180,7 +180,7 @@ export default function RegisterNewCandidatePage() {
   const [formCoordinator, setFormCoordinator] = useState(
     "Dr. Farrukh (On-ground Tashkent/Samarkand Head)"
   );
-  const [formEmergency, setFormEmergency] = useState("+91 98765 43210 (Parent)");
+  const [formEmergency, setFormEmergency] = useState("");
   const [formPassword, setFormPassword] = useState("");
   const [formIsActive, setFormIsActive] = useState(true);
 
@@ -469,7 +469,7 @@ export default function RegisterNewCandidatePage() {
     setFormRegINR(65000);
     setFormPaidINR(0);
     setFormCoordinator("Dr. Farrukh (On-ground Tashkent/Samarkand Head)");
-    setFormEmergency("+91 98765 43210 (Parent)");
+    setFormEmergency("");
     setFormPassword("");
     setFormIsActive(true);
     setErrorMsg("");
@@ -851,9 +851,11 @@ export default function RegisterNewCandidatePage() {
                   <label className="font-semibold text-slate-700 block">Emergency Phone:</label>
                   <input
                     type="tel"
+                    name="student_emergency_phone_no_autofill"
+                    autoComplete="off"
                     value={formEmergency}
                     onChange={(e) => setFormEmergency(e.target.value)}
-                    placeholder="+91 98765 43210"
+                    placeholder="e.g. +91 98765 43210"
                     className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>

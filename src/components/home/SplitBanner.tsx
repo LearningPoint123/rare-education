@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 
 export default function SplitBanner() {
   return (
@@ -28,6 +29,10 @@ export default function SplitBanner() {
             src="/images/mbbs-abroad-consultancy-in-india-best.webp"
             alt="Students studying medical degrees abroad"
             fill
+            loading="lazy"
+            decoding="async"
+            placeholder="blur"
+            blurDataURL={IMAGE_BLUR_DATA_URL}
             className="object-cover"
             sizes="(max-width: 1024px) 100vw, 50vw"
           />
