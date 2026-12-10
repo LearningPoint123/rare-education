@@ -99,6 +99,7 @@ export default function AdminPortalMasterPage() {
       fd.append("files", file);
       fd.append("folder", "university_logos");
       fd.append("convertToWebp", "true");
+      fd.append("persistInDb", "true");
       fd.append("quality", "85");
       fd.append("maxWidth", "400");
 

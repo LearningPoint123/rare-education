@@ -6,6 +6,25 @@ import sharp from "sharp";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import { requireStaff } from "@/lib/guards/authGuard";
+import { uploadToCloudinary } from "@/lib/cloudinary";
+
+function extToMime(ext: string): string {
+  switch (ext.toLowerCase()) {
+    case ".webp":
+      return "image/webp";
+    case ".png":
+      return "image/png";
+    case ".jpg":
+    case ".jpeg":
+      return "image/jpeg";
+    case ".gif":
+      return "image/gif";
+    case ".svg":
+      return "image/svg+xml";
+    default:
+      return "image/webp";
+  }
+}
 
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 const UPLOADS_ROOT = path.join(PUBLIC_DIR, "uploads");
@@ -405,6 +424,13 @@ export async function POST(request: NextRequest) {
     const convertToWebp = formData.get("convertToWebp") !== "false";
     const quality = Math.min(100, Math.max(10, Number(formData.get("quality") || 80)));
     const maxWidth = Math.max(0, Number(formData.get("maxWidth") || 0));
+    const persistInDb =
+      formData.get("persistInDb") === "true" || cleanSubfolder === "university_logos";
+    const hasCloudinary = Boolean(
+      process.env.CLOUDINARY_CLOUD_NAME &&
+        process.env.CLOUDINARY_API_KEY &&
+        process.env.CLOUDINARY_API_SECRET
+    );
 
     const targetDir = path.join(UPLOADS_ROOT, cleanSubfolder);
     await fs.mkdir(targetDir, { recursive: true });
@@ -463,10 +489,36 @@ export async function POST(request: NextRequest) {
       }
 
       const uniqueName = `${Date.now()}-${Math.floor(Math.random() * 1000)}-${baseName}${finalExt}`;
-      const fullPath = path.join(targetDir, uniqueName);
-      await fs.writeFile(fullPath, finalBuffer);
+      let url = "";
 
-      const url = `/uploads/${cleanSubfolder}/${uniqueName}`.replace(/\/+/g, "/");
+      if (hasCloudinary) {
+        try {
+          const cloudRes = await uploadToCloudinary(
+            finalBuffer,
+            `rare_education/${cleanSubfolder}`
+          );
+          if (cloudRes?.secure_url) {
+            url = cloudRes.secure_url;
+          }
+        } catch (cloudErr) {
+          console.warn(
+            "Cloudinary upload skipped in /api/media:",
+            cloudErr instanceof Error ? cloudErr.message : cloudErr
+          );
+        }
+      }
+
+      if (!url && persistInDb && finalBuffer.length <= 500 * 1024) {
+        const mime = extToMime(finalExt);
+        url = `data:${mime};base64,${finalBuffer.toString("base64")}`;
+      }
+
+      if (!url) {
+        const fullPath = path.join(targetDir, uniqueName);
+        await fs.writeFile(fullPath, finalBuffer);
+        url = `/uploads/${cleanSubfolder}/${uniqueName}`.replace(/\/+/g, "/");
+      }
+
       uploaded.push({
         url,
         name: uniqueName,
