@@ -624,6 +624,30 @@ export default function AdminFeeStructuresPage() {
     }
   };
 
+  const handleDeleteStructure = async (doc: FeeStructureDoc) => {
+    if (
+      !window.confirm(
+        `Delete university fee structure for "${doc.universityName}" (${doc.courseName} • ${doc.sessionName})? Existing student fee accounts will not be affected.`
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/portal/fee-structures?id=${encodeURIComponent(doc._id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        notify(data.error || "Failed to delete fee structure", "error");
+        return;
+      }
+      notify(`Deleted fee structure for ${doc.universityName}`);
+      await loadAll();
+    } catch {
+      notify("Failed to delete fee structure", "error");
+    }
+  };
+
   const handleAddSession = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSession.sessionName.trim()) return;
@@ -925,6 +949,14 @@ export default function AdminFeeStructuresPage() {
                               title={doc.isActive ? "Deactivate" : "Activate"}
                             >
                               <Power className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStructure(doc)}
+                              className="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer"
+                              title={`Delete ${doc.universityName} fee structure`}
+                            >
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </div>

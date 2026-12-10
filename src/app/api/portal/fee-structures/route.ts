@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import UniversityFeeStructure, {
   IAcademicYearFeeBlock,
@@ -426,6 +427,59 @@ export async function PATCH(req: NextRequest) {
     console.error("PATCH /api/portal/fee-structures error:", err);
     return NextResponse.json(
       { success: false, error: err instanceof Error ? err.message : "Failed to update fee structure" },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE /api/portal/fee-structures?id=... (Super Admin Only)
+ * Deletes a university fee structure template. Existing student fee snapshots remain intact.
+ */
+export async function DELETE(req: NextRequest) {
+  const auth = await requireSuperAdmin(req);
+  if (auth.error) return auth.error;
+
+  try {
+    await dbConnect();
+    const id = (req.nextUrl.searchParams.get("id") || "").trim();
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json(
+        { success: false, error: "Valid fee structure ID is required." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await UniversityFeeStructure.findByIdAndDelete(id).lean();
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, error: "Fee structure not found." },
+        { status: 404 }
+      );
+    }
+
+    await recordAuditLog({
+      req,
+      actorName: auth.session.name,
+      actorEmail: auth.session.email,
+      action: "DELETE",
+      module: "University Fee Structure",
+      recordId: id,
+      description: `Deleted fee structure ${existing.packageCode} for ${existing.universityName} (${existing.courseName} - ${existing.sessionName}).`,
+    });
+
+    return NextResponse.json({
+      success: true,
+      deletedId: id,
+      message: `Deleted fee structure for ${existing.universityName}`,
+    });
+  } catch (err) {
+    console.error("DELETE /api/portal/fee-structures error:", err);
+    return NextResponse.json(
+      {
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to delete fee structure",
+      },
       { status: 500 }
     );
   }
