@@ -4,12 +4,15 @@ import { connectDB } from "@/lib/db";
 import InAppNotification from "@/models/InAppNotification";
 import StudentLead from "@/models/StudentLead";
 
+const ACTIVE_NOTIFICATION_FILTER = { is_deleted: { $ne: true } };
+
 async function getNotificationCounts() {
   const [totalCount, unreadCount, readCount, leadCount] = await Promise.all([
-    InAppNotification.countDocuments(),
-    InAppNotification.countDocuments({ is_read: { $ne: true } }),
-    InAppNotification.countDocuments({ is_read: true }),
+    InAppNotification.countDocuments(ACTIVE_NOTIFICATION_FILTER),
+    InAppNotification.countDocuments({ ...ACTIVE_NOTIFICATION_FILTER, is_read: { $ne: true } }),
+    InAppNotification.countDocuments({ ...ACTIVE_NOTIFICATION_FILTER, is_read: true }),
     InAppNotification.countDocuments({
+      ...ACTIVE_NOTIFICATION_FILTER,
       $or: [
         { type: "lead" },
         { type: "inquiry" },
@@ -65,7 +68,7 @@ export async function GET(request: NextRequest) {
     const filterType = searchParams.get("type");
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const query: Record<string, any> = {};
+    const query: Record<string, any> = { is_deleted: { $ne: true } };
     if (filterType === "unread") {
       query.is_read = { $ne: true };
     } else if (filterType === "read") {
@@ -107,7 +110,7 @@ export async function POST(request: NextRequest) {
 
     if (body.action === "mark_all_read") {
       const result = await InAppNotification.updateMany(
-        { is_read: { $ne: true } },
+        { ...ACTIVE_NOTIFICATION_FILTER, is_read: { $ne: true } },
         { $set: { is_read: true, read_at: new Date() } }
       );
       const counts = await getNotificationCounts();
@@ -219,25 +222,83 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     const clearRead = searchParams.get("clearRead");
+    const deleteAll = searchParams.get("deleteAll");
 
-    if (clearRead === "true") {
-      await InAppNotification.deleteMany({ is_read: true });
+    let body: { ids?: string[]; action?: string; id?: string } | null = null;
+    try {
+      const rawText = await request.text();
+      if (rawText.trim()) {
+        body = JSON.parse(rawText);
+      }
+    } catch {
+      body = null;
+    }
+
+    const now = new Date();
+
+    if (deleteAll === "true" || body?.action === "delete_all") {
+      const result = await InAppNotification.updateMany(
+        ACTIVE_NOTIFICATION_FILTER,
+        { $set: { is_deleted: true, deleted_at: now } }
+      );
       const counts = await getNotificationCounts();
       return NextResponse.json({
         success: true,
-        message: "Cleared all read notifications",
+        message: "All notifications deleted successfully",
+        deletedCount: result.modifiedCount ?? 0,
         ...counts,
       });
     }
 
-    if (!id) {
+    if (clearRead === "true") {
+      const result = await InAppNotification.updateMany(
+        { ...ACTIVE_NOTIFICATION_FILTER, is_read: true },
+        { $set: { is_deleted: true, deleted_at: now } }
+      );
+      const counts = await getNotificationCounts();
+      return NextResponse.json({
+        success: true,
+        message: "Cleared all read notifications",
+        deletedCount: result.modifiedCount ?? 0,
+        ...counts,
+      });
+    }
+
+    const rawIds = Array.isArray(body?.ids) ? body.ids : [];
+    if (rawIds.length > 0) {
+      const validIds = rawIds.filter((itemId) => mongoose.Types.ObjectId.isValid(String(itemId)));
+      if (validIds.length === 0) {
+        return NextResponse.json({ success: false, error: "No valid notification IDs provided" }, { status: 400 });
+      }
+      const result = await InAppNotification.updateMany(
+        { _id: { $in: validIds }, ...ACTIVE_NOTIFICATION_FILTER },
+        { $set: { is_deleted: true, deleted_at: now } }
+      );
+      const counts = await getNotificationCounts();
+      return NextResponse.json({
+        success: true,
+        message: `${result.modifiedCount ?? validIds.length} selected notification(s) deleted`,
+        deletedCount: result.modifiedCount ?? 0,
+        ...counts,
+      });
+    }
+
+    const targetId = id || body?.id;
+    if (!targetId) {
       return NextResponse.json({ success: false, error: "Notification ID is required" }, { status: 400 });
     }
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!mongoose.Types.ObjectId.isValid(String(targetId))) {
       return NextResponse.json({ success: false, error: "Invalid Notification ID" }, { status: 400 });
     }
 
-    await InAppNotification.findByIdAndDelete(id);
+    const deleted = await InAppNotification.findOneAndUpdate(
+      { _id: targetId, ...ACTIVE_NOTIFICATION_FILTER },
+      { $set: { is_deleted: true, deleted_at: now } },
+      { new: true }
+    ).lean();
+    if (!deleted) {
+      return NextResponse.json({ success: false, error: "Notification not found" }, { status: 404 });
+    }
     const counts = await getNotificationCounts();
     return NextResponse.json({
       success: true,

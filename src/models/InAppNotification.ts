@@ -9,6 +9,8 @@ export interface IInAppNotification extends Document {
   lead_id?: string;
   is_read: boolean;
   read_at?: Date;
+  is_deleted?: boolean;
+  deleted_at?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +28,8 @@ const InAppNotificationSchema = new Schema<IInAppNotification>(
     lead_id: { type: String, default: "" },
     is_read: { type: Boolean, default: false },
     read_at: { type: Date },
+    is_deleted: { type: Boolean, default: false },
+    deleted_at: { type: Date },
   },
   {
     timestamps: true,

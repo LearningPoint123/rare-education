@@ -54,6 +54,9 @@ export default function NotificationsPage() {
   const [syncing, setSyncing] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [deletingAll, setDeletingAll] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const applyCountsFromResponse = (data: {
@@ -78,6 +81,8 @@ export default function NotificationsPage() {
       const data = await res.json();
       if (data.success && Array.isArray(data.notifications)) {
         setNotifications(data.notifications);
+        const validIdSet = new Set(data.notifications.map((n: Notification) => n._id));
+        setSelectedIds((prev) => prev.filter((id) => validIdSet.has(id)));
         const computedUnread = data.notifications.filter((n: Notification) => !n.is_read).length;
         const computedRead = data.notifications.filter((n: Notification) => n.is_read).length;
         const nextUnread = typeof data.unreadCount === "number" ? data.unreadCount : computedUnread;
@@ -216,6 +221,7 @@ export default function NotificationsPage() {
 
   const handleDelete = async (id: string) => {
     const target = notifications.find((n) => n._id === id);
+    setBusyId(id);
     try {
       const res = await fetch(`/api/notifications?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
@@ -224,6 +230,7 @@ export default function NotificationsPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setNotifications((prev) => prev.filter((n) => n._id !== id));
+        setSelectedIds((prev) => prev.filter((item) => item !== id));
         if (typeof data.unreadCount === "number") {
           applyCountsFromResponse(data);
         } else if (target && !target.is_read) {
@@ -233,9 +240,67 @@ export default function NotificationsPage() {
             return next;
           });
         }
+        setStatusMessage("Notification deleted.");
+        setTimeout(() => setStatusMessage(null), 3000);
       }
     } catch (err) {
       console.error(err);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Are you sure you want to delete ${selectedIds.length} selected notification(s)?`)) {
+      return;
+    }
+    setBulkDeleting(true);
+    try {
+      const res = await fetch("/api/notifications", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ action: "delete_selected", ids: selectedIds }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        const deletedSet = new Set(selectedIds);
+        setNotifications((prev) => prev.filter((n) => !deletedSet.has(n._id)));
+        setSelectedIds([]);
+        applyCountsFromResponse(data);
+        setStatusMessage(data.message || "Selected notifications deleted.");
+        setTimeout(() => setStatusMessage(null), 3000);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleDeleteAll = async () => {
+    if (!window.confirm("Are you sure you want to delete ALL notifications? This cannot be undone.")) {
+      return;
+    }
+    setDeletingAll(true);
+    try {
+      const res = await fetch("/api/notifications?deleteAll=true", {
+        method: "DELETE",
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setNotifications([]);
+        setSelectedIds([]);
+        applyCountsFromResponse(data);
+        setStatusMessage(data.message || "All notifications deleted.");
+        setTimeout(() => setStatusMessage(null), 3000);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setDeletingAll(false);
     }
   };
 
@@ -292,6 +357,25 @@ export default function NotificationsPage() {
     }
     return true;
   });
+
+  const allVisibleSelected =
+    filtered.length > 0 && filtered.every((n) => selectedIds.includes(n._id));
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllVisible = () => {
+    const visibleIds = filtered.map((n) => n._id);
+    if (allVisibleSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
 
   const getIcon = (type: string, isLead: boolean) => {
     if (isLead) {
@@ -351,6 +435,18 @@ export default function NotificationsPage() {
             >
               <CheckCheck className="w-4 h-4 text-emerald-600" />
               <span>{markingAll ? "Marking..." : "Mark All Read"}</span>
+            </button>
+          )}
+
+          {(totalCount > 0 || notifications.length > 0) && (
+            <button
+              onClick={handleDeleteAll}
+              disabled={deletingAll || bulkDeleting}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold border border-rose-200 shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+              title="Delete all notifications"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{deletingAll ? "Deleting..." : "Delete All"}</span>
             </button>
           )}
 
@@ -480,6 +576,53 @@ export default function NotificationsPage() {
         </div>
       </div>
 
+      {/* Bulk Selection Bar */}
+      {!loading && filtered.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-2.5 shadow-2xs">
+          <label className="inline-flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={allVisibleSelected}
+              onChange={toggleSelectAllVisible}
+              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+            />
+            <span>
+              {allVisibleSelected
+                ? `Deselect All (${filtered.length})`
+                : `Select All (${filtered.length})`}
+            </span>
+          </label>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedIds.length > 0 && (
+              <>
+                <span className="text-xs font-medium text-slate-500">
+                  {selectedIds.length} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteSelected}
+                  disabled={bulkDeleting || deletingAll}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>
+                    {bulkDeleting ? "Deleting..." : `Delete Selected (${selectedIds.length})`}
+                  </span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Notification Cards List */}
       <div className="space-y-3">
         {loading ? (
@@ -513,19 +656,31 @@ export default function NotificationsPage() {
             const isLead = isLeadNotification(item);
             const rawPhone = extractPhone(item.message);
             const waPhone = rawPhone ? cleanPhoneForWhatsApp(rawPhone) : null;
+            const isSelected = selectedIds.includes(item._id);
 
             return (
               <div
                 key={item._id}
                 className={`p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
-                  !item.is_read
+                  isSelected
+                    ? "ring-2 ring-rose-500/30 border-rose-300 bg-rose-50/20 shadow-xs"
+                    : !item.is_read
                     ? isLead
                       ? "bg-blue-50/40 border-l-4 border-l-blue-600 border-y border-r border-slate-200 shadow-xs"
                       : "bg-blue-50/20 border-l-4 border-l-blue-500 border-y border-r border-slate-200 shadow-xs"
                     : "bg-white border-slate-200 hover:bg-slate-50/80 shadow-2xs"
                 }`}
               >
-                <div className="flex items-start gap-3.5 sm:gap-4">
+                <div className="flex items-start gap-3 sm:gap-4">
+                  {/* Selection Checkbox */}
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(item._id)}
+                    aria-label={`Select notification: ${item.title}`}
+                    className="mt-2.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                  />
+
                   {/* Category Icon */}
                   <div
                     className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${
@@ -639,7 +794,8 @@ export default function NotificationsPage() {
                         )}
                         <button
                           onClick={() => handleDelete(item._id)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                          disabled={busyId === item._id || bulkDeleting || deletingAll}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50"
                           title="Delete notification"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
