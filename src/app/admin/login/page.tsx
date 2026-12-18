@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -102,9 +102,8 @@ const PORTAL_OPTIONS: PortalConfig[] = [
     title: "India Support Panel",
     shortLabel: "Complaint Desk",
     route: "/admin/complaints",
-    loginHeading: "India Support Panel Sign In",
-    loginSubheading:
-      "Register WhatsApp student complaints, assign overseas coordinators, and monitor resolution.",
+    loginHeading: "Rare Care",
+    loginSubheading: "Student Support & Welfare",
     identifierLabel: "India Support Email",
     placeholder: "india.support@rareeducation.in",
     accentBg: "bg-amber-50",
@@ -119,9 +118,8 @@ const PORTAL_OPTIONS: PortalConfig[] = [
     title: "Country / Uni Panel",
     shortLabel: "Overseas Desk",
     route: "/admin/complaints/assigned",
-    loginHeading: "Country / University Desk Sign In",
-    loginSubheading:
-      "Accept assigned university complaints, contact students directly, and update resolution status.",
+    loginHeading: "Rare Global Care",
+    loginSubheading: "Country & University Support",
     identifierLabel: "Coordinator Email",
     placeholder: "coordinator@rareeducation.in",
     accentBg: "bg-rose-50",
@@ -135,9 +133,22 @@ const PORTAL_OPTIONS: PortalConfig[] = [
 
 const DEFAULT_LOGO = "/uploads/invoices/1796110001033-main-logo-Copy.webp";
 
-export default function AdminLoginPage() {
+function AdminLoginContent() {
   const router = useRouter();
-  const [selectedPortal, setSelectedPortal] = useState<PortalKey | null>(null);
+  const searchParams = useSearchParams();
+  const fromPath = searchParams.get("from") || "";
+
+  const initialPortal: PortalKey | null = fromPath.startsWith("/admin/complaints/assigned")
+    ? "country_uni"
+    : fromPath.startsWith("/admin/complaints")
+    ? "india_support"
+    : fromPath.startsWith("/employee")
+    ? "employee"
+    : fromPath.startsWith("/student")
+    ? "student"
+    : null;
+
+  const [selectedPortal, setSelectedPortal] = useState<PortalKey | null>(initialPortal);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -258,6 +269,20 @@ export default function AdminLoginPage() {
           targetPath = "/admin/complaints";
         } else {
           targetPath = "/employee";
+        }
+      }
+
+      if (fromPath.startsWith("/") && !fromPath.startsWith("//")) {
+        if (loggedRole === "admin") {
+          targetPath = fromPath;
+        } else if (
+          staffSource === "complaint_staff" &&
+          fromPath.startsWith("/admin/complaints")
+        ) {
+          targetPath =
+            teamType === "overseas" && fromPath === "/admin/complaints"
+              ? "/admin/complaints/assigned"
+              : fromPath;
         }
       }
 
@@ -626,5 +651,19 @@ export default function AdminLoginPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-white flex items-center justify-center text-xs text-slate-500">
+          Loading portal...
+        </div>
+      }
+    >
+      <AdminLoginContent />
+    </Suspense>
   );
 }
