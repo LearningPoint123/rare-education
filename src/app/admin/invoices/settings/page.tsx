@@ -24,6 +24,7 @@ export default function InvoiceSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [qrBroken, setQrBroken] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -116,6 +117,7 @@ export default function InvoiceSettingsPage() {
       const data = await res.json();
       if (data.success && (data.url || data.secure_url)) {
         const uploadedUrl = data.url || data.secure_url;
+        if (field === "qrCodePath") setQrBroken(false);
         setForm((prev) => ({ ...prev, [field]: uploadedUrl }));
         setMessage({
           type: "success",
@@ -372,10 +374,11 @@ export default function InvoiceSettingsPage() {
                   <span className="text-[10px] text-slate-500 font-mono font-medium">QR Image</span>
                 </div>
                 <div className="h-24 bg-white border border-slate-200 rounded-lg flex items-center justify-center p-2 relative overflow-hidden">
-                  {form.qrCodePath ? (
+                  {form.qrCodePath && !qrBroken ? (
                     <img
                       src={form.qrCodePath}
                       alt="UPI QR Code"
+                      onError={() => setQrBroken(true)}
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : form.bankUpiId ? (
@@ -399,7 +402,7 @@ export default function InvoiceSettingsPage() {
                 </div>
               </div>
 
-              <div>
+              <div className="flex items-center gap-2">
                 <input
                   type="file"
                   ref={qrInputRef}
@@ -411,7 +414,7 @@ export default function InvoiceSettingsPage() {
                   type="button"
                   onClick={() => qrInputRef.current?.click()}
                   disabled={uploadingField === "qrCodePath"}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-700 transition cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5 text-blue-600" />
                   <span>
@@ -420,6 +423,19 @@ export default function InvoiceSettingsPage() {
                       : "Upload Custom QR"}
                   </span>
                 </button>
+                {form.qrCodePath && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQrBroken(false);
+                      setForm((prev) => ({ ...prev, qrCodePath: "" }));
+                    }}
+                    title="Clear custom QR and use Auto UPI QR"
+                    className="p-2 bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 rounded-lg text-slate-500 hover:text-rose-600 transition cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -382,7 +382,7 @@ export default function AdminMediaLibraryPage() {
               <ImageIcon className="w-3.5 h-3.5" />
               <span>Media Manager &amp; WebP Optimizer</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
               All Media Library
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">

@@ -21,13 +21,19 @@ import {
   Briefcase,
   Send,
   BookOpen,
+  MessageSquareWarning,
+  ClipboardCheck,
+  PlusCircle,
+  UserCheck,
 } from "lucide-react";
+import { hasPermission } from "@/lib/permissions";
 
 export interface EmployeeSidebarUser {
   id?: string;
   name: string;
   email: string;
   role: string;
+  permissions?: string[];
 }
 
 interface EmployeeSidebarProps {
@@ -39,11 +45,16 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [studentsOpen, setStudentsOpen] = useState(true);
+  const [complaintsOpen, setComplaintsOpen] = useState(true);
   const [feesOpen, setFeesOpen] = useState(true);
   const [workOpen, setWorkOpen] = useState(true);
 
   const empName = user?.name || "Employee";
   const isAdmin = user?.role === "admin";
+  const perms = user?.permissions || [];
+  const canComplaintsIndia = hasPermission(user?.role, perms, "complaints_india");
+  const canComplaintsCountry = hasPermission(user?.role, perms, "complaints_mongolia");
+  const canAnyComplaints = isAdmin || canComplaintsIndia || canComplaintsCountry;
 
   return (
     <>
@@ -180,6 +191,62 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
                 </nav>
               )}
             </div>
+
+            {/* Section 1B: Student Complaints */}
+            {canAnyComplaints && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setComplaintsOpen(!complaintsOpen)}
+                  className="w-full px-3 py-2 flex items-center justify-between text-left cursor-pointer rounded-xl hover:bg-[#18181b] text-slate-200 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <MessageSquareWarning className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span className="text-xs font-medium tracking-tight">Student Complaints</span>
+                  </div>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                      complaintsOpen ? "rotate-180 text-white" : ""
+                    }`}
+                  />
+                </button>
+
+                {complaintsOpen && (
+                  <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
+                    {(isAdmin || canComplaintsIndia) && (
+                      <>
+                        <Link
+                          href="/admin/complaints"
+                          onClick={() => setMobileOpen(false)}
+                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                        >
+                          <ClipboardCheck className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                          <span>India Support Panel</span>
+                        </Link>
+                        <Link
+                          href="/admin/complaints/create"
+                          onClick={() => setMobileOpen(false)}
+                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                        >
+                          <PlusCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <span>Register Complaint</span>
+                        </Link>
+                      </>
+                    )}
+                    {(isAdmin || canComplaintsCountry) && (
+                      <Link
+                        href="/admin/complaints/assigned"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                      >
+                        <UserCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>Country / Uni Panel</span>
+                      </Link>
+                    )}
+                  </nav>
+                )}
+              </div>
+            )}
 
             {/* Section 2: University Fee Management */}
             <div>

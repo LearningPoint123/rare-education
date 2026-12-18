@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath, revalidateTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
-import BlogPost, { IBlogPost } from "@/models/BlogPost";
+import BlogPost, { IBlogPost, IBlogSeo } from "@/models/BlogPost";
+import { analyzeBlogSeo, slugifyText } from "@/lib/seo/blogSeoEngine";
 
 const SEED_BLOGS = [
   {
@@ -340,9 +342,14 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category");
     const search = searchParams.get("search");
     const featured = searchParams.get("featured");
+    const includeDrafts = searchParams.get("includeDrafts") === "1";
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const filter: Record<string, any> = {};
+    if (!includeDrafts) {
+      filter.status = { $ne: "draft" };
+      filter.isPublished = { $ne: false };
+    }
 
     if (category && category !== "All") {
       filter.category = category;
@@ -371,6 +378,7 @@ export async function GET(request: NextRequest) {
       "Medical Licensing",
       "Campus Life",
       "Admissions",
+      "University Review",
     ];
 
     return NextResponse.json({
@@ -402,22 +410,61 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Auto-generate slug from title if not provided
-    const slug =
-      body.slug ||
-      body.title
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)+/g, "");
+    // Auto-generate and guarantee unique slug
+    const rawSlug = String(body.seo?.seoSlug || body.slug || body.title || "");
+    const baseSlug = slugifyText(rawSlug);
+    let slug = baseSlug;
+    let suffix = 2;
+    while (await BlogPost.findOne({ slug }).select("_id").lean()) {
+      slug = `${baseSlug}-${suffix}`;
+      suffix += 1;
+    }
+
+    const status: "published" | "draft" = body.status === "draft" ? "draft" : "published";
+    const isPublished = status === "published";
+    const showFaq = body.showFaq !== undefined ? Boolean(body.showFaq) : true;
+    const coverImage =
+      body.coverImage ||
+      "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop";
+    const bannerImage = body.bannerImage || "";
+
+    const seoInput: Partial<IBlogSeo> = {
+      ...(body.seo || {}),
+      seoSlug: slug,
+    };
+
+    const existingForAnalysis = await BlogPost.find()
+      .select("_id title slug seo.seoTitle seo.metaDescription seo.seoSlug")
+      .lean();
+
+    const analysis = analyzeBlogSeo(
+      {
+        title: body.title,
+        excerpt: body.excerpt,
+        content: body.content,
+        category: body.category || "Country Guide",
+        coverImage,
+        bannerImage,
+        slug,
+        seo: seoInput,
+      },
+      existingForAnalysis.map((b) => ({
+        _id: String(b._id),
+        title: b.title,
+        slug: b.slug,
+        seo: b.seo,
+      }))
+    );
+
+    seoInput.seoScore = analysis.score;
 
     const newPost = await BlogPost.create({
       title: body.title,
       slug,
       excerpt: body.excerpt,
       content: body.content,
-      coverImage:
-        body.coverImage ||
-        "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1200&auto=format&fit=crop",
+      coverImage,
+      bannerImage,
       category: body.category || "Country Guide",
       author: body.author || {
         name: "Dr. Rajesh Sharma",
@@ -427,9 +474,22 @@ export async function POST(request: NextRequest) {
       },
       readTime: body.readTime || "5 min read",
       publishedAt: body.publishedAt ? new Date(body.publishedAt) : new Date(),
+      status,
+      isPublished,
+      showFaq,
       featured: Boolean(body.featured),
       tags: body.tags || ["MBBS Abroad"],
+      seo: seoInput,
     });
+
+    try {
+      revalidateTag("blogs", "max");
+      revalidatePath("/blog");
+      revalidatePath(`/blog/${slug}`);
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking revalidation
+    }
 
     return NextResponse.json(
       {

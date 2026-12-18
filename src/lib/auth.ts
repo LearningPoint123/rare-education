@@ -11,6 +11,8 @@ export interface TokenPayload {
   email: string;
   role: string;
   name: string;
+  staffSource?: "user" | "complaint_staff";
+  teamType?: "india" | "overseas";
   [key: string]: unknown;
 }
 

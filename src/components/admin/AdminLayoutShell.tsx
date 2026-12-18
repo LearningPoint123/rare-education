@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, Lock, ExternalLink, ShieldCheck, ShieldAlert, Bell } from "lucide-react";
+import { AlertTriangle, Lock, ExternalLink, ShieldAlert, Bell, MessageSquareWarning } from "lucide-react";
 import AdminSidebar from "./AdminSidebar";
-import { canAccessPath, ADMIN_PERMISSIONS } from "@/lib/permissions";
+import { canAccessPath, ADMIN_PERMISSIONS, hasPermission } from "@/lib/permissions";
 
 export default function AdminLayoutShell({
   children,
@@ -17,8 +17,11 @@ export default function AdminLayoutShell({
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [adminName, setAdminName] = useState("Rare Admin");
   const [userRole, setUserRole] = useState("admin");
+  const [staffSource, setStaffSource] = useState<"user" | "complaint_staff">("user");
+  const [teamType, setTeamType] = useState<"india" | "overseas" | "">("");
   const [permissions, setPermissions] = useState<string[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadComplaintNotifications, setUnreadComplaintNotifications] = useState(0);
 
   useEffect(() => {
     if (isLoginPage) return;
@@ -29,6 +32,8 @@ export default function AdminLayoutShell({
           res.json().then((data) => {
             if (data.user?.name) setAdminName(data.user.name);
             if (data.user?.role) setUserRole(data.user.role);
+            if (data.user?.staffSource) setStaffSource(data.user.staffSource);
+            if (data.user?.teamType) setTeamType(data.user.teamType);
             if (Array.isArray(data.user?.permissions)) {
               setPermissions(data.user.permissions);
             }
@@ -41,12 +46,22 @@ export default function AdminLayoutShell({
         setIsAuthenticated(false);
       });
 
-    // Fetch unread notifications count
+    // Fetch unread website notifications count
     fetch("/api/notifications", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && typeof data.unreadCount === "number") {
           setUnreadNotifications(data.unreadCount);
+        }
+      })
+      .catch(() => {});
+
+    // Fetch unread complaint notifications count (separate system)
+    fetch("/api/complaints/notifications", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && typeof data.unreadCount === "number") {
+          setUnreadComplaintNotifications(data.unreadCount);
         }
       })
       .catch(() => {});
@@ -59,8 +74,30 @@ export default function AdminLayoutShell({
         setUnreadNotifications(custom.detail.unreadCount);
       }
     };
+    const handleComplaintNotifUpdate = (e: Event) => {
+      const custom = e as CustomEvent<{ unreadCount?: number }>;
+      if (typeof custom.detail?.unreadCount === "number") {
+        setUnreadComplaintNotifications(custom.detail.unreadCount);
+      }
+    };
+    const handleComplaintsChanged = () => {
+      fetch("/api/complaints/notifications", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.success && typeof data.unreadCount === "number") {
+            setUnreadComplaintNotifications(data.unreadCount);
+          }
+        })
+        .catch(() => {});
+    };
     window.addEventListener("rare:notifications-updated", handleNotifUpdate);
-    return () => window.removeEventListener("rare:notifications-updated", handleNotifUpdate);
+    window.addEventListener("rare:complaint-notifications-updated", handleComplaintNotifUpdate);
+    window.addEventListener("rare:complaints-updated", handleComplaintsChanged);
+    return () => {
+      window.removeEventListener("rare:notifications-updated", handleNotifUpdate);
+      window.removeEventListener("rare:complaint-notifications-updated", handleComplaintNotifUpdate);
+      window.removeEventListener("rare:complaints-updated", handleComplaintsChanged);
+    };
   }, []);
 
   if (isLoginPage) {
@@ -77,6 +114,12 @@ export default function AdminLayoutShell({
     if (pathname === "/admin/letters/agreement") return "Partner Agreement & Authorization Letter Workflow";
     if (pathname === "/admin/letters") return "Letter Generation Workflows";
     if (pathname === "/admin/reports") return "Reports & Document History";
+    if (pathname === "/admin/complaints") return "India Support Desk Panel";
+    if (pathname === "/admin/complaints/create") return "Register Student Complaint";
+    if (pathname === "/admin/complaints/assigned") return "Country / University Support Panel";
+    if (pathname === "/admin/complaints/staff") return "Complaint Support Staff (India & Universities)";
+    if (pathname === "/admin/complaints/notifications") return "Complaint Notifications";
+    if (pathname.startsWith("/admin/complaints/")) return "Complaint Details & Resolution";
     if (pathname.startsWith("/admin/letters/preview/")) return "Official Document Print Sheet";
     if (pathname === "/admin/register") return "Super Admin Account Registration";
     if (pathname === "/admin/universities") return "Partner Universities & Study Cities";
@@ -118,6 +161,8 @@ export default function AdminLayoutShell({
     if (pathname === "/admin/popup") return "Homepage Lead & B2B Popup Manager";
     if (pathname === "/admin/branding") return "Branding & Logos";
     if (pathname === "/admin/blogs") return "Blog & News Articles";
+    if (pathname.startsWith("/admin/blogs/editor")) return "Blog & AIOSEO Editor";
+    if (pathname.startsWith("/admin/blogs/seo")) return "Blog SEO Audit Dashboard";
     if (pathname === "/admin/settings") return "Global Site Settings";
     return "Rare Admin Portal";
   };
@@ -145,53 +190,85 @@ export default function AdminLayoutShell({
           </div>
         )}
 
-        {/* Global Executive Top Navbar */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between shadow-xs">
-          <div className="flex items-center space-x-3">
-            <span className="hidden sm:inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-              <span>Rare Overseas ERP</span>
+        {/* Minimal Top Navbar */}
+        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="hidden sm:inline-flex items-center text-xs font-medium text-slate-400 shrink-0">
+              {staffSource === "complaint_staff"
+                ? teamType === "india"
+                  ? "India Support Desk"
+                  : "University Support Desk"
+                : "Rare Overseas ERP"}
             </span>
-            <span className="text-slate-300 hidden sm:inline">•</span>
-            <h2 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight">
+            <span className="text-slate-300 hidden sm:inline text-xs">/</span>
+            <h2 className="text-sm font-semibold text-slate-900 tracking-tight truncate">
               {getPageTitle()}
             </h2>
           </div>
 
-          <div className="flex items-center space-x-3 sm:space-x-4">
-            <span className="hidden lg:inline-flex items-center space-x-1.5 text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Fall 2026-27 Intake Active</span>
-            </span>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {staffSource !== "complaint_staff" && (
+              <span className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mr-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>Fall 2026-27 Intake</span>
+              </span>
+            )}
 
-            {/* Notifications & Inquiries Bell with Live Unread Badge */}
-            <Link
-              href="/admin/notifications"
-              className="relative p-2 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
-              title="Notifications & Inquiries Desk"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadNotifications > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse shadow-xs">
-                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
-                </span>
-              )}
-            </Link>
+            {/* Dedicated Complaint Notifications Bell (Separate from Website Inquiries) */}
+            {(userRole === "admin" ||
+              hasPermission(userRole, permissions, "complaints_india") ||
+              hasPermission(userRole, permissions, "complaints_mongolia")) && (
+              <Link
+                href="/admin/complaints/notifications"
+                className="relative p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 rounded-lg transition-colors"
+                title="Complaint Notifications"
+                aria-label="Complaint Notifications"
+              >
+                <MessageSquareWarning className="w-4 h-4" />
+                {unreadComplaintNotifications > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 bg-rose-600 text-white text-[9px] font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                    {unreadComplaintNotifications > 99 ? "99+" : unreadComplaintNotifications}
+                  </span>
+                )}
+              </Link>
+            )}
 
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex items-center space-x-1.5 text-xs font-medium text-slate-700 hover:text-blue-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-colors border border-slate-200"
-            >
-              <span className="hidden sm:inline">View Website</span>
-              <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-            </Link>
+            {/* Website Notifications & Inquiries Bell */}
+            {(userRole === "admin" || hasPermission(userRole, permissions, "notifications")) && (
+              <Link
+                href="/admin/notifications"
+                className="relative p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 rounded-lg transition-colors"
+                title="Notifications & Inquiries Desk"
+                aria-label="Notifications & Inquiries Desk"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 bg-slate-900 text-white text-[9px] font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                    {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                  </span>
+                )}
+              </Link>
+            )}
 
-            <div className="flex items-center space-x-2 pl-2 border-l border-slate-200">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-medium text-xs flex items-center justify-center shadow-xs">
+            {staffSource !== "complaint_staff" && (
+              <Link
+                href="/"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 px-2.5 py-1.5 rounded-lg transition-colors"
+                title="View Website"
+              >
+                <span className="hidden sm:inline">Website</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            )}
+
+            <div className="h-4 w-px bg-slate-200 mx-1 hidden sm:block" />
+
+            <div className="flex items-center gap-2 pl-1">
+              <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-semibold text-[11px] flex items-center justify-center">
                 {adminName.charAt(0).toUpperCase()}
               </div>
-              <span className="text-xs font-medium text-slate-800 hidden md:inline truncate max-w-[120px]">
+              <span className="text-xs font-medium text-slate-700 hidden md:inline truncate max-w-[120px]">
                 {adminName}
               </span>
             </div>

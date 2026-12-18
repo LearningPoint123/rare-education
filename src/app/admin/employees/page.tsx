@@ -62,6 +62,7 @@ interface Employee {
   commissionRate?: number;
   assignedCountry?: string;
   assignedUniversity?: string;
+  assignedUniversities?: string[];
   bankDetails?: BankDetails;
   panNumber?: string;
   joiningDate?: string;
@@ -138,6 +139,9 @@ export default function EmployeesPage() {
   const [commissionRate, setCommissionRate] = useState<number>(10000);
   const [assignedCountry, setAssignedCountry] = useState("Uzbekistan");
   const [assignedUniversity, setAssignedUniversity] = useState("Samarkand State Medical University");
+  const [assignedUniversities, setAssignedUniversities] = useState<string[]>([
+    "Samarkand State Medical University",
+  ]);
   const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [ifscOrSwift, setIfscOrSwift] = useState("");
@@ -174,33 +178,48 @@ export default function EmployeesPage() {
   };
 
   useEffect(() => {
-    // Load active countries and universities dynamically from admin database
+    // Load active countries and universities dynamically from both CMS & Portal Master
     Promise.all([
       fetch("/api/destinations").then((r) => r.json()).catch(() => null),
       fetch("/api/universities").then((r) => r.json()).catch(() => null),
-    ]).then(([destData, uniData]) => {
+      fetch("/api/portal/master").then((r) => r.json()).catch(() => null),
+    ]).then(([destData, uniData, portalData]) => {
+      const countrySet = new Set<string>(DEFAULT_COUNTRIES);
       if (destData?.success && Array.isArray(destData.destinations)) {
-        const activeCountries = destData.destinations
-          .filter((d: { isActive?: boolean; country?: string }) => d.isActive !== false && d.country)
-          .map((d: { country: string }) => d.country);
-        if (activeCountries.length > 0) {
-          setCountries(activeCountries);
-        }
-      }
-
-      if (uniData?.success && Array.isArray(uniData.universities)) {
-        const grouped: Record<string, string[]> = {};
-        for (const u of uniData.universities) {
-          if (u.isActive !== false && u.country && u.name) {
-            if (!grouped[u.country]) grouped[u.country] = [];
-            if (!grouped[u.country].includes(u.name)) {
-              grouped[u.country].push(u.name);
-            }
+        for (const d of destData.destinations) {
+          if (d.isActive !== false && d.country && d.country.toLowerCase() !== "india") {
+            countrySet.add(d.country);
           }
         }
-        if (Object.keys(grouped).length > 0) {
-          setUniversitiesByCountry(grouped);
+      }
+      if (portalData?.success && Array.isArray(portalData.countries)) {
+        for (const c of portalData.countries) {
+          if (c.isActive !== false && c.name && c.name.toLowerCase() !== "india") {
+            countrySet.add(c.name);
+          }
         }
+      }
+      setCountries(Array.from(countrySet));
+
+      const grouped: Record<string, string[]> = {};
+      const addUni = (country: string, uniName: string) => {
+        if (!country || !uniName || country.toLowerCase() === "india") return;
+        if (!grouped[country]) grouped[country] = [];
+        if (!grouped[country].includes(uniName)) grouped[country].push(uniName);
+      };
+
+      if (uniData?.success && Array.isArray(uniData.universities)) {
+        for (const u of uniData.universities) {
+          if (u.isActive !== false && u.country && u.name) addUni(u.country, u.name);
+        }
+      }
+      if (portalData?.success && Array.isArray(portalData.universities)) {
+        for (const u of portalData.universities) {
+          if (u.isActive !== false && u.countryName && u.name) addUni(u.countryName, u.name);
+        }
+      }
+      if (Object.keys(grouped).length > 0) {
+        setUniversitiesByCountry(grouped);
       }
     });
   }, []);
@@ -229,7 +248,9 @@ export default function EmployeesPage() {
     setFeeType("Monthly Fixed");
     setCommissionRate(10000);
     setAssignedCountry(defaultCountry);
-    setAssignedUniversity(defaultUnis[0] || "All Campuses");
+    const primaryUni = defaultUnis[0] || "All Campuses";
+    setAssignedUniversity(primaryUni);
+    setAssignedUniversities([primaryUni]);
     setBankName("State Bank of India");
     setAccountNumber("");
     setIfscOrSwift("SBIN0001234");
@@ -256,8 +277,16 @@ export default function EmployeesPage() {
     setBaseSalary(emp.baseSalary || 0);
     setFeeType(emp.feeType || "Monthly Fixed");
     setCommissionRate(emp.commissionRate || 0);
-    setAssignedCountry(emp.assignedCountry || "Uzbekistan");
-    setAssignedUniversity(emp.assignedUniversity || "Samarkand State Medical University");
+    const c = emp.assignedCountry || "Uzbekistan";
+    const uniList =
+      Array.isArray(emp.assignedUniversities) && emp.assignedUniversities.length > 0
+        ? emp.assignedUniversities
+        : emp.assignedUniversity
+        ? [emp.assignedUniversity]
+        : ["All Campuses"];
+    setAssignedCountry(c);
+    setAssignedUniversity(uniList[0] || "All Campuses");
+    setAssignedUniversities(uniList);
     setBankName(emp.bankDetails?.bankName || "");
     setAccountNumber(emp.bankDetails?.accountNumber || "");
     setIfscOrSwift(emp.bankDetails?.ifscOrSwift || "");
@@ -362,7 +391,16 @@ export default function EmployeesPage() {
         feeType,
         commissionRate: Number(commissionRate) || 0,
         assignedCountry,
-        assignedUniversity,
+        assignedUniversity:
+          assignedCountry === "India"
+            ? assignedUniversity
+            : assignedUniversities[0] || assignedUniversity || "All Campuses",
+        assignedUniversities:
+          assignedCountry === "India"
+            ? [assignedUniversity || "India Head Office"]
+            : assignedUniversities.length > 0
+            ? assignedUniversities
+            : [assignedUniversity || "All Campuses"],
         bankDetails: {
           bankName,
           accountNumber,
@@ -443,7 +481,7 @@ export default function EmployeesPage() {
             <span>Payroll &amp; Salary Slips</span>
           </Link>
           <button
-            onClick={handleOpenAdd}
+            onClick={() => handleOpenAdd()}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#002147] hover:bg-[#003366] text-white shadow-xs transition-all cursor-pointer"
           >
             <UserPlus className="w-4 h-4 text-amber-400" />
@@ -964,14 +1002,26 @@ export default function EmployeesPage() {
                     <select
                       value={assignedCountry}
                       onChange={(e) => {
-                        setAssignedCountry(e.target.value);
-                        const unis = universitiesByCountry[e.target.value] || [];
-                        setAssignedUniversity(unis[0] || "All Campuses");
+                        const nextCountry = e.target.value;
+                        setAssignedCountry(nextCountry);
+                        if (nextCountry === "India") {
+                          setAssignedUniversity("India Head Office");
+                          setAssignedUniversities(["India Head Office"]);
+                        } else {
+                          const unis = universitiesByCountry[nextCountry] || [];
+                          const first = unis[0] || "All Campuses";
+                          setAssignedUniversity(first);
+                          setAssignedUniversities([first]);
+                        }
                       }}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
                     >
                       {Array.from(
-                        new Set(assignedCountry && !countries.includes(assignedCountry) ? [...countries, assignedCountry] : countries)
+                        new Set([
+                          "India",
+                          ...countries,
+                          ...(assignedCountry ? [assignedCountry] : []),
+                        ])
                       ).map((c) => (
                         <option key={c} value={c}>
                           {c}
@@ -981,15 +1031,35 @@ export default function EmployeesPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Assigned Campus / Directorate</label>
+                    <label className="font-semibold text-slate-700">Primary Campus / Directorate</label>
                     <select
                       value={assignedUniversity}
-                      onChange={(e) => setAssignedUniversity(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAssignedUniversity(val);
+                        if (assignedCountry === "India") {
+                          setAssignedUniversities([val]);
+                        } else if (val === "All Campuses") {
+                          setAssignedUniversities(["All Campuses"]);
+                        } else {
+                          setAssignedUniversities((prev) =>
+                            Array.from(
+                              new Set([
+                                ...prev.filter((x) => x !== "All Campuses"),
+                                val,
+                              ])
+                            )
+                          );
+                        }
+                      }}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
                     >
                       {Array.from(
                         new Set([
-                          ...(universitiesByCountry[assignedCountry] || ["All Campuses"]),
+                          ...(assignedCountry === "India"
+                            ? ["India Head Office", "All India Support"]
+                            : universitiesByCountry[assignedCountry] || ["All Campuses"]),
+                          "All Campuses",
                           ...(assignedUniversity ? [assignedUniversity] : []),
                         ])
                       ).map((u) => (

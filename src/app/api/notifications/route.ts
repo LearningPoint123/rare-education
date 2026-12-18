@@ -3,16 +3,27 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import InAppNotification from "@/models/InAppNotification";
 import StudentLead from "@/models/StudentLead";
+import { getStaffSession } from "@/lib/guards/authGuard";
+import { hasPermission } from "@/lib/permissions";
 
 const ACTIVE_NOTIFICATION_FILTER = { is_deleted: { $ne: true } };
 
-async function getNotificationCounts() {
+function buildUserScopeFilter(email?: string | null) {
+  if (!email) return {};
+  return { user_email: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") };
+}
+
+async function getNotificationCounts(scopedEmail?: string | null) {
+  const baseFilter = {
+    ...ACTIVE_NOTIFICATION_FILTER,
+    ...buildUserScopeFilter(scopedEmail),
+  };
   const [totalCount, unreadCount, readCount, leadCount] = await Promise.all([
-    InAppNotification.countDocuments(ACTIVE_NOTIFICATION_FILTER),
-    InAppNotification.countDocuments({ ...ACTIVE_NOTIFICATION_FILTER, is_read: { $ne: true } }),
-    InAppNotification.countDocuments({ ...ACTIVE_NOTIFICATION_FILTER, is_read: true }),
+    InAppNotification.countDocuments(baseFilter),
+    InAppNotification.countDocuments({ ...baseFilter, is_read: { $ne: true } }),
+    InAppNotification.countDocuments({ ...baseFilter, is_read: true }),
     InAppNotification.countDocuments({
-      ...ACTIVE_NOTIFICATION_FILTER,
+      ...baseFilter,
       $or: [
         { type: "lead" },
         { type: "inquiry" },
@@ -23,11 +34,30 @@ async function getNotificationCounts() {
   return { totalCount, unreadCount, readCount, leadCount };
 }
 
+async function getScopedEmployeeEmail(request: NextRequest): Promise<string | null> {
+  const session = await getStaffSession(request);
+  if (!session || session.isSuperAdmin) return null;
+  const hasIndiaOrDash =
+    hasPermission(session.role, session.permissions, "complaints_india") ||
+    hasPermission(session.role, session.permissions, "dashboard");
+  const hasCountrySupport = hasPermission(
+    session.role,
+    session.permissions,
+    "complaints_mongolia"
+  );
+  if (!hasIndiaOrDash && hasCountrySupport && session.email) {
+    return session.email;
+  }
+  return null;
+}
+
 export async function GET(request: NextRequest) {
   try {
     await connectDB();
+    const scopedEmail = await getScopedEmployeeEmail(request);
 
-    // Auto-sync inquiries: Ensure recent student leads have an in-app notification
+    // Auto-sync inquiries ONLY for Admin / India Desk (never leak website leads to Country-only staff)
+    if (!scopedEmail) {
     try {
       const recentLeads = await StudentLead.find()
         .sort({ createdAt: -1 })
@@ -63,12 +93,16 @@ export async function GET(request: NextRequest) {
     } catch (syncErr) {
       console.warn("Notice: Inquiries sync notice:", syncErr);
     }
+    }
 
     const { searchParams } = new URL(request.url);
     const filterType = searchParams.get("type");
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const query: Record<string, any> = { is_deleted: { $ne: true } };
+    const query: Record<string, any> = {
+      is_deleted: { $ne: true },
+      ...buildUserScopeFilter(scopedEmail),
+    };
     if (filterType === "unread") {
       query.is_read = { $ne: true };
     } else if (filterType === "read") {
@@ -83,7 +117,7 @@ export async function GET(request: NextRequest) {
 
     const [notifications, counts] = await Promise.all([
       InAppNotification.find(query).sort({ createdAt: -1 }).limit(100).lean(),
-      getNotificationCounts(),
+      getNotificationCounts(scopedEmail),
     ]);
 
     return NextResponse.json(
@@ -106,14 +140,15 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     await connectDB();
+    const scopedEmail = await getScopedEmployeeEmail(request);
     const body = await request.json();
 
     if (body.action === "mark_all_read") {
       const result = await InAppNotification.updateMany(
-        { ...ACTIVE_NOTIFICATION_FILTER, is_read: { $ne: true } },
+        { ...ACTIVE_NOTIFICATION_FILTER, ...buildUserScopeFilter(scopedEmail), is_read: { $ne: true } },
         { $set: { is_read: true, read_at: new Date() } }
       );
-      const counts = await getNotificationCounts();
+      const counts = await getNotificationCounts(scopedEmail);
       return NextResponse.json({
         success: true,
         message: "All notifications marked as read",

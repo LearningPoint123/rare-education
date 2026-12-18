@@ -246,7 +246,7 @@ export default function AdminPortalMasterPage() {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Student Portal Master (Separate from Public Website CMS)</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900">
               Admissions Master: Countries, Universities &amp; Courses
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">

@@ -578,7 +578,7 @@ export default function AdminTestimonialsPage() {
               <span>Independent Reviews &amp; Video Testimonials Portal</span>
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">
             Testimonials &amp; Partner Reviews
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">

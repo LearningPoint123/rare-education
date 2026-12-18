@@ -48,7 +48,7 @@ export default function AdminLettersHubPage() {
               <Stamp className="w-3.5 h-3.5" />
               <span>Official University Document Engine</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight">
               Letter Generation Workflows
             </h1>
             <p className="text-white/90 text-xs sm:text-sm max-w-2xl leading-relaxed">

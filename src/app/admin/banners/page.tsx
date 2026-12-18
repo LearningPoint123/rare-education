@@ -334,7 +334,7 @@ export default function AdminBannersPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-6">
         <div>
           <div className="flex items-center space-x-3">
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight flex items-center space-x-2.5">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center space-x-2.5">
               <span className="p-2 bg-[#002147] text-white rounded-lg shadow-xs">
                 <Layers className="w-5 h-5 sm:w-6 sm:h-6" />
               </span>

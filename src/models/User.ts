@@ -17,6 +17,7 @@ export interface IUser extends Document {
   commissionRate?: number;
   assignedCountry?: string;
   assignedUniversity?: string;
+  assignedUniversities?: string[];
   bankDetails?: {
     bankName: string;
     accountNumber: string;
@@ -109,6 +110,10 @@ const UserSchema = new Schema<IUser>(
       type: String,
       default: "Samarkand State Medical University",
       trim: true,
+    },
+    assignedUniversities: {
+      type: [String],
+      default: [],
     },
     bankDetails: {
       bankName: { type: String, default: "" },

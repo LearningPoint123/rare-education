@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
+import fs from "node:fs";
+import path from "node:path";
 import dbConnect from "@/lib/dbConnect";
 import CompanySetting from "@/models/CompanySetting";
 import SiteSetting from "@/models/SiteSetting";
@@ -9,7 +11,17 @@ export async function GET() {
     await dbConnect();
     let setting = await CompanySetting.findOne().lean();
     if (!setting) {
-      setting = await CompanySetting.create({});
+      const created = await CompanySetting.create({});
+      setting = created.toObject();
+    }
+    if (
+      setting.qrCodePath &&
+      (setting.qrCodePath.startsWith("/images/") || setting.qrCodePath.startsWith("/uploads/"))
+    ) {
+      const fullPath = path.join(process.cwd(), "public", setting.qrCodePath.replace(/^\/+/, ""));
+      if (!fs.existsSync(fullPath)) {
+        setting.qrCodePath = "";
+      }
     }
     return NextResponse.json({ success: true, setting });
   } catch (err: any) {

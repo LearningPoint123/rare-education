@@ -175,6 +175,25 @@ export async function POST(request: NextRequest) {
         ? body.permissions.filter((p: unknown) => typeof p === "string")
         : [];
 
+    const normalizedUnis: string[] = Array.isArray(body.assignedUniversities)
+      ? Array.from(
+          new Set(
+            body.assignedUniversities
+              .map((u: unknown) => (typeof u === "string" ? u.trim() : ""))
+              .filter(Boolean)
+          )
+        )
+      : body.assignedUniversity
+      ? [String(body.assignedUniversity).trim()]
+      : [];
+
+    const primaryUni =
+      normalizedUnis[0] ||
+      (typeof body.assignedUniversity === "string" && body.assignedUniversity.trim()) ||
+      (body.assignedCountry === "India"
+        ? "India Head Office"
+        : "Samarkand State Medical University");
+
     const user = await User.create({
       name: body.name.trim(),
       email: body.email.toLowerCase().trim(),
@@ -189,7 +208,9 @@ export async function POST(request: NextRequest) {
       feeType: body.feeType || "Monthly Fixed",
       commissionRate: Number(body.commissionRate) || 0,
       assignedCountry: body.assignedCountry || "Uzbekistan",
-      assignedUniversity: body.assignedUniversity || "Samarkand State Medical University",
+      assignedUniversity: primaryUni,
+      assignedUniversities:
+        normalizedUnis.length > 0 ? normalizedUnis : [primaryUni],
       bankDetails: {
         bankName: body.bankDetails?.bankName || "",
         accountNumber: body.bankDetails?.accountNumber || "",
@@ -267,7 +288,25 @@ export async function PUT(request: NextRequest) {
       if (body.feeType !== undefined) user.feeType = body.feeType;
       if (body.commissionRate !== undefined) user.commissionRate = Number(body.commissionRate);
       if (body.assignedCountry !== undefined) user.assignedCountry = body.assignedCountry;
-      if (body.assignedUniversity !== undefined) user.assignedUniversity = body.assignedUniversity;
+      if (Array.isArray(body.assignedUniversities)) {
+        const cleanedUnis: string[] = Array.from(
+          new Set(
+            body.assignedUniversities
+              .map((u: unknown) => (typeof u === "string" ? u.trim() : ""))
+              .filter(Boolean)
+          )
+        );
+        user.assignedUniversities = cleanedUnis;
+        user.assignedUniversity =
+          cleanedUnis[0] ||
+          (typeof body.assignedUniversity === "string" ? body.assignedUniversity.trim() : "") ||
+          "All Campuses";
+      } else if (body.assignedUniversity !== undefined) {
+        user.assignedUniversity = body.assignedUniversity;
+        if (body.assignedUniversity) {
+          user.assignedUniversities = [String(body.assignedUniversity).trim()];
+        }
+      }
       if (body.bankDetails) {
         user.bankDetails = {
           bankName: body.bankDetails.bankName || "",

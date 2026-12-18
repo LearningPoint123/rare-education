@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import StudentLead, { IStudentLead } from "@/models/StudentLead";
 import InAppNotification from "@/models/InAppNotification";
+import University from "@/models/University";
+import CountryDestination from "@/models/CountryDestination";
+import StudentPortalAccount from "@/models/StudentPortalAccount";
+import User from "@/models/User";
+import ComplaintStaff from "@/models/ComplaintStaff";
+import BlogPost from "@/models/BlogPost";
+import StudentComplaint from "@/models/StudentComplaint";
 
 const SEED_LEADS = [
   {
@@ -283,7 +290,47 @@ export async function GET(request: NextRequest) {
     });
 
     // Compute live stats for dashboard cards & funnel
-    const allLeads: IStudentLead[] = await StudentLead.find();
+    const [
+      allLeads,
+      universitiesTotal,
+      countriesTotal,
+      studentsTotal,
+      hrEmployeesTotal,
+      complaintStaffTotal,
+      blogsTotal,
+      unreadAlerts,
+      complaintsTotal,
+      complaintsOpen,
+    ] = await Promise.all([
+      StudentLead.find(),
+      University.countDocuments({ isActive: { $ne: false } }),
+      CountryDestination.countDocuments({ isActive: { $ne: false } }),
+      StudentPortalAccount.countDocuments({}),
+      User.countDocuments({ role: { $ne: "admin" } }),
+      ComplaintStaff.countDocuments({ isActive: { $ne: false } }),
+      BlogPost.countDocuments({}),
+      InAppNotification.countDocuments({
+        is_read: false,
+        is_deleted: { $ne: true },
+      }),
+      StudentComplaint.countDocuments({}),
+      StudentComplaint.countDocuments({ status: { $ne: "Resolved" } }),
+    ]);
+
+    const overview = {
+      universitiesTotal,
+      countriesTotal,
+      studentsTotal,
+      hrEmployeesTotal,
+      complaintStaffTotal,
+      employeesTotal: hrEmployeesTotal + complaintStaffTotal,
+      blogsTotal,
+      enquiriesTotal: allLeads.length,
+      unreadAlerts,
+      complaintsTotal,
+      complaintsOpen,
+    };
+
     const stats = {
       total: allLeads.length,
       stages: {
@@ -330,6 +377,7 @@ export async function GET(request: NextRequest) {
       leads,
       total: leads.length,
       stats,
+      overview,
     });
   } catch (error) {
     return NextResponse.json(

@@ -2,14 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { AUTH_COOKIE_NAME, STUDENT_AUTH_COOKIE, verifyToken } from "@/lib/auth";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
+import ComplaintStaff from "@/models/ComplaintStaff";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 
 export interface StaffSession {
   userId: string;
   name: string;
   email: string;
+  phone?: string;
   role: "admin" | "employee";
   isSuperAdmin: boolean;
+  staffSource: "user" | "complaint_staff";
+  teamType?: "india" | "overseas";
+  permittedUniversities?: string[];
   permissions: string[];
 }
 
@@ -66,7 +71,37 @@ export async function getStaffSession(req: NextRequest): Promise<StaffSession | 
   if (!payload || !payload.id) return null;
 
   await dbConnect();
-  const user = await User.findById(payload.id).select("name email role permissions isActive").lean();
+
+  if (payload.staffSource === "complaint_staff") {
+    const cStaff = await ComplaintStaff.findById(payload.id)
+      .select("name email phone teamType permittedUniversities isActive")
+      .lean();
+    if (!cStaff || cStaff.isActive === false) return null;
+
+    const perms =
+      cStaff.teamType === "india"
+        ? ["complaints_india"]
+        : ["complaints_mongolia"];
+
+    return {
+      userId: String(cStaff._id),
+      name: cStaff.name || String(payload.name || "Support Staff"),
+      email: cStaff.email || String(payload.email || ""),
+      phone: cStaff.phone || "",
+      role: "employee",
+      isSuperAdmin: false,
+      staffSource: "complaint_staff",
+      teamType: cStaff.teamType,
+      permittedUniversities: Array.isArray(cStaff.permittedUniversities)
+        ? cStaff.permittedUniversities
+        : [],
+      permissions: perms,
+    };
+  }
+
+  const user = await User.findById(payload.id)
+    .select("name email phone role permissions isActive")
+    .lean();
   if (!user || user.isActive === false) return null;
 
   const role: "admin" | "employee" = user.role === "admin" ? "admin" : "employee";
@@ -74,8 +109,10 @@ export async function getStaffSession(req: NextRequest): Promise<StaffSession | 
     userId: String(user._id),
     name: user.name || String(payload.name || "Staff"),
     email: user.email || String(payload.email || ""),
+    phone: user.phone || "",
     role,
     isSuperAdmin: role === "admin",
+    staffSource: "user",
     permissions: Array.isArray(user.permissions) ? user.permissions : [],
   };
 }

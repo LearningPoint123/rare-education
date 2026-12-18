@@ -11,71 +11,254 @@ import {
   EyeOff,
   AlertCircle,
   CheckCircle2,
-  ChevronRight,
+  ShieldCheck,
+  Briefcase,
+  GraduationCap,
+  Headphones,
+  Globe,
+  ArrowLeft,
+  ArrowRight,
+  ExternalLink,
 } from "lucide-react";
-import { ADMIN_PERMISSIONS } from "@/lib/permissions";
+
+type PortalKey =
+  | "super_admin"
+  | "employee"
+  | "student"
+  | "india_support"
+  | "country_uni";
+
+interface PortalConfig {
+  key: PortalKey;
+  title: string;
+  shortLabel: string;
+  route: string;
+  loginHeading: string;
+  loginSubheading: string;
+  identifierLabel: string;
+  placeholder: string;
+  accentBg: string;
+  accentText: string;
+  accentRing: string;
+  buttonClass: string;
+  badgeText: string;
+  icon: typeof ShieldCheck;
+}
+
+const PORTAL_OPTIONS: PortalConfig[] = [
+  {
+    key: "super_admin",
+    title: "Super Admin Panel",
+    shortLabel: "Full System Control",
+    route: "/admin",
+    loginHeading: "Super Admin Sign In",
+    loginSubheading:
+      "Sign in with master administrator credentials for full ERP, staff, SEO, and settings access.",
+    identifierLabel: "Admin Email Address",
+    placeholder: "admin@rareeducation.com",
+    accentBg: "bg-[#0071e3]/10",
+    accentText: "text-[#0071e3]",
+    accentRing: "border-[#0071e3]/30",
+    buttonClass: "bg-[#0071e3] hover:bg-[#0077ed]",
+    badgeText: "Master Administrator",
+    icon: ShieldCheck,
+  },
+  {
+    key: "employee",
+    title: "Employee Dashboard",
+    shortLabel: "Staff & Counselors",
+    route: "/employee",
+    loginHeading: "Employee Dashboard Sign In",
+    loginSubheading:
+      "Access your admissions CRM, student onboarding, salary slips, and assigned HR modules.",
+    identifierLabel: "Employee Email Address",
+    placeholder: "employee@rareeducation.com",
+    accentBg: "bg-indigo-50",
+    accentText: "text-indigo-600",
+    accentRing: "border-indigo-200",
+    buttonClass: "bg-indigo-600 hover:bg-indigo-700",
+    badgeText: "Admissions & HR Staff",
+    icon: Briefcase,
+  },
+  {
+    key: "student",
+    title: "Student Portal",
+    shortLabel: "MBBS Students",
+    route: "/student",
+    loginHeading: "Student Portal Sign In",
+    loginSubheading:
+      "View admission letters, university fees, uploaded documents, and departure updates.",
+    identifierLabel: "Student ID, Email, Phone, or Passport",
+    placeholder: "RARE-2027-0001 or student@email.com",
+    accentBg: "bg-emerald-50",
+    accentText: "text-emerald-600",
+    accentRing: "border-emerald-200",
+    buttonClass: "bg-emerald-600 hover:bg-emerald-700",
+    badgeText: "MBBS Student Account",
+    icon: GraduationCap,
+  },
+  {
+    key: "india_support",
+    title: "India Support Panel",
+    shortLabel: "Complaint Desk",
+    route: "/admin/complaints",
+    loginHeading: "India Support Panel Sign In",
+    loginSubheading:
+      "Register WhatsApp student complaints, assign overseas coordinators, and monitor resolution.",
+    identifierLabel: "India Support Email",
+    placeholder: "india.support@rareeducation.in",
+    accentBg: "bg-amber-50",
+    accentText: "text-amber-600",
+    accentRing: "border-amber-200",
+    buttonClass: "bg-amber-600 hover:bg-amber-700",
+    badgeText: "India Complaint Desk",
+    icon: Headphones,
+  },
+  {
+    key: "country_uni",
+    title: "Country / Uni Panel",
+    shortLabel: "Overseas Desk",
+    route: "/admin/complaints/assigned",
+    loginHeading: "Country / University Desk Sign In",
+    loginSubheading:
+      "Accept assigned university complaints, contact students directly, and update resolution status.",
+    identifierLabel: "Coordinator Email",
+    placeholder: "coordinator@rareeducation.in",
+    accentBg: "bg-rose-50",
+    accentText: "text-rose-600",
+    accentRing: "border-rose-200",
+    buttonClass: "bg-rose-600 hover:bg-rose-700",
+    badgeText: "Country & University Support",
+    icon: Globe,
+  },
+];
+
+const DEFAULT_LOGO = "/uploads/invoices/1796110001033-main-logo-Copy.webp";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@rareeducation.com");
-  const [password, setPassword] = useState("Admin@12345");
+  const [selectedPortal, setSelectedPortal] = useState<PortalKey | null>(null);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [seedSuccess, setSeedSuccess] = useState("");
-
-  // Dynamic branding state loaded from MongoDB
-  const [logoUrl, setLogoUrl] = useState("/images/logo/main-logo.webp");
-  const [bannerUrl, setBannerUrl] = useState("/images/login-banner.webp");
-  const [bannerHeading, setBannerHeading] = useState("Shaping Medical Careers Through Global Admissions");
-  const [bannerSubheading, setBannerSubheading] = useState(
-    "Direct admissions in premier NMC & WHO approved medical universities across Uzbekistan, Mongolia, and the Philippines."
-  );
+  const [logoUrl, setLogoUrl] = useState(DEFAULT_LOGO);
 
   useEffect(() => {
-    async function loadBranding() {
+    let cancelled = false;
+    (async () => {
       try {
         const res = await fetch("/api/settings");
-        if (res.ok) {
+        if (res.ok && !cancelled) {
           const data = await res.json();
-          if (data.settings) {
-            if (data.settings.logoUrl) setLogoUrl(data.settings.logoUrl);
-            if (data.settings.loginBannerUrl) setBannerUrl(data.settings.loginBannerUrl);
-            if (data.settings.loginBannerHeading) setBannerHeading(data.settings.loginBannerHeading);
-            if (data.settings.loginBannerSubheading) setBannerSubheading(data.settings.loginBannerSubheading);
+          if (data.settings?.logoUrl) {
+            setLogoUrl(data.settings.logoUrl);
           }
         }
       } catch {
-        // Fallback to defaults
+        // Fallback to default logo
       }
-    }
-    loadBranding();
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const activePortal =
+    PORTAL_OPTIONS.find((p) => p.key === selectedPortal) || null;
+
+  const openPortalLogin = (key: PortalKey) => {
+    setSelectedPortal(key);
+    setError("");
+    setSeedSuccess("");
+    setShowPassword(false);
+    if (key === "super_admin") {
+      setIdentifier("admin@rareeducation.com");
+      setPassword("Admin@12345");
+    } else {
+      setIdentifier("");
+      setPassword("");
+    }
+  };
+
+  const handleBackToPortals = () => {
+    setSelectedPortal(null);
+    setError("");
+    setSeedSuccess("");
+    setIdentifier("");
+    setPassword("");
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activePortal) return;
+
     setError("");
+    setSeedSuccess("");
     setLoading(true);
 
     try {
+      // Student Portal authentication
+      if (activePortal.key === "student") {
+        const res = await fetch("/api/student/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: identifier.trim(),
+            password,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Student login failed");
+        }
+        router.push("/student");
+        router.refresh();
+        return;
+      }
+
+      // Admin / Employee / India Support / Country-Uni Staff authentication
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: identifier.trim(), password }),
       });
 
       const data = await res.json();
-
       if (!res.ok) {
         throw new Error(data.error || "Login failed");
       }
 
       const loggedRole = data.user?.role;
-      let targetPath = "/admin";
-      if (loggedRole !== "admin") {
-        // Employees always land on their clean Employee Dashboard (/employee)
-        targetPath = "/employee";
+      const staffSource = data.user?.staffSource;
+      const teamType = data.user?.teamType;
+      const perms: string[] = Array.isArray(data.user?.permissions)
+        ? data.user.permissions
+        : [];
+      const hasComplaintsIndia = perms.includes("complaints_india");
+      const hasComplaintsCountry = perms.includes("complaints_mongolia");
+      const hasAdmissionsWorkspace =
+        perms.includes("students_register") ||
+        perms.includes("university_fees") ||
+        perms.includes("dashboard");
+
+      let targetPath = activePortal.route;
+      if (staffSource === "complaint_staff") {
+        targetPath =
+          teamType === "overseas" ? "/admin/complaints/assigned" : "/admin/complaints";
+      } else if (loggedRole === "admin") {
+        targetPath = activePortal.route;
+      } else {
+        if (hasComplaintsCountry && !hasComplaintsIndia && !hasAdmissionsWorkspace) {
+          targetPath = "/admin/complaints/assigned";
+        } else if (hasComplaintsIndia && !hasAdmissionsWorkspace) {
+          targetPath = "/admin/complaints";
+        } else {
+          targetPath = "/employee";
+        }
       }
 
       router.push(targetPath);
@@ -90,252 +273,358 @@ export default function AdminLoginPage() {
   const handleSeed = async () => {
     try {
       const res = await fetch("/api/auth/seed", { method: "POST" });
-      const data = await res.json();
       if (res.ok) {
-        setEmail("admin@rareeducation.com");
+        setSelectedPortal("super_admin");
+        setIdentifier("admin@rareeducation.com");
         setPassword("Admin@12345");
-        setSeedSuccess("Admin initialized! Credentials pre-filled.");
+        setSeedSuccess("Super Admin credentials initialized & pre-filled.");
         setError("");
       }
     } catch {
-      setError("Failed to auto-seed admin");
+      setError("Failed to initialize Super Admin.");
     }
   };
 
+  const appleHeadingStyle = {
+    fontFamily: '"SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif',
+    fontWeight: 600,
+    color: "rgb(29, 29, 31)",
+  };
+
+  const appleSubtitleStyle = {
+    fontFamily: '"SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif',
+    fontSize: "24px",
+    fontWeight: 400,
+    lineHeight: "32.0018px",
+    color: "rgb(29, 29, 31)",
+  };
+
   return (
-    <div className="min-h-screen bg-[#edf3f8] flex items-center justify-center p-4 sm:p-6 lg:p-8 font-dm-sans">
-      {/* Split Card Container */}
-      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl shadow-blue-950/10 overflow-hidden flex flex-col md:flex-row border border-slate-200">
-        
-        {/* Left Side: Dynamic Leadership Banner with Premier Typography */}
-        <div className="relative md:w-[52%] min-h-[420px] md:min-h-[660px] bg-[#0c234a] overflow-hidden flex flex-col justify-between p-8 sm:p-10 lg:p-12 text-white">
-          {/* Dynamic Background Banner Photo */}
-          <Image
-            src={bannerUrl}
-            alt="Rare Education Partnership"
-            fill
-            priority
-            className="object-cover object-top opacity-80 scale-100"
-            unoptimized={bannerUrl.startsWith("http")}
-          />
+    <div
+      className="min-h-screen bg-white text-[#1d1d1f] flex flex-col antialiased"
+      style={{
+        fontFamily: '"SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif',
+      }}
+    >
+      {/* Apple-Style Top Minimal Navigation Bar (No logo in header) */}
+      <nav className="w-full border-b border-slate-200/70 bg-white/95 backdrop-blur-md sticky top-0 z-20">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-11 flex items-center justify-between text-[12px] text-[#1d1d1f]/80">
+          <button
+            type="button"
+            onClick={handleBackToPortals}
+            className="text-[12px] font-medium text-[#1d1d1f] hover:text-[#0071e3] transition-colors cursor-pointer"
+          >
+            Portals
+          </button>
 
-          {/* Deep Royal Navy Duotone Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#041226]/95 via-[#092145]/88 to-[#0d2d5e]/75" />
-
-          {/* Golden Glow Accent */}
-          <div className="absolute -top-24 -left-24 w-80 h-80 bg-amber-500/15 rounded-full blur-3xl pointer-events-none" />
-
-          {/* Top Banner Tag */}
-          <div className="relative z-10">
-            <div className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-white text-xs font-medium shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span>Official Overseas & Uzbekistan Delegations</span>
-            </div>
+          <div className="hidden md:flex items-center gap-6">
+            {PORTAL_OPTIONS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => openPortalLogin(p.key)}
+                className={`transition-colors cursor-pointer ${
+                  selectedPortal === p.key
+                    ? "text-[#0071e3] font-medium"
+                    : "text-[#1d1d1f]/75 hover:text-[#1d1d1f]"
+                }`}
+              >
+                {p.title}
+              </button>
+            ))}
           </div>
 
-          {/* Bottom Typography Content matching user's exact specification */}
-          <div className="relative z-10 space-y-4 pt-8">
-            {/* 1. H2 Specification: Newsreader, Crisp White on Dark Navy */}
-            <h2 className="heading-tiempos-h2 !text-white drop-shadow-md">
-              {bannerHeading}
-            </h2>
-
-            {/* 2. Paragraph Specification: DM Sans, Crisp Light Tint */}
-            <p className="body-dm-sans !text-slate-100/95">
-              {bannerSubheading}
-            </p>
-
-            {/* 3. H3 Specification with Animated Underline: Ice Blue on Dark Navy */}
-            <h3 className="heading-tiempos-h3 !text-[#e0edf9] group cursor-pointer pt-1">
-              <span className="animated-underline !text-[#e0edf9]">
-                <span>MBBS Abroad admissions and student care</span>
-              </span>
-            </h3>
-
-            {/* 4. Radio/Label Specification: DM Sans, Crisp White */}
-            <div className="flex items-center space-x-2.5 pt-1">
-              <input
-                className="w-4 h-4 accent-amber-400 cursor-pointer"
-                checked
-                readOnly
-                type="radio"
-                name="course-search"
-                id="course-search-undergraduate"
-              />
-              <label
-                className="label-dm-sans !text-white cursor-pointer select-none"
-                htmlFor="course-search-undergraduate"
-              >
-                MBBS Abroad
-              </label>
-            </div>
-
-            {/* 5. Button CTA Specification: DM Sans, Oxford Navy on Crisp White */}
-            <div className="pt-2">
-              <a
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-dm-sans-primary inline-flex items-center space-x-2.5 bg-white hover:bg-slate-100 !text-[#002147] px-6 py-3.5 rounded-full transition-all shadow-xl shadow-black/25 group cursor-pointer"
-              >
-                <span>Browse partner universities abroad</span>
-                <ChevronRight className="w-5 h-5 text-[#002147] transition-transform group-hover:translate-x-1" />
-              </a>
-            </div>
-          </div>
+          <Link
+            href="/"
+            target="_blank"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1d1d1f]/75 hover:text-[#0071e3]"
+          >
+            <span>Website</span>
+            <ExternalLink className="w-3 h-3" />
+          </Link>
         </div>
+      </nav>
 
-        {/* Right Side: Clean White Login Form with Crisp Oxford Contrast */}
-        <div className="flex-1 bg-white md:border-l md:border-slate-100 p-8 sm:p-10 lg:p-12 flex flex-col justify-between">
-          <div>
-            {/* Dynamic Official Rare Education Logo */}
-            <div className="mb-6">
+      {/* VIEW 1: Apple Support–Style Portal Picker (5 Separate Portal Boxes) */}
+      {!activePortal ? (
+        <main className="flex-1 px-4 sm:px-6 pt-7 pb-14 sm:pt-10 sm:pb-20 flex flex-col items-center justify-start">
+          <div className="w-full max-w-4xl mx-auto text-center space-y-5">
+            {/* Centered Official Rare Education Logo */}
+            <div className="flex items-center justify-center mx-auto">
               <Image
                 src={logoUrl}
-                alt="Rare Education Logo"
+                alt="Rare Education"
                 width={220}
-                height={60}
+                height={56}
                 priority
                 className="h-12 sm:h-14 w-auto object-contain"
                 unoptimized={logoUrl.startsWith("http")}
               />
             </div>
 
-            {/* Title & Subtitle */}
-            <div className="mb-6">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0d2139] tracking-tight">
-                Welcome Back
+            {/* Bold Centered Apple-Style Heading & Subtitle */}
+            <div className="space-y-3 pt-1">
+              <h1
+                className="text-[38px] leading-[42px] sm:text-[52px] sm:leading-[56px] lg:text-[64px] lg:leading-[68px] tracking-tight"
+                style={appleHeadingStyle}
+              >
+                Rare Global Portal
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 font-medium">
-                Login to Academic &amp; Administrative Portal
+              <p style={appleSubtitleStyle}>
+                Need access? Select a portal below to open its login page.
               </p>
             </div>
 
-            {/* Feedback Notifications */}
-            {error && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center space-x-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {seedSuccess && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center space-x-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                <span>{seedSuccess}</span>
-              </div>
-            )}
-
-            {/* One-Click Auto-Fill Credentials Card */}
-            <div className="mb-5 p-3.5 rounded-2xl bg-[#f4f8ff] border border-[#cfe0fa] flex items-center justify-between gap-3 shadow-xs">
-              <div className="text-xs">
-                <span className="font-bold text-[#0d2139] block">Pre-Filled Admin Access</span>
-                <span className="text-slate-600 text-[11px] font-mono">admin@rareeducation.com</span>
-              </div>
+            {/* 5 Separate Portal Boxes */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 pt-6 sm:pt-10">
+              {PORTAL_OPTIONS.map((portal) => {
+                const Icon = portal.icon;
+                return (
+                  <button
+                    key={portal.key}
+                    type="button"
+                    onClick={() => openPortalLogin(portal.key)}
+                    className="group rounded-2xl border border-slate-200/80 bg-[#fbfbfd] hover:bg-white hover:border-[#0071e3] hover:shadow-md hover:shadow-slate-900/5 p-5 sm:p-6 flex flex-col items-center text-center transition-all cursor-pointer"
+                  >
+                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 text-[#1d1d1f] group-hover:text-[#0071e3] transition-colors">
+                      <Icon className="w-9 h-9 stroke-[1.35]" />
+                    </div>
+                    <span className="text-xs sm:text-[13px] font-medium text-[#1d1d1f] group-hover:text-[#0071e3] transition-colors leading-snug">
+                      {portal.title}
+                    </span>
+                    <span className="text-[10.5px] text-[#6e6e73] mt-1">
+                      {portal.shortLabel}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </main>
+      ) : (
+        /* VIEW 2: Dedicated Login Page for the Selected Portal */
+        <main className="flex-1 px-4 sm:px-6 pt-7 pb-14 sm:pt-10 sm:pb-16 flex flex-col items-center justify-start bg-[#fbfbfd]">
+          <div className="w-full max-w-4xl mx-auto text-center space-y-4 mb-7">
+            <div className="flex items-center justify-between max-w-md mx-auto">
               <button
                 type="button"
-                onClick={() => {
-                  setEmail("admin@rareeducation.com");
-                  setPassword("Admin@12345");
-                  setError("");
-                }}
-                className="px-3.5 py-1.5 bg-[#0d2139] hover:bg-[#16385e] text-white text-xs font-semibold rounded-xl shadow-xs transition-all active:scale-95 cursor-pointer shrink-0"
+                onClick={handleBackToPortals}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6e6e73] hover:text-[#1d1d1f] transition-colors cursor-pointer"
               >
-                Auto-Fill Credentials
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>All Portals</span>
               </button>
+
+              <span
+                className={`text-[10.5px] font-semibold px-2.5 py-1 rounded-full border ${activePortal.accentBg} ${activePortal.accentText} ${activePortal.accentRing}`}
+              >
+                {activePortal.badgeText}
+              </span>
             </div>
 
-            {/* Form */}
-            <form onSubmit={handleLogin} className="space-y-4">
-              {/* Email Field */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#0d2139]/75">
-                  <User className="w-4 h-4" />
-                </div>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@rareeducation.com"
-                  className="w-full pl-10 pr-4 py-3 bg-[#f8fafc] border border-slate-200 rounded-xl text-xs sm:text-sm text-[#0f172a] focus:outline-hidden focus:bg-white focus:border-[#0d2139] focus:ring-2 focus:ring-[#0d2139]/15 transition-all placeholder:text-slate-400 font-medium"
-                />
-              </div>
+            <div className="flex items-center justify-center pt-1">
+              <Image
+                src={logoUrl}
+                alt="Rare Education"
+                width={200}
+                height={52}
+                className="h-10 sm:h-12 w-auto object-contain"
+                unoptimized={logoUrl.startsWith("http")}
+              />
+            </div>
 
-              {/* Password Field */}
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#0d2139]/75">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
-                  type={showPassword ? "text" : "password"}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-3 bg-[#f8fafc] border border-slate-200 rounded-xl text-xs sm:text-sm text-[#0f172a] focus:outline-hidden focus:bg-white focus:border-[#0d2139] focus:ring-2 focus:ring-[#0d2139]/15 transition-all placeholder:text-slate-400 font-medium"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-500 hover:text-[#0d2139] cursor-pointer transition-colors"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-
-              {/* Remember Me & Forgot Password Row */}
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center space-x-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded-sm border-slate-300 text-[#0d2139] focus:ring-[#0d2139] accent-[#0d2139] cursor-pointer"
-                  />
-                  <span className="text-xs text-slate-700 font-medium">Remember me</span>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handleSeed}
-                  className="text-xs font-semibold text-[#c2410c] hover:text-[#9a3412] hover:underline cursor-pointer transition-colors"
-                >
-                  Forgot Password?
-                </button>
-              </div>
-
-              {/* Login Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-3 py-3.5 px-4 rounded-xl bg-gradient-to-r from-[#0d2139] to-[#13469c] hover:from-[#081628] hover:to-[#0f3880] text-white font-bold text-sm shadow-lg shadow-[#0d2139]/25 transition-all disabled:opacity-50 cursor-pointer active:scale-[0.99]"
-              >
-                {loading ? "Authenticating..." : "Login"}
-              </button>
-
-              <div className="text-center pt-2">
-                <Link
-                  href="/admin/register"
-                  className="text-xs font-bold text-[#0d2139] hover:text-[#13469c] hover:underline transition-colors"
-                >
-                  Register New Super Admin Account &rarr;
-                </Link>
-              </div>
-            </form>
-          </div>
-
-          {/* Footer Link */}
-          <div className="text-center pt-8 mt-4 border-t border-slate-100">
-            <a
-              href="/"
-              className="text-xs font-semibold text-[#13469c] hover:text-[#0d2139] hover:underline inline-flex items-center space-x-1 transition-colors"
+            <h1
+              className="text-[34px] leading-[38px] sm:text-[48px] sm:leading-[52px] lg:text-[64px] lg:leading-[68px] tracking-tight"
+              style={appleHeadingStyle}
             >
-              <span>&larr; Return to Rare Education Website</span>
-            </a>
+              {activePortal.loginHeading}
+            </h1>
+            <p className="max-w-xl mx-auto" style={appleSubtitleStyle}>
+              {activePortal.loginSubheading}
+            </p>
           </div>
+
+          <div className="w-full max-w-md mx-auto space-y-5">
+            {/* Dedicated Portal Login Card */}
+            <div className="bg-white rounded-3xl border border-slate-200/80 shadow-[0_12px_40px_rgba(0,0,0,0.06)] p-7 sm:p-8 space-y-5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`w-9 h-9 rounded-xl ${activePortal.accentBg} ${activePortal.accentText} flex items-center justify-center shrink-0`}
+                  >
+                    <activePortal.icon className="w-5 h-5 stroke-[1.75]" />
+                  </div>
+                  <div className="text-left">
+                    <div className="text-xs font-semibold text-[#1d1d1f]">
+                      {activePortal.title}
+                    </div>
+                    <div className="text-[10.5px] font-mono text-slate-500">
+                      {activePortal.route}
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[11px] font-medium text-[#6e6e73]">
+                  Secure Login
+                </span>
+              </div>
+
+              {error && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {seedSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                  <span>{seedSuccess}</span>
+                </div>
+              )}
+
+              {activePortal.key === "super_admin" && (
+                <div className="px-3.5 py-2.5 rounded-xl bg-[#f5f5f7] border border-slate-200/70 flex items-center justify-between gap-3">
+                  <div className="text-xs min-w-0">
+                    <span className="font-medium text-[#1d1d1f] block">
+                      Quick Admin Access
+                    </span>
+                    <span className="text-[#6e6e73] text-[11px] font-mono truncate block">
+                      admin@rareeducation.com
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIdentifier("admin@rareeducation.com");
+                      setPassword("Admin@12345");
+                      setError("");
+                    }}
+                    className="px-3 py-1.5 bg-[#1d1d1f] hover:bg-black text-white text-[11px] font-medium rounded-lg cursor-pointer shrink-0"
+                  >
+                    Auto-Fill
+                  </button>
+                </div>
+              )}
+
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-[#1d1d1f] mb-1.5">
+                    {activePortal.identifierLabel}
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#6e6e73]">
+                      <User className="w-4 h-4" />
+                    </div>
+                    <input
+                      type={activePortal.key === "student" ? "text" : "email"}
+                      required
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder={activePortal.placeholder}
+                      className="w-full pl-10 pr-4 py-2.5 bg-[#fbfbfd] border border-slate-300 rounded-xl text-sm text-[#1d1d1f] focus:outline-none focus:bg-white focus:border-[#0071e3] focus:ring-2 focus:ring-[#0071e3]/20 transition-all placeholder:text-slate-400"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1d1d1f] mb-1.5">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#6e6e73]">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full pl-10 pr-10 py-2.5 bg-[#fbfbfd] border border-slate-300 rounded-xl text-sm text-[#1d1d1f] focus:outline-none focus:bg-white focus:border-[#0071e3] focus:ring-2 focus:ring-[#0071e3]/20 transition-all placeholder:text-slate-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#6e6e73] hover:text-[#1d1d1f] cursor-pointer"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between pt-0.5 text-xs">
+                  <label className="flex items-center gap-2 cursor-pointer select-none text-[#6e6e73]">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="w-3.5 h-3.5 rounded accent-[#0071e3] cursor-pointer"
+                    />
+                    <span>Keep me signed in</span>
+                  </label>
+
+                  {activePortal.key === "super_admin" ? (
+                    <button
+                      type="button"
+                      onClick={handleSeed}
+                      className="font-medium text-[#0071e3] hover:underline cursor-pointer"
+                    >
+                      Reset Admin Access?
+                    </button>
+                  ) : activePortal.key === "student" ? (
+                    <Link
+                      href="/student/login"
+                      className="font-medium text-[#0071e3] hover:underline"
+                    >
+                      Full Student Login &rarr;
+                    </Link>
+                  ) : (
+                    <span className="text-[11px] text-[#6e6e73]">
+                      Staff account required
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className={`w-full py-3 px-4 rounded-xl ${activePortal.buttonClass} text-white font-medium text-sm transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2`}
+                >
+                  <span>
+                    {loading ? "Signing in..." : `Sign in to ${activePortal.title}`}
+                  </span>
+                  {!loading && <ArrowRight className="w-4 h-4" />}
+                </button>
+
+                {activePortal.key === "super_admin" && (
+                  <div className="text-center pt-1">
+                    <Link
+                      href="/admin/register"
+                      className="text-xs font-medium text-[#0071e3] hover:underline"
+                    >
+                      Register New Super Admin Account &rarr;
+                    </Link>
+                  </div>
+                )}
+              </form>
+            </div>
+          </div>
+        </main>
+      )}
+
+      {/* Minimal Footer */}
+      <footer className="border-t border-slate-200/70 bg-[#fbfbfd] py-4 px-4 text-center text-[11px] text-[#6e6e73]">
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>Rare Global Education · Unified Access Gateway</span>
+          <Link href="/" className="text-[#0071e3] hover:underline font-medium">
+            &larr; Return to Main Website
+          </Link>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

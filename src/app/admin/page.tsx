@@ -5,10 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Users,
-  GraduationCap,
   Globe,
   CheckCircle2,
-  AlertCircle,
   Loader2,
   Search,
   Plus,
@@ -16,9 +14,6 @@ import {
   MessageSquare,
   Trash2,
   ExternalLink,
-  TrendingUp,
-  Award,
-  Clock,
   ArrowUpRight,
   RefreshCw,
   Download,
@@ -26,12 +21,16 @@ import {
   Building2,
   Calendar,
   Sparkles,
-  ChevronRight,
   Filter,
   Check,
   UserCheck,
   Zap,
   RotateCcw,
+  GraduationCap,
+  Briefcase,
+  BookOpen,
+  MessageSquareWarning,
+  Inbox,
 } from "lucide-react";
 import NewLeadModal from "@/components/admin/NewLeadModal";
 import ConvertLeadModal from "@/components/admin/ConvertLeadModal";
@@ -75,6 +74,20 @@ interface LeadStats {
   activePipeline: number;
 }
 
+interface PortalOverview {
+  universitiesTotal: number;
+  countriesTotal: number;
+  studentsTotal: number;
+  hrEmployeesTotal: number;
+  complaintStaffTotal: number;
+  employeesTotal: number;
+  blogsTotal: number;
+  enquiriesTotal: number;
+  unreadAlerts: number;
+  complaintsTotal: number;
+  complaintsOpen: number;
+}
+
 const DESTINATION_QUOTAS = [
   {
     country: "Uzbekistan",
@@ -116,6 +129,7 @@ export default function AdminDashboardPage() {
   const { destinations: activeDestinations } = useDestinations();
   const [leads, setLeads] = useState<ClientLead[]>([]);
   const [stats, setStats] = useState<LeadStats | null>(null);
+  const [overview, setOverview] = useState<PortalOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [convertingLead, setConvertingLead] = useState<ClientLead | null>(null);
@@ -187,6 +201,7 @@ export default function AdminDashboardPage() {
         const data = await res.json();
         setLeads(data.leads || []);
         setStats(data.stats || null);
+        setOverview(data.overview || null);
       }
     } catch (err) {
       console.error("Failed to fetch leads:", err);
@@ -196,7 +211,25 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    fetchLeads();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/leads");
+        if (res.ok && !cancelled) {
+          const data = await res.json();
+          setLeads(data.leads || []);
+          setStats(data.stats || null);
+          setOverview(data.overview || null);
+        }
+      } catch (err) {
+        console.error("Failed to fetch leads:", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const showToast = (msg: string) => {
@@ -258,7 +291,17 @@ export default function AdminDashboardPage() {
   }, [leads, selectedCountry, selectedStage, searchQuery]);
 
   const exportCSV = () => {
-    if (leads.length === 0) return;
+    const listToExport = filteredLeads;
+    if (listToExport.length === 0) {
+      showToast("No student enquiries available to export.");
+      return;
+    }
+
+    const csvCell = (val: unknown) => {
+      const str = String(val ?? "").replace(/\r?\n/g, " ").trim();
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
     const headers = [
       "Full Name",
       "Phone",
@@ -266,46 +309,60 @@ export default function AdminDashboardPage() {
       "State",
       "City",
       "NEET Score",
-      "PCB %",
+      "12th PCB %",
       "Target Country",
       "Target University",
-      "Stage",
-      "Counselor",
+      "Intake Session",
+      "Pipeline Stage",
+      "Assigned Counselor",
       "Passport Status",
       "Budget",
-      "Notes",
+      "Notes / Enquiry Message",
+      "Enquiry Date",
     ];
-    const rows = leads.map((l) => [
-      `"${l.fullName}"`,
-      `"${l.phone}"`,
-      `"${l.email || ""}"`,
-      `"${l.state}"`,
-      `"${l.city}"`,
-      l.neetScore,
-      l.pcbPercentage,
-      `"${l.targetCountry}"`,
-      `"${l.targetUniversity}"`,
-      `"${l.stage}"`,
-      `"${l.counselor}"`,
-      `"${l.passportStatus}"`,
-      `"${l.budget || ""}"`,
-      `"${(l.notes || "").replace(/"/g, '""')}"`,
+
+    const rows = listToExport.map((l) => [
+      csvCell(l.fullName),
+      csvCell(l.phone),
+      csvCell(l.email || ""),
+      csvCell(l.state),
+      csvCell(l.city),
+      csvCell(l.neetScore > 0 ? l.neetScore : "Awaited"),
+      csvCell(l.pcbPercentage > 0 ? `${l.pcbPercentage}%` : "N/A"),
+      csvCell(l.targetCountry),
+      csvCell(l.targetUniversity),
+      csvCell(l.intakeYear || "2026-2027"),
+      csvCell(l.stage),
+      csvCell(l.counselor),
+      csvCell(l.passportStatus),
+      csvCell(l.budget || ""),
+      csvCell(l.notes || ""),
+      csvCell(
+        l.createdAt
+          ? new Date(l.createdAt).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })
+          : ""
+      ),
     ]);
 
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `Rare_Abroad_MBBS_Leads_${new Date().toISOString().slice(0, 10)}.csv`
+    const csvText = [headers.map(csvCell).join(","), ...rows.map((r) => r.join(","))].join(
+      "\r\n"
     );
+    const blob = new Blob(["\uFEFF" + csvText], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Rare_Student_Enquiries_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast("Leads data exported to CSV successfully.");
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${listToExport.length} student enquiry record(s) to CSV.`);
   };
 
   const funnelStages: {
@@ -369,59 +426,49 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 1. Oxford Royal Navy Executive Hero Card */}
-      <div className="relative rounded-2xl bg-gradient-to-r from-[#002147] via-[#082a54] to-[#001733] text-white p-6 sm:p-8 shadow-sm border border-[#002147]">
-        {/* Subtle geometric pattern overlay */}
-        <div className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-          <div className="absolute inset-0 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
-          <div className="absolute -top-12 -right-12 w-64 h-64 bg-indigo-500/10 rounded-full blur-2xl" />
-        </div>
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#ffdf00]/15 text-[#ffdf00] border border-[#ffdf00]/30 shadow-xs">
-                <Sparkles className="w-3.5 h-3.5 text-[#ffdf00]" />
-                <span>Executive Operations Center</span>
-              </span>
-              <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-medium bg-white/10 text-slate-200 border border-white/15">
-                <span>Session: Fall 2026-2027</span>
-              </span>
+      {/* 1. Minimal Executive Header */}
+      <div className="bg-white rounded-xl border border-slate-200/80 p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+              <span>Executive Operations Center</span>
+              <span className="text-slate-300">·</span>
+              <span className="text-slate-700">Session: Fall 2026–2027</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
               Overseas Medical Admissions & CRM Hub
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
               Direct student enrollment tracker, official university quota manager, and visa documentation pipeline across Uzbekistan, Mongolia &amp; the Philippines.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-300">
-              <span className="flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-[11px] font-medium text-slate-500">
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 <span>NMC (MCI) & WHO Recognized</span>
               </span>
-              <span className="flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-sky-400" />
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
                 <span>Direct University Quotas</span>
               </span>
-              <span className="flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-amber-400" />
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 <span>100% Indian Mess & English Medium</span>
               </span>
             </div>
           </div>
 
           {/* Quick Header Actions */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               onClick={fetchLeads}
               disabled={loading}
               title="Refresh CRM Data"
-              className="p-3 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all border border-white/15 cursor-pointer"
+              className="p-2 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 rounded-lg transition-colors border border-slate-200 cursor-pointer"
             >
               <RefreshCw
-                className={`w-4 h-4 ${loading ? "animate-spin text-[#ffdf00]" : ""}`}
+                className={`w-4 h-4 ${loading ? "animate-spin text-slate-900" : ""}`}
               />
             </button>
 
@@ -432,34 +479,34 @@ export default function AdminDashboardPage() {
                 onClick={() => setCacheMenuOpen((v) => !v)}
                 disabled={!!clearingCache}
                 title="Clear Next.js & Browser Cache"
-                className="inline-flex items-center space-x-1.5 px-3.5 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-xs font-bold transition-all border border-emerald-400/30 cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors border border-slate-200 cursor-pointer"
               >
                 {clearingCache ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-emerald-300" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
                 ) : (
-                  <Zap className="w-4 h-4 text-emerald-300" />
+                  <Zap className="w-3.5 h-3.5 text-emerald-600" />
                 )}
                 <span>Clear Cache</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${cacheMenuOpen ? "rotate-180" : ""}`} />
+                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${cacheMenuOpen ? "rotate-180" : ""}`} />
               </button>
 
               {cacheMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 py-1.5 z-40">
+                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white text-slate-800 shadow-lg border border-slate-200 py-1.5 z-40">
                   <div className="px-3 py-1.5 border-b border-slate-100">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Quick Cache Purge
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleClearCache("all")}
-                    className="w-full text-left px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 flex items-center justify-between cursor-pointer"
+                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 hover:text-emerald-700 flex items-center justify-between cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
                       <Zap className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Clear All Site Cache</span>
                     </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
                       Full
                     </span>
                   </button>
@@ -502,137 +549,213 @@ export default function AdminDashboardPage() {
 
             <button
               onClick={exportCSV}
-              className="inline-flex items-center space-x-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all border border-white/15 cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer"
             >
-              <Download className="w-4 h-4 text-slate-300" />
+              <Download className="w-3.5 h-3.5 text-slate-300" />
               <span>Export CSV</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* 2. 4 Executive KPI Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1 */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-[#002147]" />
+      {/* 2. Complete Portal Overview Cards (Live MongoDB Counts) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Universities */}
+        <Link
+          href="/admin/universities"
+          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Total Applicants
+            <span className="text-xs font-medium text-slate-500">
+              Partner Universities
             </span>
-            <div className="w-10 h-10 rounded-xl bg-[#002147]/5 text-[#002147] flex items-center justify-center font-bold">
-              <Users className="w-5 h-5" />
-            </div>
+            <Building2 className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
           </div>
-          <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
-              {stats?.total || leads.length}
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {overview ? overview.universitiesTotal : "—"}
             </span>
-            <span className="inline-flex items-center text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-md">
-              <TrendingUp className="w-3 h-3 mr-0.5" />
-              +18.4%
+            <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded tabular-nums">
+              {overview ? `${overview.countriesTotal} Countries` : "Loading"}
             </span>
           </div>
-          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Verified Phone & City</span>
-            <span className="font-semibold text-slate-700">12 Indian States</span>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Active MBBS Destinations</span>
+            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
+              <span>Manage</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
           </div>
-        </div>
+        </Link>
 
-        {/* Card 2 */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500" />
+        {/* Students */}
+        <Link
+          href="/admin/students"
+          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Active in Pipeline
+            <span className="text-xs font-medium text-slate-500">
+              Total Students
             </span>
-            <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
-              <Clock className="w-5 h-5" />
-            </div>
+            <GraduationCap className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
           </div>
-          <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
-              {stats?.activePipeline || 0}
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {overview ? overview.studentsTotal : "—"}
             </span>
-            <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-              In Progress
+            <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+              Enrolled Portal
             </span>
           </div>
-          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Counseling & Evaluation</span>
-            <span className="font-semibold text-slate-700">Docs Verified</span>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Student Portal Accounts</span>
+            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
+              <span>View Directory</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
           </div>
-        </div>
+        </Link>
 
-        {/* Card 3 */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-500" />
+        {/* Employees */}
+        <Link
+          href="/admin/employees"
+          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Visas & Admissions
+            <span className="text-xs font-medium text-slate-500">
+              Total Employees
             </span>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-              <Award className="w-5 h-5" />
-            </div>
+            <Briefcase className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
           </div>
-          <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-black text-emerald-700 tracking-tight">
-              {stats?.visasAndAdmissions || 0}
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {overview ? overview.employeesTotal : "—"}
             </span>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-              98.2% Visa Rate
+            <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded tabular-nums">
+              {overview
+                ? `${overview.hrEmployeesTotal} Staff · ${overview.complaintStaffTotal} Support`
+                : "Loading"}
             </span>
           </div>
-          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Admission Letters Issued</span>
-            <span className="font-semibold text-slate-700">Visas Stamped</span>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Team &amp; Complaint Desk</span>
+            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
+              <span>Manage Staff</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
           </div>
-        </div>
+        </Link>
 
-        {/* Card 4 */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden group">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-purple-600" />
+        {/* Enquiries */}
+        <a
+          href="#leads"
+          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              Partner Quota Seats
+            <span className="text-xs font-medium text-slate-500">
+              Student Enquiries
             </span>
-            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
-              <Building2 className="w-5 h-5" />
-            </div>
+            <Inbox className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
           </div>
-          <div className="mt-3 flex items-baseline space-x-2">
-            <span className="text-3xl font-black text-slate-900 tracking-tight">
-              1,115
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {overview ? overview.enquiriesTotal : stats?.total || leads.length}
             </span>
-            <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
-              79.4% Filled
+            <span className="text-[11px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded tabular-nums">
+              {stats ? `${stats.stages.newInquiry} New` : "Leads"}
             </span>
           </div>
-          <div className="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>42 Govt Universities</span>
-            <span className="font-semibold text-slate-700">7 Countries</span>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>
+              {overview ? `${overview.unreadAlerts} Unread Inquiry Alerts` : "Website & CRM Leads"}
+            </span>
+            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
+              <span>View Table</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
           </div>
-        </div>
+        </a>
+
+        {/* Blogs */}
+        <Link
+          href="/admin/blogs"
+          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">
+              Blog Articles
+            </span>
+            <BookOpen className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {overview ? overview.blogsTotal : "—"}
+            </span>
+            <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+              Published Guides
+            </span>
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>MBBS Guides &amp; News</span>
+            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
+              <span>Manage Blogs</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Student Complaints */}
+        <Link
+          href="/admin/complaints"
+          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">
+              Student Complaints
+            </span>
+            <MessageSquareWarning className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {overview ? overview.complaintsTotal : "—"}
+            </span>
+            <span
+              className={`text-[11px] font-medium px-1.5 py-0.5 rounded tabular-nums ${
+                overview && overview.complaintsOpen > 0
+                  ? "text-amber-700 bg-amber-50"
+                  : "text-emerald-700 bg-emerald-50"
+              }`}
+            >
+              {overview ? `${overview.complaintsOpen} Open` : "Support"}
+            </span>
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>India &amp; University Desk</span>
+            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
+              <span>Open Desk</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
+          </div>
+        </Link>
       </div>
 
       {/* 3. 6-Stage Overseas MBBS Funnel Visualizer */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+      <div className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200/80 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-[#002147]" />
-              <span>Overseas MBBS Admissions Funnel</span>
+            <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
+              Overseas MBBS Admissions Funnel
             </h2>
-            <p className="text-xs text-slate-500">
-              Interactive applicant pipeline — click any stage to filter student records below.
+            <p className="text-xs text-slate-500 mt-0.5">
+              Click any stage to filter student records below.
             </p>
           </div>
           {selectedStage !== "All" && (
             <button
               onClick={() => setSelectedStage("All")}
-              className="text-xs font-bold text-[#002147] hover:underline self-start sm:self-auto cursor-pointer"
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline self-start sm:self-auto cursor-pointer"
             >
-              Reset Stage Filter (Show All)
+              Reset Filter
             </button>
           )}
         </div>
@@ -646,28 +769,26 @@ export default function AdminDashboardPage() {
                 onClick={() =>
                   setSelectedStage(isSelected ? "All" : stage.key)
                 }
-                className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer relative ${
+                className={`text-left p-3.5 rounded-lg border transition-colors cursor-pointer relative ${
                   isSelected
-                    ? "bg-[#002147] text-white border-[#002147] shadow-sm ring-2 ring-[#002147]/20"
-                    : "bg-slate-50/75 border-slate-200/80 hover:bg-white hover:border-slate-300 hover:shadow-xs"
+                    ? "bg-slate-900 text-white border-slate-900"
+                    : "bg-slate-50/50 border-slate-200/80 hover:bg-white hover:border-slate-300"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center justify-between mb-1">
                   <span
-                    className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                      isSelected
-                        ? "bg-white/20 text-white"
-                        : "bg-slate-200/80 text-slate-600"
+                    className={`text-[10px] font-medium uppercase tracking-wider ${
+                      isSelected ? "text-slate-300" : "text-slate-400"
                     }`}
                   >
                     Step {stage.step}
                   </span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-[#ffdf00]" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400" />}
                 </div>
 
                 <p
-                  className={`text-xs font-bold truncate ${
-                    isSelected ? "text-white" : "text-slate-800"
+                  className={`text-xs font-medium truncate ${
+                    isSelected ? "text-white" : "text-slate-700"
                   }`}
                 >
                   {stage.label}
@@ -675,14 +796,14 @@ export default function AdminDashboardPage() {
 
                 <div className="mt-2 flex items-baseline justify-between">
                   <span
-                    className={`text-2xl font-black ${
+                    className={`text-xl font-semibold tabular-nums ${
                       isSelected ? "text-white" : "text-slate-900"
                     }`}
                   >
                     {stage.count}
                   </span>
                   <span
-                    className={`text-[11px] font-medium ${
+                    className={`text-[11px] tabular-nums ${
                       isSelected ? "text-slate-300" : "text-slate-400"
                     }`}
                   >
@@ -694,13 +815,13 @@ export default function AdminDashboardPage() {
 
                 {/* Progress Mini Bar */}
                 <div
-                  className={`w-full h-1.5 rounded-full mt-2.5 overflow-hidden ${
-                    isSelected ? "bg-white/20" : "bg-slate-200"
+                  className={`w-full h-1 rounded-full mt-2.5 overflow-hidden ${
+                    isSelected ? "bg-white/20" : "bg-slate-200/80"
                   }`}
                 >
                   <div
                     className={`h-full rounded-full ${
-                      isSelected ? "bg-[#ffdf00]" : "bg-[#002147]"
+                      isSelected ? "bg-emerald-400" : "bg-slate-900"
                     }`}
                     style={{
                       width: `${
@@ -830,84 +951,82 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 5. Urgent Intake Notices & Deadlines Banner */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-[#002147] to-slate-900 text-white shadow-xs border border-slate-800">
+      {/* 5. Minimal Intake Notices Bar */}
+      <div className="bg-white rounded-xl border border-slate-200/80 border-l-4 border-l-amber-500 p-4 sm:p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-start space-x-3.5">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 border border-amber-500/30">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+          <div className="flex items-start gap-3">
+            <Calendar className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-900">
                   Operational Intake Deadlines
                 </span>
-                <span className="text-[10px] bg-red-500/30 text-red-200 px-2 py-0.5 rounded-full border border-red-500/40 font-semibold">
-                  Urgent Notice
+                <span className="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-medium">
+                  Active
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-200 mt-1">
-                • <strong>Uzbekistan &amp; Mongolia:</strong> Ministry of Higher Education invitation telex codes &amp; official university seats open for the upcoming intake. Ensure all student passports &amp; MEA apostilles are uploaded.
+              <p className="text-xs text-slate-600">
+                <strong className="font-medium text-slate-800">Uzbekistan &amp; Mongolia:</strong> Ministry invitation telex codes &amp; official university seats open — ensure student passports &amp; MEA apostilles are uploaded.
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">
-                • <strong>Philippines Medical Desk:</strong> BS-MD direct admission and NMAT guidance active for Manila campuses.
+              <p className="text-xs text-slate-500">
+                <strong className="font-medium text-slate-700">Philippines Medical Desk:</strong> BS-MD direct admission and NMAT guidance active for Manila campuses.
               </p>
             </div>
           </div>
-          <div className="shrink-0 flex items-center space-x-2">
+          <div className="shrink-0 flex items-center gap-2">
             <Link
               href="/admin/blogs"
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 border border-slate-200 transition-colors"
             >
               <span>Manage Blogs</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>
             <Link
               href="/admin/banners"
-              className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white border border-white/20 transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 border border-slate-200 transition-colors"
             >
               <span>Hero Banners</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>
           </div>
         </div>
       </div>
 
       {/* 6. Student Leads CRM Database */}
-      <div id="leads" className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div id="leads" className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
         {/* Table Header & Interactive Filter Bar */}
-        <div className="p-5 sm:p-6 border-b border-slate-200 space-y-4">
+        <div className="p-5 border-b border-slate-200/80 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight">
                   Student Leads CRM Database
                 </h2>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#002147]/5 text-[#002147] border border-[#002147]/10">
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 tabular-nums">
                   {filteredLeads.length} Students
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                Manage inquiries, evaluate NEET eligibility, change stage, and chat directly via WhatsApp.
+                Manage inquiries, evaluate NEET eligibility, update pipeline stage, and contact via WhatsApp.
               </p>
             </div>
 
             {/* Search Input */}
             <div className="relative min-w-[260px] sm:w-80">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
                 placeholder="Search student, mobile, city, university..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] transition-all text-slate-900"
+                className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-colors text-slate-900 placeholder:text-slate-400"
               />
             </div>
           </div>
 
           {/* Destination Tab Pills */}
-          <div className="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none">
-            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1 flex items-center space-x-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+            <span className="text-[11px] font-medium text-slate-400 shrink-0 mr-1 flex items-center gap-1">
               <Filter className="w-3 h-3" />
               <span>Country:</span>
             </span>
@@ -924,10 +1043,10 @@ export default function AdminDashboardPage() {
                 <button
                   key={tab.id}
                   onClick={() => setSelectedCountry(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#002147] text-white shadow-xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
                   }`}
                 >
                   {tab.label}
@@ -944,9 +1063,9 @@ export default function AdminDashboardPage() {
                   setSelectedStage("All");
                   setSearchQuery("");
                 }}
-                className="text-xs font-bold text-rose-600 hover:underline shrink-0 ml-2 cursor-pointer"
+                className="text-xs font-medium text-rose-600 hover:underline shrink-0 ml-2 cursor-pointer"
               >
-                Reset All Filters
+                Reset Filters
               </button>
             )}
           </div>
@@ -956,30 +1075,30 @@ export default function AdminDashboardPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="px-5 py-3.5">Student Profile</th>
-                <th className="px-5 py-3.5">Academic Eligibility</th>
-                <th className="px-5 py-3.5">Target Destination & University</th>
-                <th className="px-5 py-3.5">Admission Pipeline Stage</th>
-                <th className="px-5 py-3.5">Assigned Counselor</th>
-                <th className="px-5 py-3.5 text-right">Instant Actions</th>
+              <tr className="border-b border-slate-200/80 bg-slate-50/60 text-[11px] font-medium text-slate-500">
+                <th className="px-5 py-3">Student</th>
+                <th className="px-5 py-3">Eligibility</th>
+                <th className="px-5 py-3">Destination & University</th>
+                <th className="px-5 py-3">Pipeline Stage</th>
+                <th className="px-5 py-3">Counselor</th>
+                <th className="px-5 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-[#002147]" />
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-slate-700" />
                     <span>Loading student records...</span>
                   </td>
                 </tr>
               ) : filteredLeads.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-12 text-center text-slate-500">
-                    <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    <p className="font-bold text-slate-700">No student applicants found</p>
+                    <Users className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                    <p className="font-medium text-slate-700">No student applicants found</p>
                     <p className="text-xs text-slate-400 mt-1">
-                      Try adjusting your filters or click "+ Add Student Lead" above.
+                      Try adjusting your filters to see matching records.
                     </p>
                   </td>
                 </tr>
@@ -993,22 +1112,22 @@ export default function AdminDashboardPage() {
                   return (
                     <tr
                       key={lead._id}
-                      className="hover:bg-slate-50/80 transition-colors"
+                      className="hover:bg-slate-50/60 transition-colors"
                     >
                       {/* Student Profile */}
-                      <td className="px-5 py-4">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-9 h-9 rounded-full bg-[#002147]/10 text-[#002147] font-bold text-xs flex items-center justify-center shrink-0">
-                            {lead.fullName.charAt(0)}
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center shrink-0">
+                            {lead.fullName.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <p className="font-bold text-slate-900 text-sm">
+                            <p className="font-medium text-slate-900 text-xs sm:text-sm">
                               {lead.fullName}
                             </p>
-                            <p className="text-slate-500 text-xs mt-0.5">
+                            <p className="text-slate-500 text-xs mt-0.5 tabular-nums">
                               {lead.phone}
                             </p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-slate-400">
                               {lead.city ? `${lead.city}, ` : ""}
                               {lead.state}
                             </p>
@@ -1017,35 +1136,35 @@ export default function AdminDashboardPage() {
                       </td>
 
                       {/* Academic Eligibility */}
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="space-y-1">
-                          <div className="flex items-center space-x-1.5">
-                            <span className="font-bold text-slate-800">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-medium text-slate-800">
                               NEET: {lead.neetScore > 0 ? `${lead.neetScore}/720` : "Awaited"}
                             </span>
                             {lead.neetScore >= 164 ? (
-                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700">
                                 Qualified
                               </span>
                             ) : lead.neetScore > 0 ? (
-                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-50 text-amber-700">
                                 General
                               </span>
                             ) : null}
                           </div>
                           <p className="text-[11px] text-slate-500">
-                            12th PCB: <strong>{lead.pcbPercentage ? `${lead.pcbPercentage}%` : "N/A"}</strong>
+                            12th PCB: <span className="font-medium text-slate-700">{lead.pcbPercentage ? `${lead.pcbPercentage}%` : "N/A"}</span>
                           </p>
                           <p className="text-[10px] text-slate-400">
-                            Passport: <strong className="text-slate-600">{lead.passportStatus}</strong>
+                            Passport: <span className="font-medium text-slate-600">{lead.passportStatus}</span>
                           </p>
                         </div>
                       </td>
 
                       {/* Target Destination & University */}
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-3.5">
                         <div>
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#002147]/5 text-[#002147] border border-[#002147]/10">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
                             <span>
                               {lead.targetCountry === "Uzbekistan"
                                 ? "🇺🇿"
@@ -1067,7 +1186,7 @@ export default function AdminDashboardPage() {
                               {lead.targetCountry}
                             </span>
                           </span>
-                          <p className="text-xs font-semibold text-slate-800 mt-1 line-clamp-1">
+                          <p className="text-xs font-medium text-slate-800 mt-1 line-clamp-1">
                             {lead.targetUniversity}
                           </p>
                           <p className="text-[11px] text-slate-400">
@@ -1077,7 +1196,7 @@ export default function AdminDashboardPage() {
                       </td>
 
                       {/* Funnel Stage (Inline Selector) */}
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-3.5">
                         <div className="relative inline-block">
                           <select
                             value={lead.stage}
@@ -1087,19 +1206,19 @@ export default function AdminDashboardPage() {
                                 e.target.value as FunnelStage
                               )
                             }
-                            className={`appearance-none font-bold text-xs py-1.5 pl-3 pr-8 rounded-lg border focus:outline-none focus:ring-2 focus:ring-[#002147]/20 cursor-pointer ${
+                            className={`appearance-none font-medium text-xs py-1 pl-2.5 pr-7 rounded-md border focus:outline-none focus:ring-2 focus:ring-slate-900/10 cursor-pointer ${
                               lead.stage === "New Inquiry"
-                                ? "bg-blue-50 text-blue-700 border-blue-200"
+                                ? "bg-blue-50/70 text-blue-700 border-blue-200/80"
                                 : lead.stage === "Counseling"
-                                ? "bg-amber-50 text-amber-700 border-amber-200"
+                                ? "bg-amber-50/70 text-amber-700 border-amber-200/80"
                                 : lead.stage === "Docs Verified"
-                                ? "bg-purple-50 text-purple-700 border-purple-200"
+                                ? "bg-purple-50/70 text-purple-700 border-purple-200/80"
                                 : lead.stage === "Admission Letter"
-                                ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+                                ? "bg-indigo-50/70 text-indigo-700 border-indigo-200/80"
                                 : lead.stage === "Visa Issued"
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                ? "bg-emerald-50/70 text-emerald-700 border-emerald-200/80"
                                 : lead.stage === "Enrolled"
-                                ? "bg-teal-50 text-teal-700 border-teal-200"
+                                ? "bg-teal-50/70 text-teal-700 border-teal-200/80"
                                 : "bg-slate-100 text-slate-600 border-slate-200"
                             }`}
                           >
@@ -1111,39 +1230,39 @@ export default function AdminDashboardPage() {
                             <option value="Enrolled">6. Enrolled</option>
                             <option value="Closed/Lost">Closed/Lost</option>
                           </select>
-                          <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-2.5 pointer-events-none" />
+                          <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-2 pointer-events-none" />
                         </div>
 
                         {lead.notes && (
-                          <p className="text-[11px] text-slate-500 mt-1 line-clamp-1 italic max-w-xs">
-                            "{lead.notes}"
+                          <p className="text-[11px] text-slate-400 mt-1 line-clamp-1 italic max-w-xs">
+                            &ldquo;{lead.notes}&rdquo;
                           </p>
                         )}
                       </td>
 
                       {/* Counselor & Budget */}
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-3.5">
                         <div>
-                          <p className="font-bold text-slate-800 text-xs">
+                          <p className="font-medium text-slate-800 text-xs">
                             {lead.counselor}
                           </p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Budget: {lead.budget || "₹20 - ₹25 Lakhs"}
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            {lead.budget || "₹20 - ₹25 Lakhs"}
                           </p>
                         </div>
                       </td>
 
                       {/* Actions */}
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end space-x-1.5">
+                      <td className="px-5 py-3.5 text-right">
+                        <div className="flex items-center justify-end gap-1">
                           {/* Convert / Enroll to Student Portal */}
                           <button
                             type="button"
                             onClick={() => setConvertingLead(lead)}
                             title="Convert & Enroll in Student Portal"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 text-xs font-bold transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-medium transition-colors cursor-pointer mr-1"
                           >
-                            <UserCheck className="w-3.5 h-3.5" />
+                            <UserCheck className="w-3 h-3" />
                             <span className="hidden xl:inline">Enroll</span>
                           </button>
 
@@ -1153,7 +1272,7 @@ export default function AdminDashboardPage() {
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Chat on WhatsApp"
-                            className="p-2 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors"
+                            className="p-1.5 rounded-md text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
                           >
                             <MessageSquare className="w-4 h-4" />
                           </a>
@@ -1162,7 +1281,7 @@ export default function AdminDashboardPage() {
                           <a
                             href={`tel:${lead.phone}`}
                             title="Direct Phone Call"
-                            className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 transition-colors"
+                            className="p-1.5 rounded-md text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                           >
                             <Phone className="w-4 h-4" />
                           </a>
@@ -1173,7 +1292,7 @@ export default function AdminDashboardPage() {
                               handleDeleteLead(lead._id, lead.fullName)
                             }
                             title="Delete Lead"
-                            className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

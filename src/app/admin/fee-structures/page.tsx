@@ -763,7 +763,7 @@ export default function AdminFeeStructuresPage() {
               <Layers className="w-3.5 h-3.5" />
               <span>Super Admin Master Config</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
               University Year-Wise Fee Structures
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">

@@ -49,6 +49,8 @@ import {
   CalendarCheck,
   Image as ImageIcon,
   Receipt,
+  MessageSquareWarning,
+  UserCheck,
 } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 
@@ -58,6 +60,8 @@ export default function AdminSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [adminName, setAdminName] = useState("Rare Admin");
   const [role, setRole] = useState("admin");
+  const [staffSource, setStaffSource] = useState<"user" | "complaint_staff">("user");
+  const [teamType, setTeamType] = useState<"india" | "overseas" | "">("");
   const [permissions, setPermissions] = useState<string[]>([]);
 
   // Collapse states - default closed as requested by user
@@ -65,27 +69,36 @@ export default function AdminSidebar() {
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [cmsOpen, setCmsOpen] = useState(false);
   const [studentsOpen, setStudentsOpen] = useState(false);
+  const [complaintsOpen, setComplaintsOpen] = useState(() =>
+    pathname.startsWith("/admin/complaints")
+  );
   const [staffOpen, setStaffOpen] = useState(false);
 
   // Dynamic counts
   const [pendingInvoicesCount, setPendingInvoicesCount] = useState<number>(0);
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
+  const [unreadComplaintNotifications, setUnreadComplaintNotifications] = useState<number>(0);
+  const [openComplaintsCount, setOpenComplaintsCount] = useState<number>(0);
 
   const isLoginPage = pathname === "/admin/login";
 
   useEffect(() => {
     async function loadData() {
       try {
-        const [meRes, invRes, notifRes] = await Promise.all([
+        const [meRes, invRes, notifRes, compRes, compNotifRes] = await Promise.all([
           fetch("/api/auth/me"),
           fetch("/api/invoices?status=pending_approval"),
           fetch("/api/notifications", { cache: "no-store" }),
+          fetch("/api/complaints", { cache: "no-store" }),
+          fetch("/api/complaints/notifications", { cache: "no-store" }),
         ]);
 
         if (meRes.ok) {
           const meData = await meRes.json();
           if (meData.user?.name) setAdminName(meData.user.name);
           if (meData.user?.role) setRole(meData.user.role);
+          if (meData.user?.staffSource) setStaffSource(meData.user.staffSource);
+          if (meData.user?.teamType) setTeamType(meData.user.teamType);
           if (Array.isArray(meData.user?.permissions)) {
             setPermissions(meData.user.permissions);
           }
@@ -106,6 +119,22 @@ export default function AdminSidebar() {
             setUnreadNotifications(notifData.unreadCount);
           }
         }
+
+        if (compRes.ok) {
+          const compData = await compRes.json();
+          if (compData.metrics) {
+            const openCount =
+              Number(compData.metrics.total || 0) - Number(compData.metrics.resolvedCount || 0);
+            setOpenComplaintsCount(Math.max(0, openCount));
+          }
+        }
+
+        if (compNotifRes.ok) {
+          const compNotifData = await compNotifRes.json();
+          if (typeof compNotifData.unreadCount === "number") {
+            setUnreadComplaintNotifications(compNotifData.unreadCount);
+          }
+        }
       } catch {
         // Ignored
       }
@@ -122,8 +151,44 @@ export default function AdminSidebar() {
         setUnreadNotifications(custom.detail.unreadCount);
       }
     };
+    const handleComplaintNotifUpdate = (e: Event) => {
+      const custom = e as CustomEvent<{ unreadCount?: number }>;
+      if (typeof custom.detail?.unreadCount === "number") {
+        setUnreadComplaintNotifications(custom.detail.unreadCount);
+      }
+    };
+    const handleComplaintsUpdate = async () => {
+      try {
+        const [res, notifRes] = await Promise.all([
+          fetch("/api/complaints", { cache: "no-store" }),
+          fetch("/api/complaints/notifications", { cache: "no-store" }),
+        ]);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.metrics) {
+            const openCount =
+              Number(data.metrics.total || 0) - Number(data.metrics.resolvedCount || 0);
+            setOpenComplaintsCount(Math.max(0, openCount));
+          }
+        }
+        if (notifRes.ok) {
+          const nData = await notifRes.json();
+          if (typeof nData.unreadCount === "number") {
+            setUnreadComplaintNotifications(nData.unreadCount);
+          }
+        }
+      } catch {
+        // Ignored
+      }
+    };
     window.addEventListener("rare:notifications-updated", handleNotifUpdate);
-    return () => window.removeEventListener("rare:notifications-updated", handleNotifUpdate);
+    window.addEventListener("rare:complaint-notifications-updated", handleComplaintNotifUpdate);
+    window.addEventListener("rare:complaints-updated", handleComplaintsUpdate);
+    return () => {
+      window.removeEventListener("rare:notifications-updated", handleNotifUpdate);
+      window.removeEventListener("rare:complaint-notifications-updated", handleComplaintNotifUpdate);
+      window.removeEventListener("rare:complaints-updated", handleComplaintsUpdate);
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -148,12 +213,18 @@ export default function AdminSidebar() {
     pathname.startsWith("/admin/inventory");
 
   const can = (key: string) => hasPermission(role, permissions, key);
+  const homeHref =
+    staffSource === "complaint_staff"
+      ? teamType === "overseas"
+        ? "/admin/complaints/assigned"
+        : "/admin/complaints"
+      : "/admin";
 
   return (
     <>
       {/* Mobile Top Header */}
       <header className="md:hidden sticky top-0 z-40 bg-[#09090b] border-b border-[#27272a] px-4 h-16 flex items-center justify-between">
-        <Link href="/admin" className="flex items-center space-x-2">
+        <Link href={homeHref} className="flex items-center space-x-2">
           <div className="bg-white rounded-md px-2 py-1 flex items-center justify-center">
             <Image
               src="/images/logo/main-logo.webp"
@@ -191,7 +262,7 @@ export default function AdminSidebar() {
         <div className="overflow-y-auto flex-1 custom-scrollbar">
           {/* Brand Header */}
           <div className="p-3 border-b border-[#27272a] bg-[#09090b] flex items-center justify-between sticky top-0 z-10">
-            <Link href="/admin" className="block w-full">
+            <Link href={homeHref} className="block w-full">
               <div className="bg-white rounded-md p-1.5 flex items-center justify-center shadow-xs">
                 <Image
                   src="/images/logo/main-logo.webp"
@@ -222,7 +293,7 @@ export default function AdminSidebar() {
                 onClick={() => setMobileOpen(false)}
                 className={`w-full px-3 py-2 flex items-center justify-between group cursor-pointer rounded-xl transition-all ${
                   pathname === "/admin"
-                    ? "bg-[#2563eb] text-white shadow-xs"
+                    ? " text-white shadow-xs"
                     : "hover:bg-[#18181b] text-slate-200"
                 }`}
               >
@@ -240,8 +311,9 @@ export default function AdminSidebar() {
             )}
 
             {/* ========================================== */}
-            {/* MY ATTENDANCE (ALL LOGGED-IN STAFF/ADMIN)  */}
+            {/* MY ATTENDANCE (HR / CORE STAFF & ADMIN)    */}
             {/* ========================================== */}
+            {staffSource !== "complaint_staff" && (
             <div>
               <Link
                 href="/admin/attendance"
@@ -261,6 +333,7 @@ export default function AdminSidebar() {
                 </span>
               </Link>
             </div>
+            )}
 
             {/* ========================================== */}
             {/* SECTION 1: INVOICING & DOCUMENTS */}
@@ -790,6 +863,136 @@ export default function AdminSidebar() {
             )}
 
             {/* ========================================== */}
+            {/* SECTION 4B: STUDENT COMPLAINTS DROPDOWN    */}
+            {/* ========================================== */}
+            {can("complaints") && (
+            <div>
+              <button
+                type="button"
+                onClick={() => setComplaintsOpen(!complaintsOpen)}
+                className="w-full px-3 py-2 flex items-center justify-between text-left group cursor-pointer rounded-xl hover:bg-[#18181b] text-slate-200 transition-colors"
+              >
+                <div className="flex items-center gap-2.5">
+                  <MessageSquareWarning className="w-4 h-4 text-rose-400 shrink-0" />
+                  <span className="text-xs font-medium tracking-tight">Student Complaints</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {openComplaintsCount > 0 && !complaintsOpen && (
+                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white font-semibold text-[10px] flex items-center justify-center">
+                      {openComplaintsCount > 99 ? "99+" : openComplaintsCount}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                      complaintsOpen ? "rotate-180 text-white" : ""
+                    }`}
+                  />
+                </div>
+              </button>
+
+              {complaintsOpen && (
+                <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
+                  {can("complaints_india") && (
+                  <Link
+                    href="/admin/complaints"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/complaints"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <ClipboardCheck className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                      <span>India Support Panel</span>
+                    </div>
+                    {openComplaintsCount > 0 && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                        {openComplaintsCount} Open
+                      </span>
+                    )}
+                  </Link>
+                  )}
+
+                  {can("complaints_india") && (
+                  <Link
+                    href="/admin/complaints/create"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/complaints/create"
+                        ? "bg-[#2563eb] text-white font-medium"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <PlusCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>Register Complaint</span>
+                    </div>
+                  </Link>
+                  )}
+
+                  {can("complaints_mongolia") && (
+                  <Link
+                    href="/admin/complaints/assigned"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/complaints/assigned"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>Country / Uni Panel</span>
+                    </div>
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Assigned
+                    </span>
+                  </Link>
+                  )}
+
+                  {role === "admin" && (
+                  <Link
+                    href="/admin/complaints/staff"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/complaints/staff"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>Complaint Staff (India &amp; Uni)</span>
+                    </div>
+                  </Link>
+                  )}
+
+                  <Link
+                    href="/admin/complaints/notifications"
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                      pathname === "/admin/complaints/notifications"
+                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Bell className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>Complaint Notifications</span>
+                    </div>
+                    {unreadComplaintNotifications > 0 && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">
+                        {unreadComplaintNotifications}
+                      </span>
+                    )}
+                  </Link>
+                </nav>
+              )}
+            </div>
+            )}
+
+            {/* ========================================== */}
             {/* SECTION 5: STAFF, ROLES & PAYROLL DROPDOWN */}
             {/* ========================================== */}
             {(can("employees") || can("attendance") || can("salaries") || can("activity_logs")) && (
@@ -1255,7 +1458,13 @@ export default function AdminSidebar() {
                   {adminName}
                 </p>
                 <span className="inline-block px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-400 text-slate-950 mt-0.5 uppercase tracking-wider">
-                  {role === "admin" ? "Super Admin" : "Employee"}
+                  {role === "admin"
+                    ? "Super Admin"
+                    : staffSource === "complaint_staff"
+                    ? teamType === "india"
+                      ? "India Support"
+                      : "University Support"
+                    : "Employee"}
                 </span>
               </div>
             </div>

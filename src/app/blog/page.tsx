@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import dbConnect from "@/lib/dbConnect";
 import SiteSetting from "@/models/SiteSetting";
-import BlogPost, { IBlogPost } from "@/models/BlogPost";
+import BlogPost from "@/models/BlogPost";
 import { cacheTag } from "next/cache";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
@@ -61,7 +61,12 @@ async function getBlogs(): Promise<{ blogs: BlogItem[]; categories: string[] }> 
   cacheTag("blogs");
   try {
     await dbConnect();
-    const rawBlogs = await BlogPost.find().sort({ publishedAt: -1 }).lean();
+    const rawBlogs = await BlogPost.find({
+      status: { $ne: "draft" },
+      isPublished: { $ne: false },
+    })
+      .sort({ publishedAt: -1 })
+      .lean();
     const blogs: BlogItem[] = JSON.parse(JSON.stringify(rawBlogs));
     const categories = [
       "All",

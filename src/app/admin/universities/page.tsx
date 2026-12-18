@@ -388,7 +388,7 @@ export default function AdminUniversitiesPage() {
             <span className="text-xs text-emerald-400 font-medium">Session 2026-2027 Live</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+          <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight">
             Countries, Partner Universities &amp; Courses
           </h1>
 

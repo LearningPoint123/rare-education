@@ -428,7 +428,7 @@ export default function AdminUniversityFeesPage() {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Direct-to-University Fee Tracking (Separate from Company Collections)</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
               {isSuperAdmin
                 ? "University Fee Approval & Ledger Hub"
                 : "University Fee Management"}

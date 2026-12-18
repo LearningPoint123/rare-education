@@ -96,6 +96,22 @@ export const ADMIN_PERMISSIONS: PermissionDefinition[] = [
     routes: ["/admin/reports"],
     colorClass: "bg-cyan-50 text-cyan-700 border-cyan-200",
   },
+  {
+    key: "complaints_india",
+    group: "Students & Admissions",
+    label: "Complaints: India Support Desk",
+    description: "Register student complaints, assign Country/University staff & monitor all updates",
+    routes: ["/admin/complaints", "/admin/complaints/create"],
+    colorClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  {
+    key: "complaints_mongolia",
+    group: "Students & Admissions",
+    label: "Complaints: Country / University Support Desk",
+    description: "Dedicated assigned queue to accept, contact students & resolve country/university complaints",
+    routes: ["/admin/complaints/assigned", "/admin/complaints"],
+    colorClass: "bg-amber-50 text-amber-800 border-amber-200",
+  },
 
   // 3. Accounts, Fees & Inventory (Per-Page Granular)
   {
@@ -254,6 +270,7 @@ const LEGACY_PERMISSION_MAP: Record<string, string[]> = {
     "reports",
   ],
   fees_salaries: ["fees", "salaries"],
+  complaints: ["complaints_india", "complaints_mongolia"],
   employees: ["employees", "activity_logs"],
   cms: [
     "cms_universities",
@@ -337,6 +354,24 @@ export const PERMISSION_PRESETS: { name: string; keys: string[] }[] = [
     keys: ["self_attendance", "attendance", "employees", "activity_logs", "salaries"],
   },
   {
+    name: "India Support (Complaints)",
+    keys: [
+      "dashboard",
+      "students_directory",
+      "complaints_india",
+      "notifications",
+      "self_attendance",
+    ],
+  },
+  {
+    name: "Country / University Support (Complaints)",
+    keys: [
+      "complaints_mongolia",
+      "notifications",
+      "self_attendance",
+    ],
+  },
+  {
     name: "Full Manager",
     keys: ALL_PERMISSION_KEYS,
   },
@@ -400,6 +435,45 @@ export function canAccessPath(
     pathname.startsWith("/admin/attendance/")
   ) {
     return true;
+  }
+  if (
+    pathname === "/admin/complaints/staff" ||
+    pathname.startsWith("/admin/complaints/staff/")
+  ) {
+    return role === "admin";
+  }
+  if (
+    pathname === "/admin/complaints/create" ||
+    pathname.startsWith("/admin/complaints/create/")
+  ) {
+    return hasPermission(role, permissions, "complaints_india");
+  }
+  if (
+    pathname === "/admin/complaints/assigned" ||
+    pathname.startsWith("/admin/complaints/assigned/")
+  ) {
+    return hasPermission(role, permissions, "complaints_mongolia");
+  }
+  if (
+    pathname === "/admin/complaints/notifications" ||
+    pathname.startsWith("/admin/complaints/notifications/")
+  ) {
+    return (
+      hasPermission(role, permissions, "complaints_india") ||
+      hasPermission(role, permissions, "complaints_mongolia")
+    );
+  }
+  if (pathname === "/admin/complaints") {
+    return (
+      hasPermission(role, permissions, "complaints_india") ||
+      hasPermission(role, permissions, "complaints_mongolia")
+    );
+  }
+  if (pathname.startsWith("/admin/complaints/")) {
+    return (
+      hasPermission(role, permissions, "complaints_india") ||
+      hasPermission(role, permissions, "complaints_mongolia")
+    );
   }
   const required = getPermissionForPath(pathname);
   if (!required) return true;

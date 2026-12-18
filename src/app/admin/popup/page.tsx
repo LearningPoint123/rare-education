@@ -271,7 +271,7 @@ export default function AdminPopupPage() {
               LEAD GENERATION &amp; B2B MODAL
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
             Homepage Lead &amp; B2B Popup Manager
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">

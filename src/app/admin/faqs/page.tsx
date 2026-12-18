@@ -311,7 +311,7 @@ export default function AdminFaqsPage() {
               <span>HOMEPAGE CONTENT MANAGEMENT</span>
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight font-dm-sans">
+          <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight font-dm-sans">
             FAQ Management Desk
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1 font-dm-sans">

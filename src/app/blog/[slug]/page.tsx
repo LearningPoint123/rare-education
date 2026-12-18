@@ -4,7 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import dbConnect from "@/lib/dbConnect";
 import SiteSetting from "@/models/SiteSetting";
-import BlogPost, { IBlogPost } from "@/models/BlogPost";
+import BlogPost from "@/models/BlogPost";
+import Faq from "@/models/Faq";
+import {
+  buildBlogSchemaJson,
+  buildBreadcrumbSchemaJson,
+  buildFaqSchemaJson,
+} from "@/lib/seo/blogSeoEngine";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import ArticleShareBar from "@/components/blog/ArticleShareBar";
@@ -14,7 +20,6 @@ import {
   Clock,
   Home,
   ChevronRight,
-  Eye,
   CheckCircle2,
   BookOpen,
   ArrowRight,
@@ -43,18 +48,32 @@ async function getSiteSettings() {
 async function getBlogPost(slug: string) {
   try {
     await dbConnect();
-    const post = await BlogPost.findOne({ slug }).lean();
+    const post = await BlogPost.findOne({
+      slug,
+      status: { $ne: "draft" },
+      isPublished: { $ne: false },
+    }).lean();
     if (!post) return null;
 
-    // Fetch up to 3 related posts
-    const related = await BlogPost.find({ slug: { $ne: slug } })
-      .sort({ publishedAt: -1 })
-      .limit(3)
-      .lean();
+    // Fetch up to 3 related posts and active FAQs (when enabled)
+    const [related, faqs] = await Promise.all([
+      BlogPost.find({
+        slug: { $ne: slug },
+        status: { $ne: "draft" },
+        isPublished: { $ne: false },
+      })
+        .sort({ publishedAt: -1 })
+        .limit(3)
+        .lean(),
+      post.showFaq !== false
+        ? Faq.find({ isActive: true }).sort({ order: 1, _id: 1 }).limit(12).lean()
+        : Promise.resolve([]),
+    ]);
 
     return {
       post: JSON.parse(JSON.stringify(post)),
       related: JSON.parse(JSON.stringify(related)),
+      faqs: JSON.parse(JSON.stringify(faqs)),
     };
   } catch (err) {
     console.error("Error fetching blog post:", err);
@@ -69,24 +88,67 @@ export async function generateMetadata({
   await dbConnect();
   const post = await BlogPost.findOne({ slug }).lean();
 
-  if (!post) {
+  if (!post || post.status === "draft" || post.isPublished === false) {
     return {
       title: "Article Not Found | Rare Education",
+      robots: { index: false, follow: false },
     };
   }
 
+  const seo = post.seo || {};
+  const metaTitle = seo.seoTitle?.trim() || `${post.title} | Rare Education Blog`;
+  const metaDescription = seo.metaDescription?.trim() || post.excerpt;
+  const canonicalUrl = seo.canonicalUrl?.trim() || `/blog/${slug}`;
+  const ogTitle = seo.ogTitle?.trim() || metaTitle;
+  const ogDescription = seo.ogDescription?.trim() || metaDescription;
+  const ogImage =
+    seo.ogImage?.trim() ||
+    post.bannerImage?.trim() ||
+    post.coverImage ||
+    "/images/mbbs-abroad-consultancy-in-india-best.webp";
+  const ogImageAlt = seo.ogImageAlt?.trim() || post.title;
+  const twitterTitle = seo.twitterTitle?.trim() || ogTitle;
+  const twitterDescription = seo.twitterDescription?.trim() || ogDescription;
+  const twitterImage = seo.twitterImage?.trim() || ogImage;
+  const extraKeywords = (seo.additionalKeywords || "")
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
+  const keywords = Array.from(
+    new Set([
+      ...(seo.focusKeyword ? [seo.focusKeyword] : []),
+      ...extraKeywords,
+      ...(Array.isArray(post.tags) ? post.tags : []),
+    ])
+  );
+
   return {
-    title: `${post.title} | Rare Education Blog`,
-    description: post.excerpt,
-    keywords: post.tags,
+    title: metaTitle,
+    description: metaDescription,
+    keywords,
     alternates: {
-      canonical: `/blog/${slug}`,
+      canonical: canonicalUrl,
+    },
+    robots: {
+      index: seo.robotsIndex !== "noindex",
+      follow: seo.robotsFollow !== "nofollow",
+      noarchive: Boolean(seo.robotsNoarchive),
+      nosnippet: Boolean(seo.robotsNosnippet),
+      noimageindex: Boolean(seo.robotsNoimageindex),
+      googleBot: {
+        index: seo.robotsIndex !== "noindex",
+        follow: seo.robotsFollow !== "nofollow",
+        "max-snippet": typeof seo.maxSnippet === "number" ? seo.maxSnippet : -1,
+        "max-image-preview": seo.maxImagePreview || "large",
+        "max-video-preview":
+          typeof seo.maxVideoPreview === "number" ? seo.maxVideoPreview : -1,
+      },
     },
     openGraph: {
       type: "article",
-      url: `/blog/${slug}`,
-      title: post.title,
-      description: post.excerpt,
+      url: canonicalUrl,
+      title: ogTitle,
+      description: ogDescription,
       publishedTime: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
       authors: [
         typeof post.author === "string"
@@ -95,16 +157,16 @@ export async function generateMetadata({
       ],
       images: [
         {
-          url: post.coverImage || "/images/mbbs-abroad-consultancy-in-india-best.webp",
-          alt: post.title,
+          url: ogImage,
+          alt: ogImageAlt,
         },
       ],
     },
     twitter: {
-      card: "summary_large_image",
-      title: post.title,
-      description: post.excerpt,
-      images: [post.coverImage || "/images/mbbs-abroad-consultancy-in-india-best.webp"],
+      card: seo.twitterCardType === "summary" ? "summary" : "summary_large_image",
+      title: twitterTitle,
+      description: twitterDescription,
+      images: [twitterImage],
     },
   };
 }
@@ -120,7 +182,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     notFound();
   }
 
-  const { post, related } = data;
+  const { post, related, faqs } = data;
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
   const contactPhone = settings?.contactPhone || "+91 77177 82184";
@@ -153,6 +215,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   const formatInlineMarkdown = (text: string) =>
     text
+      .replace(
+        /\[([^\]]+)\]\(([^)\s]+)\)/g,
+        '<a href="$2" class="text-[#1e3e8a] font-semibold underline decoration-blue-300 hover:decoration-[#1e3e8a]">$1</a>'
+      )
       .replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-slate-900">$1</strong>')
       .replace(/\*(.*?)\*/g, "<em>$1</em>");
 
@@ -295,59 +361,68 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   ];
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
-  const articleSchema = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "BlogPosting",
-        headline: post.title,
-        description: post.excerpt,
-        image: post.coverImage?.startsWith("http")
-          ? post.coverImage
-          : `${siteUrl}${post.coverImage || "/images/mbbs-abroad-consultancy-in-india-best.webp"}`,
-        datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
-        dateModified: post.updatedAt
-          ? new Date(post.updatedAt).toISOString()
-          : post.publishedAt
-            ? new Date(post.publishedAt).toISOString()
-            : undefined,
-        author: {
-          "@type": "Person",
-          name:
-            typeof post.author === "string"
-              ? post.author
-              : post.author?.name || "Rare Education Admissions Team",
-        },
-        publisher: {
-          "@type": "EducationalOrganization",
-          name: "Rare Education",
-          logo: {
-            "@type": "ImageObject",
-            url: `${siteUrl}/images/logo/main-logo.webp`,
-          },
-        },
-        mainEntityOfPage: {
-          "@type": "WebPage",
-          "@id": `${siteUrl}/blog/${slug}`,
-        },
-      },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-          { "@type": "ListItem", position: 2, name: "Blogs", item: `${siteUrl}/blog` },
-          { "@type": "ListItem", position: 3, name: post.title, item: `${siteUrl}/blog/${slug}` },
-        ],
-      },
-    ],
-  };
+  const seo = post.seo || {};
+  const canonicalUrl = seo.canonicalUrl?.trim() || `${siteUrl}/blog/${slug}`;
+  const authorName =
+    typeof post.author === "string"
+      ? post.author
+      : post.author?.name || "Rare Education Admissions Team";
+
+  let mainSchemaJsonStr = seo.schemaJson?.trim() || "";
+  if (mainSchemaJsonStr) {
+    try {
+      JSON.parse(mainSchemaJsonStr);
+    } catch {
+      mainSchemaJsonStr = "";
+    }
+  }
+  if (!mainSchemaJsonStr) {
+    mainSchemaJsonStr = buildBlogSchemaJson({
+      title: post.title,
+      excerpt: post.excerpt,
+      content: post.content || "",
+      authorName,
+      publishedAt: post.publishedAt,
+      updatedAt: post.updatedAt || post.publishedAt,
+      coverImage: post.bannerImage || post.coverImage,
+      seo,
+      canonicalUrl,
+      baseUrl: siteUrl,
+    });
+  }
+
+  const breadcrumbSchemaJsonStr =
+    seo.breadcrumbVisible !== false
+      ? buildBreadcrumbSchemaJson({
+          baseUrl: siteUrl,
+          articleTitle: post.title,
+          articleUrl: canonicalUrl,
+        })
+      : null;
+
+  const faqSchemaJsonStr =
+    post.showFaq !== false && Array.isArray(faqs) && faqs.length > 0
+      ? buildFaqSchemaJson(faqs)
+      : null;
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+        dangerouslySetInnerHTML={{ __html: mainSchemaJsonStr }}
       />
+      {breadcrumbSchemaJsonStr && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: breadcrumbSchemaJsonStr }}
+        />
+      )}
+      {faqSchemaJsonStr && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: faqSchemaJsonStr }}
+        />
+      )}
       {/* 1. Oxford Site Header */}
       <SiteHeader logoUrl={logoUrl} />
 
@@ -454,8 +529,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           <div className="mt-8">
             <div className="relative aspect-[16/9] max-h-[480px] w-full rounded-2xl overflow-hidden shadow-lg border border-slate-200/80 bg-slate-100">
               <Image
-                src={post.coverImage}
-                alt={post.title}
+                src={post.bannerImage || post.coverImage}
+                alt={seo.ogImageAlt?.trim() || post.title}
                 fill
                 priority
                 className="object-cover"
@@ -659,6 +734,35 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 </p>
               </div>
             </div>
+
+            {/* Optional Blog FAQ Section (with FAQPage JSON-LD) */}
+            {post.showFaq !== false && Array.isArray(faqs) && faqs.length > 0 && (
+              <div className="mt-8 p-5 sm:p-6 rounded-2xl bg-white border border-slate-200/90 space-y-4">
+                <div className="border-b border-slate-100 pb-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1e3e8a]">
+                    Frequently Asked Questions
+                  </span>
+                  <h2 className="font-tiempos text-xl sm:text-2xl font-normal text-[#002147] mt-0.5">
+                    Common Questions About Studying MBBS Abroad
+                  </h2>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  {faqs.map((faq: { _id: string; question: string; answer: string }) => (
+                    <details key={faq._id} className="py-3 group">
+                      <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-slate-900">
+                        <span>{faq.question}</span>
+                        <span className="text-slate-400 group-open:rotate-45 transition-transform text-lg leading-none">
+                          +
+                        </span>
+                      </summary>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">
+                        {faq.answer}
+                      </p>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            )}
           </article>
 
           {/* Sticky Sidebar (4 cols) */}
@@ -736,7 +840,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 </h3>
 
                 <div className="space-y-3.5">
-                  {related.map((rel: any) => (
+                  {related.map((rel: { slug: string; coverImage: string; title: string; readTime?: string }) => (
                     <Link
                       key={rel.slug}
                       href={`/blog/${rel.slug}`}
@@ -790,7 +894,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {related.map((rel: any) => (
+              {related.map((rel: { slug: string; coverImage: string; title: string; category: string; publishedAt: string; readTime?: string; excerpt: string }) => (
                 <article
                   key={rel.slug}
                   className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-lg hover:border-blue-200 transition-all group flex flex-col justify-between"

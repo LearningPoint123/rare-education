@@ -410,7 +410,7 @@ export default function NotificationsPage() {
               COMMUNICATION &amp; ENQUIRY DESK
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
             Notifications &amp; Website Inquiries
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">

@@ -156,7 +156,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .lean();
 
     if (unis && unis.length > 0) {
-      universityEntries = unis.map((u: any) => {
+      universityEntries = unis.map((u: { slug?: string; name: string; updatedAt?: Date; createdAt?: Date }) => {
         const slug =
           u.slug ||
           u.name
@@ -176,16 +176,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // If DB unavailable during static build, staticPages is returned
   }
 
-  // Dynamically include published blog posts
+  // Dynamically include published & indexable blog posts
   let blogEntries: MetadataRoute.Sitemap = [];
   try {
     await dbConnect();
-    const posts = await BlogPost.find({ isPublished: true })
+    const posts = await BlogPost.find({
+      isPublished: { $ne: false },
+      status: { $ne: "draft" },
+      "seo.robotsIndex": { $ne: "noindex" },
+      "seo.sitemapEnabled": { $ne: false },
+    })
       .select("slug updatedAt createdAt")
       .lean();
 
     if (posts && posts.length > 0) {
-      blogEntries = posts.map((p: any) => ({
+      blogEntries = posts.map((p: { slug: string; updatedAt?: Date; createdAt?: Date }) => ({
         url: `${baseUrl}/blog/${p.slug}`,
         lastModified: p.updatedAt || p.createdAt || now,
         changeFrequency: "weekly",
