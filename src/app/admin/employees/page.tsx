@@ -56,6 +56,7 @@ interface Employee {
   designation?: string;
   isActive?: boolean;
   baseSalary?: number;
+  paidLeavePerMonth?: number;
   feeType?:
     | "Monthly Fixed"
     | "Commission / Per Admission"
@@ -139,6 +140,7 @@ export default function EmployeesPage() {
   const [phone, setPhone] = useState("");
   const [designation, setDesignation] = useState("Local Coordinator");
   const [baseSalary, setBaseSalary] = useState<number>(30000);
+  const [paidLeavePerMonth, setPaidLeavePerMonth] = useState<number>(0);
   const [assignedCountry, setAssignedCountry] = useState("Uzbekistan");
   const [assignedUniversity, setAssignedUniversity] = useState(
     "Samarkand State Medical University"
@@ -298,6 +300,7 @@ export default function EmployeesPage() {
     setPhone("");
     setDesignation("Local Coordinator");
     setBaseSalary(30000);
+    setPaidLeavePerMonth(0);
     setAssignedCountry(defaultCountry);
     const primaryUni = defaultUnis[0] || "All Campuses";
     setAssignedUniversity(primaryUni);
@@ -327,6 +330,7 @@ export default function EmployeesPage() {
     setPhone(emp.phone || "");
     setDesignation(emp.designation || "Local Coordinator");
     setBaseSalary(emp.baseSalary || 0);
+    setPaidLeavePerMonth(emp.paidLeavePerMonth || 0);
     const c = emp.assignedCountry || "Uzbekistan";
     const uniList =
       Array.isArray(emp.assignedUniversities) && emp.assignedUniversities.length > 0
@@ -444,6 +448,7 @@ export default function EmployeesPage() {
         phone,
         designation,
         baseSalary: Number(baseSalary) || 0,
+        paidLeavePerMonth: Math.max(0, Math.min(31, Number(paidLeavePerMonth) || 0)),
         feeType: "Monthly Fixed",
         commissionRate: 0,
         assignedCountry,
@@ -884,6 +889,11 @@ export default function EmployeesPage() {
                             ? ` • ₹${emp.payoutStats.totalPaid.toLocaleString("en-IN")} paid`
                             : ""}
                         </p>
+                        {Number(emp.paidLeavePerMonth || 0) > 0 && (
+                          <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-medium">
+                            {emp.paidLeavePerMonth} Paid Leave/mo
+                          </span>
+                        )}
                       </td>
 
                       {/* 4. Bank & UPI */}
@@ -1266,7 +1276,7 @@ export default function EmployeesPage() {
                     Monthly Base Salary &amp; Compliance
                   </h4>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="font-medium text-slate-700">Monthly Base Salary (₹) *</label>
                     <input
@@ -1278,6 +1288,26 @@ export default function EmployeesPage() {
                       placeholder="e.g. 30000"
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-semibold"
                     />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700">
+                      Monthly Paid Leaves Allowed (Days)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={31}
+                      value={paidLeavePerMonth}
+                      onChange={(e) =>
+                        setPaidLeavePerMonth(Math.max(0, Math.min(31, Number(e.target.value) || 0)))
+                      }
+                      placeholder="e.g. 1"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-semibold"
+                    />
+                    <p className="text-[10.5px] text-slate-500">
+                      Up to this many chhutti/absent days per month will have ₹0 salary deduction.
+                    </p>
                   </div>
 
                   <div className="space-y-1">

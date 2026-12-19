@@ -8,15 +8,56 @@ import { hasPermission } from "@/lib/permissions";
 
 const ACTIVE_NOTIFICATION_FILTER = { is_deleted: { $ne: true } };
 
-function buildUserScopeFilter(email?: string | null) {
-  if (!email) return {};
-  return { user_email: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i") };
+interface NotificationScope {
+  isSuperAdmin: boolean;
+  scopedEmail: string | null;
+  userEmail: string | null;
 }
 
-async function getNotificationCounts(scopedEmail?: string | null) {
+function buildUserScopeFilter(scope: NotificationScope) {
+  if (scope.scopedEmail) {
+    return {
+      user_email: new RegExp(
+        `^${scope.scopedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+        "i"
+      ),
+    };
+  }
+  const userMatch = scope.userEmail
+    ? [
+        {
+          user_email: new RegExp(
+            `^${scope.userEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+            "i"
+          ),
+        },
+      ]
+    : [];
+  if (scope.isSuperAdmin) {
+    return {
+      $or: [
+        { user_email: "all" },
+        { user_email: "__super_admin__" },
+        { user_email: { $exists: false } },
+        { user_email: "" },
+        ...userMatch,
+      ],
+    };
+  }
+  return {
+    $or: [
+      { user_email: "all" },
+      { user_email: { $exists: false } },
+      { user_email: "" },
+      ...userMatch,
+    ],
+  };
+}
+
+async function getNotificationCounts(scope?: NotificationScope) {
   const baseFilter = {
     ...ACTIVE_NOTIFICATION_FILTER,
-    ...buildUserScopeFilter(scopedEmail),
+    ...(scope ? buildUserScopeFilter(scope) : {}),
   };
   const [totalCount, unreadCount, readCount, leadCount] = await Promise.all([
     InAppNotification.countDocuments(baseFilter),
@@ -34,9 +75,14 @@ async function getNotificationCounts(scopedEmail?: string | null) {
   return { totalCount, unreadCount, readCount, leadCount };
 }
 
-async function getScopedEmployeeEmail(request: NextRequest): Promise<string | null> {
+async function getNotificationScope(request: NextRequest): Promise<NotificationScope> {
   const session = await getStaffSession(request);
-  if (!session || session.isSuperAdmin) return null;
+  if (!session) {
+    return { isSuperAdmin: false, scopedEmail: null, userEmail: null };
+  }
+  if (session.isSuperAdmin) {
+    return { isSuperAdmin: true, scopedEmail: null, userEmail: session.email || null };
+  }
   const hasIndiaOrDash =
     hasPermission(session.role, session.permissions, "complaints_india") ||
     hasPermission(session.role, session.permissions, "dashboard");
@@ -46,18 +92,18 @@ async function getScopedEmployeeEmail(request: NextRequest): Promise<string | nu
     "complaints_mongolia"
   );
   if (!hasIndiaOrDash && hasCountrySupport && session.email) {
-    return session.email;
+    return { isSuperAdmin: false, scopedEmail: session.email, userEmail: session.email };
   }
-  return null;
+  return { isSuperAdmin: false, scopedEmail: null, userEmail: session.email || null };
 }
 
 export async function GET(request: NextRequest) {
   try {
     await connectDB();
-    const scopedEmail = await getScopedEmployeeEmail(request);
+    const scope = await getNotificationScope(request);
 
     // Auto-sync inquiries ONLY for Admin / India Desk (never leak website leads to Country-only staff)
-    if (!scopedEmail) {
+    if (!scope.scopedEmail) {
     try {
       const recentLeads = await StudentLead.find()
         .sort({ createdAt: -1 })
@@ -67,7 +113,10 @@ export async function GET(request: NextRequest) {
       for (const lead of recentLeads) {
         const leadIdStr = String(lead._id);
         const cleanPhone = lead.phone ? lead.phone.replace(/[^0-9]/g, "") : "";
-        const queryOr: any[] = [{ lead_id: leadIdStr }, { title: `New Admission Inquiry: ${lead.fullName}` }];
+        const queryOr: Record<string, unknown>[] = [
+          { lead_id: leadIdStr },
+          { title: `New Admission Inquiry: ${lead.fullName}` },
+        ];
         if (cleanPhone.length >= 6) {
           queryOr.push({ message: { $regex: cleanPhone } });
         }
@@ -86,7 +135,7 @@ export async function GET(request: NextRequest) {
             link: `/admin`,
             lead_id: leadIdStr,
             is_read: false,
-            createdAt: (lead as any).createdAt || new Date(),
+            createdAt: (lead as { createdAt?: Date }).createdAt || new Date(),
           });
         }
       }
@@ -101,7 +150,7 @@ export async function GET(request: NextRequest) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const query: Record<string, any> = {
       is_deleted: { $ne: true },
-      ...buildUserScopeFilter(scopedEmail),
+      ...buildUserScopeFilter(scope),
     };
     if (filterType === "unread") {
       query.is_read = { $ne: true };
@@ -117,7 +166,7 @@ export async function GET(request: NextRequest) {
 
     const [notifications, counts] = await Promise.all([
       InAppNotification.find(query).sort({ createdAt: -1 }).limit(100).lean(),
-      getNotificationCounts(scopedEmail),
+      getNotificationCounts(scope),
     ]);
 
     return NextResponse.json(
@@ -132,23 +181,24 @@ export async function GET(request: NextRequest) {
         },
       }
     );
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Notification operation failed";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     await connectDB();
-    const scopedEmail = await getScopedEmployeeEmail(request);
+    const scope = await getNotificationScope(request);
     const body = await request.json();
 
     if (body.action === "mark_all_read") {
       const result = await InAppNotification.updateMany(
-        { ...ACTIVE_NOTIFICATION_FILTER, ...buildUserScopeFilter(scopedEmail), is_read: { $ne: true } },
+        { ...ACTIVE_NOTIFICATION_FILTER, ...buildUserScopeFilter(scope), is_read: { $ne: true } },
         { $set: { is_read: true, read_at: new Date() } }
       );
-      const counts = await getNotificationCounts(scopedEmail);
+      const counts = await getNotificationCounts(scope);
       return NextResponse.json({
         success: true,
         message: "All notifications marked as read",
@@ -169,7 +219,7 @@ export async function POST(request: NextRequest) {
       if (!updated) {
         return NextResponse.json({ success: false, error: "Notification not found" }, { status: 404 });
       }
-      const counts = await getNotificationCounts();
+      const counts = await getNotificationCounts(scope);
       return NextResponse.json({
         success: true,
         message: "Notification marked as read",
@@ -179,7 +229,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.action === "mark_read_by_ref") {
-      const orFilters: any[] = [];
+      const orFilters: Record<string, unknown>[] = [];
       if (typeof body.ref === "string" && body.ref.trim()) {
         const escapedRef = body.ref.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         orFilters.push(
@@ -197,7 +247,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (orFilters.length === 0) {
-        const counts = await getNotificationCounts();
+        const counts = await getNotificationCounts(scope);
         return NextResponse.json({ success: true, modifiedCount: 0, ...counts });
       }
 
@@ -209,7 +259,7 @@ export async function POST(request: NextRequest) {
         },
         { $set: { is_read: true, read_at: new Date() } }
       );
-      const counts = await getNotificationCounts();
+      const counts = await getNotificationCounts(scope);
       return NextResponse.json({
         success: true,
         message: "Matching notifications marked as read",
@@ -230,7 +280,7 @@ export async function POST(request: NextRequest) {
       if (!updated) {
         return NextResponse.json({ success: false, error: "Notification not found" }, { status: 404 });
       }
-      const counts = await getNotificationCounts();
+      const counts = await getNotificationCounts(scope);
       return NextResponse.json({
         success: true,
         message: "Notification marked as unread",
@@ -249,7 +299,10 @@ export async function POST(request: NextRequest) {
       for (const lead of recentLeads) {
         const leadIdStr = String(lead._id);
         const cleanPhone = lead.phone ? lead.phone.replace(/[^0-9]/g, "") : "";
-        const queryOr: any[] = [{ lead_id: leadIdStr }, { title: `New Admission Inquiry: ${lead.fullName}` }];
+        const queryOr: Record<string, unknown>[] = [
+          { lead_id: leadIdStr },
+          { title: `New Admission Inquiry: ${lead.fullName}` },
+        ];
         if (cleanPhone.length >= 6) {
           queryOr.push({ message: { $regex: cleanPhone } });
         }
@@ -268,7 +321,7 @@ export async function POST(request: NextRequest) {
             link: `/admin`,
             lead_id: leadIdStr,
             is_read: false,
-            createdAt: (lead as any).createdAt || new Date(),
+            createdAt: (lead as { createdAt?: Date }).createdAt || new Date(),
           });
           syncedCount++;
         }
@@ -286,14 +339,16 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ success: true, notification }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Notification operation failed";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   try {
     await connectDB();
+    const scope = await getNotificationScope(request);
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     const clearRead = searchParams.get("clearRead");
@@ -313,10 +368,10 @@ export async function DELETE(request: NextRequest) {
 
     if (deleteAll === "true" || body?.action === "delete_all") {
       const result = await InAppNotification.updateMany(
-        ACTIVE_NOTIFICATION_FILTER,
+        { ...ACTIVE_NOTIFICATION_FILTER, ...buildUserScopeFilter(scope) },
         { $set: { is_deleted: true, deleted_at: now } }
       );
-      const counts = await getNotificationCounts();
+      const counts = await getNotificationCounts(scope);
       return NextResponse.json({
         success: true,
         message: "All notifications deleted successfully",
@@ -327,10 +382,10 @@ export async function DELETE(request: NextRequest) {
 
     if (clearRead === "true") {
       const result = await InAppNotification.updateMany(
-        { ...ACTIVE_NOTIFICATION_FILTER, is_read: true },
+        { ...ACTIVE_NOTIFICATION_FILTER, ...buildUserScopeFilter(scope), is_read: true },
         { $set: { is_deleted: true, deleted_at: now } }
       );
-      const counts = await getNotificationCounts();
+      const counts = await getNotificationCounts(scope);
       return NextResponse.json({
         success: true,
         message: "Cleared all read notifications",
@@ -349,7 +404,7 @@ export async function DELETE(request: NextRequest) {
         { _id: { $in: validIds }, ...ACTIVE_NOTIFICATION_FILTER },
         { $set: { is_deleted: true, deleted_at: now } }
       );
-      const counts = await getNotificationCounts();
+      const counts = await getNotificationCounts(scope);
       return NextResponse.json({
         success: true,
         message: `${result.modifiedCount ?? validIds.length} selected notification(s) deleted`,
@@ -374,13 +429,14 @@ export async function DELETE(request: NextRequest) {
     if (!deleted) {
       return NextResponse.json({ success: false, error: "Notification not found" }, { status: 404 });
     }
-    const counts = await getNotificationCounts();
+    const counts = await getNotificationCounts(scope);
     return NextResponse.json({
       success: true,
       message: "Notification deleted successfully",
       ...counts,
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Notification operation failed";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }

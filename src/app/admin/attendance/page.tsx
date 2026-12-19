@@ -40,6 +40,7 @@ interface ActorInfo {
   designation: string;
   assignedCountry: string;
   isManager: boolean;
+  isSuperAdmin?: boolean;
 }
 
 interface PunchLocation {
@@ -142,6 +143,9 @@ interface MonthlyMatrixRow {
   designation: string;
   assignedCountry: string;
   baseSalary: number;
+  paidLeavePerMonth?: number;
+  paidLeaveAllowance?: number;
+  paidLeaveUsed?: number;
   daysInMonth?: number;
   payableDays?: number;
   attendanceDeduction?: number;
@@ -391,6 +395,22 @@ function AdminAttendancePageContent() {
   const [editOutTime, setEditOutTime] = useState<string>("");
   const [editNote, setEditNote] = useState<string>("");
 
+  // Super Admin Grant Paid Leave Modal
+  const [paidLeaveModalOpen, setPaidLeaveModalOpen] = useState(false);
+  const [paidLeaveUserId, setPaidLeaveUserId] = useState("");
+  const [paidLeaveDate, setPaidLeaveDate] = useState(todayDate);
+  const [paidLeaveEndDate, setPaidLeaveEndDate] = useState(todayDate);
+  const [paidLeaveType, setPaidLeaveType] = useState<
+    "Paid Leave" | "Casual" | "Sick" | "Earned" | "Half-Day" | "Work From Home"
+  >("Paid Leave");
+  const [paidLeaveReason, setPaidLeaveReason] = useState("");
+
+  // Super Admin Monthly Paid Leave Quota Modal
+  const [quotaModalOpen, setQuotaModalOpen] = useState(false);
+  const [quotaApplyAll, setQuotaApplyAll] = useState(true);
+  const [quotaUserId, setQuotaUserId] = useState("");
+  const [quotaDays, setQuotaDays] = useState<number>(1);
+
   // Live clock tick
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 1000);
@@ -601,7 +621,77 @@ function AdminAttendancePageContent() {
         setLeaveModalOpen(false);
         setLeaveReason("");
         const cnt = Number(data.count || 1);
-        notify("ok", `Leave request submitted for ${cnt} day${cnt > 1 ? "s" : ""}.`);
+        notify(
+          "ok",
+          `Leave request (${cnt} day${cnt > 1 ? "s" : ""}) sent to Super Admin for approval. It will appear on attendance once approved.`
+        );
+        await loadAttendance(true);
+      }
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  // Super Admin: Grant Paid Leave directly
+  const handleGrantPaidLeave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!paidLeaveUserId) {
+      notify("err", "Please select an employee.");
+      return;
+    }
+    setBusyAction(true);
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "admin_grant_paid_leave",
+          userId: paidLeaveUserId,
+          date: paidLeaveDate,
+          endDate: paidLeaveEndDate || paidLeaveDate,
+          leaveType: paidLeaveType,
+          reason: paidLeaveReason || `${paidLeaveType} granted by Super Admin`,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        notify("err", data.error || "Failed to grant Paid Leave");
+      } else {
+        setPaidLeaveModalOpen(false);
+        setPaidLeaveReason("");
+        notify("ok", data.message || "Paid Leave granted successfully.");
+        await loadAttendance(true);
+      }
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  // Super Admin: Set Monthly Paid Leave Quota per employee or for all active staff
+  const handleSavePaidLeaveQuota = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quotaApplyAll && !quotaUserId) {
+      notify("err", "Please select an employee or apply to all active staff.");
+      return;
+    }
+    setBusyAction(true);
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "admin_set_paid_leave_quota",
+          applyToAll: quotaApplyAll,
+          userId: quotaApplyAll ? undefined : quotaUserId,
+          paidLeavePerMonth: Math.max(0, Math.min(31, Number(quotaDays) || 0)),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        notify("err", data.error || "Failed to update paid leave quota");
+      } else {
+        setQuotaModalOpen(false);
+        notify("ok", data.message || "Monthly paid leave quota updated.");
         await loadAttendance(true);
       }
     } finally {
@@ -1616,6 +1706,39 @@ function AdminAttendancePageContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {actor?.isSuperAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstEmp = monthlyMatrix[0];
+                      setQuotaApplyAll(true);
+                      setQuotaUserId(firstEmp?.userId || teamRoster[0]?.userId || "");
+                      setQuotaDays(firstEmp?.paidLeavePerMonth ?? 1);
+                      setQuotaModalOpen(true);
+                    }}
+                    className="px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Paid Leave Quota</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaidLeaveUserId(teamRoster[0]?.userId || monthlyMatrix[0]?.userId || "");
+                      setPaidLeaveDate(selectedDate);
+                      setPaidLeaveEndDate(selectedDate);
+                      setPaidLeaveType("Paid Leave");
+                      setPaidLeaveReason("");
+                      setPaidLeaveModalOpen(true);
+                    }}
+                    className="px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Coffee className="w-3.5 h-3.5" />
+                    <span>+ Grant Paid Leave</span>
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 disabled={busyAction}
@@ -1728,6 +1851,15 @@ function AdminAttendancePageContent() {
                           </span>
                           {row.markedBy && (
                             <span className="block text-[10px] text-slate-400 mt-0.5">by {row.markedBy}</span>
+                          )}
+                          {row.leaveRequest?.approvalStatus === "Pending" && (
+                            <button
+                              type="button"
+                              onClick={() => setTab("leaves")}
+                              className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-medium cursor-pointer"
+                            >
+                              Leave Pending ({row.leaveRequest.leaveType})
+                            </button>
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-slate-700 tabular-nums">
@@ -1843,11 +1975,46 @@ function AdminAttendancePageContent() {
       {tab === "leaves" && actor?.isManager && (
         <div className="space-y-5">
           <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/40">
-              <h3 className="text-sm font-semibold text-slate-900">Pending Leave &amp; Half-Day Requests</h3>
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">
-                {pendingLeaves.length} pending
-              </span>
+            <div className="px-5 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-900">Pending Leave &amp; Half-Day Requests</h3>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">
+                  {pendingLeaves.length} pending
+                </span>
+              </div>
+              {actor?.isSuperAdmin && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstEmp = monthlyMatrix[0];
+                      setQuotaApplyAll(true);
+                      setQuotaUserId(firstEmp?.userId || teamRoster[0]?.userId || "");
+                      setQuotaDays(firstEmp?.paidLeavePerMonth ?? 1);
+                      setQuotaModalOpen(true);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Paid Leave Quota</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPaidLeaveUserId(teamRoster[0]?.userId || monthlyMatrix[0]?.userId || "");
+                      setPaidLeaveDate(selectedDate);
+                      setPaidLeaveEndDate(selectedDate);
+                      setPaidLeaveType("Paid Leave");
+                      setPaidLeaveReason("");
+                      setPaidLeaveModalOpen(true);
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Coffee className="w-3.5 h-3.5 text-sky-300" />
+                    <span>+ Grant Paid Leave</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {pendingLeaves.length === 0 ? (
@@ -1880,24 +2047,32 @@ function AdminAttendancePageContent() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        disabled={busyAction}
-                        onClick={() => handleLeaveDecision(req._id, "Approved")}
-                        className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Approve</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyAction}
-                        onClick={() => handleLeaveDecision(req._id, "Rejected")}
-                        className="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                        <span>Reject</span>
-                      </button>
+                      {actor?.isSuperAdmin ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busyAction}
+                            onClick={() => handleLeaveDecision(req._id, "Approved")}
+                            className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Approve</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyAction}
+                            onClick={() => handleLeaveDecision(req._id, "Rejected")}
+                            className="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Reject</span>
+                          </button>
+                        </>
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-medium">
+                          Super Admin approval required
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1970,7 +2145,23 @@ function AdminAttendancePageContent() {
                 Payroll-ready attendance breakdown across all active staff
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {actor?.isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const firstEmp = monthlyMatrix[0];
+                    setQuotaApplyAll(true);
+                    setQuotaUserId(firstEmp?.userId || teamRoster[0]?.userId || "");
+                    setQuotaDays(firstEmp?.paidLeavePerMonth ?? 1);
+                    setQuotaModalOpen(true);
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Set Paid Leave / Month</span>
+                </button>
+              )}
               <input
                 type="month"
                 value={selectedMonth}
@@ -1992,6 +2183,8 @@ function AdminAttendancePageContent() {
                       "Half-Day",
                       "Leave",
                       "Absent",
+                      "Paid Leave Quota/Mo",
+                      "Paid Leave Used",
                       "Payable Days",
                       "Month Days",
                       "Total Hours",
@@ -2010,6 +2203,8 @@ function AdminAttendancePageContent() {
                       m.halfDay,
                       m.onLeave,
                       m.absent,
+                      m.paidLeaveAllowance ?? m.paidLeavePerMonth ?? 0,
+                      m.paidLeaveUsed ?? 0,
                       m.payableDays ?? 0,
                       m.daysInMonth ?? 30,
                       m.totalHours,
@@ -2061,7 +2256,14 @@ function AdminAttendancePageContent() {
                     <td className="px-3 py-3.5 font-semibold text-rose-700 tabular-nums">{m.absent}</td>
                     <td className="px-3 py-3.5 font-medium text-slate-800 tabular-nums">{m.totalHours}h</td>
                     <td className="px-3 py-3.5 font-medium text-slate-800 tabular-nums">
-                      {m.payableDays ?? 0}/{m.daysInMonth ?? 30}d
+                      <div>
+                        {m.payableDays ?? 0}/{m.daysInMonth ?? 30}d
+                      </div>
+                      {((m.paidLeaveAllowance || 0) > 0 || (m.paidLeaveUsed || 0) > 0) && (
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-medium">
+                          PL: {m.paidLeaveUsed || 0}/{m.paidLeaveAllowance || 0}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 tabular-nums">
                       <p className="font-semibold text-emerald-700">
@@ -2070,6 +2272,11 @@ function AdminAttendancePageContent() {
                       <p className="text-[10.5px] text-slate-500">
                         Base ₹{Number(m.baseSalary ?? 0).toLocaleString("en-IN")}
                       </p>
+                      {((m.paidLeaveAllowance || 0) > 0 || (m.paidLeaveUsed || 0) > 0) && (
+                        <p className="text-[10px] text-emerald-700">
+                          {m.paidLeaveAllowance || 0} Paid Leave/mo
+                        </p>
+                      )}
                     </td>
                     <td className="px-3 py-3.5">
                       <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium tabular-nums">
@@ -2422,6 +2629,266 @@ function AdminAttendancePageContent() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL 4: SUPER ADMIN GRANT PAID LEAVE                    */}
+      {/* ======================================================== */}
+      {paidLeaveModalOpen && actor?.isSuperAdmin && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Grant Paid Leave (Super Admin)</h3>
+                <p className="text-[11px] text-slate-500">
+                  Approved immediately — counts as paid days in attendance &amp; payroll
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaidLeaveModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleGrantPaidLeave} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Employee *</label>
+                <select
+                  required
+                  value={paidLeaveUserId}
+                  onChange={(e) => setPaidLeaveUserId(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900"
+                >
+                  <option value="">-- Select Employee --</option>
+                  {(monthlyMatrix.length > 0 ? monthlyMatrix : teamRoster).map((emp) => (
+                    <option key={emp.userId} value={emp.userId}>
+                      {emp.name} ({emp.assignedCountry})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">From Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={paidLeaveDate}
+                    onChange={(e) => {
+                      setPaidLeaveDate(e.target.value);
+                      if (!paidLeaveEndDate || paidLeaveEndDate < e.target.value) {
+                        setPaidLeaveEndDate(e.target.value);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">To Date *</label>
+                  <input
+                    type="date"
+                    required
+                    min={paidLeaveDate}
+                    value={paidLeaveEndDate}
+                    onChange={(e) => setPaidLeaveEndDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Leave Category</label>
+                <select
+                  value={paidLeaveType}
+                  onChange={(e) =>
+                    setPaidLeaveType(
+                      e.target.value as
+                        | "Paid Leave"
+                        | "Casual"
+                        | "Sick"
+                        | "Earned"
+                        | "Half-Day"
+                        | "Work From Home"
+                    )
+                  }
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                >
+                  <option value="Paid Leave">Paid Leave (Full Pay)</option>
+                  <option value="Earned">Earned Leave (Paid)</option>
+                  <option value="Casual">Casual Leave (Paid)</option>
+                  <option value="Sick">Sick Leave (Paid)</option>
+                  <option value="Half-Day">Half-Day</option>
+                  <option value="Work From Home">Work From Home</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">Reason / Remark</label>
+                <textarea
+                  rows={2}
+                  value={paidLeaveReason}
+                  onChange={(e) => setPaidLeaveReason(e.target.value)}
+                  placeholder="e.g. Approved annual paid leave..."
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPaidLeaveModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyAction}
+                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{busyAction ? "Granting..." : "Grant Paid Leave"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL 5: SUPER ADMIN MONTHLY PAID LEAVE QUOTA POLICY     */}
+      {/* ======================================================== */}
+      {quotaModalOpen && actor?.isSuperAdmin && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">
+                  Monthly Paid Leave Quota
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Set how many chhutti days/month are covered with ₹0 salary deduction
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuotaModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePaidLeaveQuota} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Apply Policy To
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuotaApplyAll(true)}
+                    className={`px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                      quotaApplyAll
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    All Active Staff
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuotaApplyAll(false);
+                      if (!quotaUserId && monthlyMatrix[0]?.userId) {
+                        setQuotaUserId(monthlyMatrix[0].userId);
+                        setQuotaDays(monthlyMatrix[0].paidLeavePerMonth ?? 1);
+                      }
+                    }}
+                    className={`px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                      !quotaApplyAll
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    Single Employee
+                  </button>
+                </div>
+              </div>
+
+              {!quotaApplyAll && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Select Employee *
+                  </label>
+                  <select
+                    required
+                    value={quotaUserId}
+                    onChange={(e) => {
+                      const uid = e.target.value;
+                      setQuotaUserId(uid);
+                      const found = monthlyMatrix.find((m) => m.userId === uid);
+                      if (found && typeof found.paidLeavePerMonth === "number") {
+                        setQuotaDays(found.paidLeavePerMonth);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900"
+                  >
+                    <option value="">-- Select Employee --</option>
+                    {monthlyMatrix.map((emp) => (
+                      <option key={emp.userId} value={emp.userId}>
+                        {emp.name} (Current: {emp.paidLeavePerMonth ?? 0}/mo)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Paid Leaves Allowed Per Month (Days) *
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  max={31}
+                  value={quotaDays}
+                  onChange={(e) =>
+                    setQuotaDays(Math.max(0, Math.min(31, Number(e.target.value) || 0)))
+                  }
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900"
+                />
+                <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
+                  Example: Setting <strong>1</strong> allows 1 leave/absent day every month with full
+                  salary. Only chhuttis above {quotaDays} day(s) will be deducted in payroll.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setQuotaModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyAction}
+                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{busyAction ? "Saving..." : "Save Paid Leave Policy"}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

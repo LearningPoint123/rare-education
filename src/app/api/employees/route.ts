@@ -194,6 +194,7 @@ export async function POST(request: NextRequest) {
         (accountType === "partner" ? "Official Partner / Agent" : "Staff Consultant"),
       isActive: body.isActive !== undefined ? body.isActive : true,
       baseSalary: Number(body.baseSalary) || 0,
+      paidLeavePerMonth: Math.max(0, Math.min(31, Number(body.paidLeavePerMonth) || 0)),
       feeType: body.feeType || "Monthly Fixed",
       commissionRate: Number(body.commissionRate) || 0,
       assignedCountry: body.assignedCountry || "Uzbekistan",
@@ -280,6 +281,9 @@ export async function PUT(request: NextRequest) {
         user.adminViewPasswordEnc = encryptForSuperAdmin(cleanPass);
       }
       if (body.baseSalary !== undefined) user.baseSalary = Number(body.baseSalary);
+      if (body.paidLeavePerMonth !== undefined) {
+        user.paidLeavePerMonth = Math.max(0, Math.min(31, Number(body.paidLeavePerMonth) || 0));
+      }
       if (body.feeType !== undefined) user.feeType = body.feeType;
       if (body.commissionRate !== undefined) user.commissionRate = Number(body.commissionRate);
       if (body.assignedCountry !== undefined) user.assignedCountry = body.assignedCountry;

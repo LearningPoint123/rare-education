@@ -33,6 +33,8 @@ interface AttendanceSummary {
   leaveDays?: number;
   absentDays?: number;
   holidayDays?: number;
+  paidLeaveAllowance?: number;
+  paidLeaveUsed?: number;
   payableDays?: number;
   totalHours?: number;
   calculationMode?: string;
@@ -967,6 +969,11 @@ export default function AdminSalariesPage() {
                               {att.presentDays || 0}P · {att.lateDays || 0}L · {att.halfDays || 0}HD ·{" "}
                               {att.leaveDays || 0}LV · {att.absentDays || 0}AB
                             </div>
+                            {((att.paidLeaveAllowance || 0) > 0 || (att.paidLeaveUsed || 0) > 0) && (
+                              <span className="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-medium">
+                                Paid Leave: {att.paidLeaveUsed || 0}/{att.paidLeaveAllowance || 0}/mo
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <div className="text-[10px] text-slate-400">{s.paymentMode}</div>
@@ -1230,6 +1237,11 @@ export default function AdminSalariesPage() {
                               {att.presentDays}P · {att.lateDays}L · {att.halfDays}HD ·{" "}
                               {att.leaveDays}LV · {att.absentDays}AB · {att.holidayDays}H
                             </div>
+                            {((att.paidLeaveAllowance || 0) > 0 || (att.paidLeaveUsed || 0) > 0) && (
+                              <div className="text-[10px] font-medium text-emerald-700 mt-0.5">
+                                Paid Leave: {att.paidLeaveUsed || 0}/{att.paidLeaveAllowance || 0} covered
+                              </div>
+                            )}
                           </td>
                           <td className="py-2.5 px-3">
                             <input

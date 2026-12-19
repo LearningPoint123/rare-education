@@ -14,7 +14,14 @@ export type WorkMode =
   | "University Campus"
   | "Field Visit";
 
-export type LeaveType = "Casual" | "Sick" | "Earned" | "Half-Day" | "Work From Home" | "";
+export type LeaveType =
+  | "Paid Leave"
+  | "Casual"
+  | "Sick"
+  | "Earned"
+  | "Half-Day"
+  | "Work From Home"
+  | "";
 
 export interface PunchLocation {
   address: string;
@@ -161,7 +168,7 @@ const AttendanceSchema = new Schema<IAttendance>(
       requested: { type: Boolean, default: false },
       leaveType: {
         type: String,
-        enum: ["Casual", "Sick", "Earned", "Half-Day", "Work From Home", ""],
+        enum: ["Paid Leave", "Casual", "Sick", "Earned", "Half-Day", "Work From Home", ""],
         default: "",
       },
       reason: { type: String, default: "" },

@@ -20,7 +20,7 @@ import {
   UserCheck,
   Check,
   Clock,
-  Filter,
+  XCircle,
 } from "lucide-react";
 
 interface Notification {
@@ -76,24 +76,35 @@ export default function NotificationsPage() {
     if (typeof data.leadCount === "number") setLeadCount(data.leadCount);
   };
 
+  const applyLoadedNotifications = (data: {
+    success?: boolean;
+    notifications?: Notification[];
+    unreadCount?: number;
+    readCount?: number;
+    totalCount?: number;
+    leadCount?: number;
+  }) => {
+    if (data.success && Array.isArray(data.notifications)) {
+      setNotifications(data.notifications);
+      const validIdSet = new Set(data.notifications.map((n: Notification) => n._id));
+      setSelectedIds((prev) => prev.filter((id) => validIdSet.has(id)));
+      const computedUnread = data.notifications.filter((n: Notification) => !n.is_read).length;
+      const computedRead = data.notifications.filter((n: Notification) => n.is_read).length;
+      const nextUnread = typeof data.unreadCount === "number" ? data.unreadCount : computedUnread;
+      setUnreadCount(nextUnread);
+      setReadCount(typeof data.readCount === "number" ? data.readCount : computedRead);
+      setTotalCount(typeof data.totalCount === "number" ? data.totalCount : data.notifications.length);
+      setLeadCount(data.leadCount || 0);
+      broadcastUnreadCount(nextUnread);
+    }
+  };
+
   const loadNotifications = async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" });
       const data = await res.json();
-      if (data.success && Array.isArray(data.notifications)) {
-        setNotifications(data.notifications);
-        const validIdSet = new Set(data.notifications.map((n: Notification) => n._id));
-        setSelectedIds((prev) => prev.filter((id) => validIdSet.has(id)));
-        const computedUnread = data.notifications.filter((n: Notification) => !n.is_read).length;
-        const computedRead = data.notifications.filter((n: Notification) => n.is_read).length;
-        const nextUnread = typeof data.unreadCount === "number" ? data.unreadCount : computedUnread;
-        setUnreadCount(nextUnread);
-        setReadCount(typeof data.readCount === "number" ? data.readCount : computedRead);
-        setTotalCount(typeof data.totalCount === "number" ? data.totalCount : data.notifications.length);
-        setLeadCount(data.leadCount || 0);
-        broadcastUnreadCount(nextUnread);
-      }
+      applyLoadedNotifications(data);
     } catch (err) {
       console.error("Failed to load notifications:", err);
     } finally {
@@ -102,7 +113,21 @@ export default function NotificationsPage() {
   };
 
   useEffect(() => {
-    loadNotifications();
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/notifications", { cache: "no-store" });
+        const data = await res.json();
+        if (!cancelled) applyLoadedNotifications(data);
+      } catch (err) {
+        console.error("Failed to load notifications:", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSyncLeads = async () => {
@@ -278,6 +303,33 @@ export default function NotificationsPage() {
       console.error(err);
     } finally {
       setBulkDeleting(false);
+    }
+  };
+
+  const handleLeaveDecisionFromNotif = async (
+    notif: Notification,
+    decision: "Approved" | "Rejected"
+  ) => {
+    if (!notif.lead_id) return;
+    setBusyId(notif._id);
+    try {
+      const res = await fetch(`/api/attendance/${notif.lead_id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approvalDecision: decision }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setStatusMessage(`Leave request ${decision.toLowerCase()} successfully.`);
+        await loadNotifications();
+      } else {
+        setStatusMessage(data.error || "Could not update leave request.");
+      }
+    } catch {
+      setStatusMessage("Network error updating leave request.");
+    } finally {
+      setBusyId(null);
+      setTimeout(() => setStatusMessage(null), 4000);
     }
   };
 
@@ -707,6 +759,11 @@ export default function NotificationsPage() {
                             <span>Website Lead</span>
                           </span>
                         )}
+                        {item.type === "leave_request" && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                            <span>Leave Request</span>
+                          </span>
+                        )}
                         {!item.is_read && (
                           <span className="inline-block w-2 h-2 rounded-full bg-rose-500" title="Unread" />
                         )}
@@ -750,11 +807,37 @@ export default function NotificationsPage() {
                             <span>
                               {item.link.startsWith("/admin/university-fees")
                                 ? "Open University Fees"
+                                : item.link.includes("/admin/attendance")
+                                ? "Open Leave Approvals"
                                 : "View in Directory"}
                             </span>
                             <ArrowRight className="w-3 h-3" />
                           </Link>
                         ) : null}
+
+                        {/* Quick Approve / Reject directly on Leave Request Notifications */}
+                        {item.type === "leave_request" && item.lead_id && !item.is_read && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={busyId === item._id}
+                              onClick={() => handleLeaveDecisionFromNotif(item, "Approved")}
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Approve Leave</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === item._id}
+                              onClick={() => handleLeaveDecisionFromNotif(item, "Rejected")}
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Reject</span>
+                            </button>
+                          </>
+                        )}
 
                         {/* WhatsApp Contact Button */}
                         {isLead && waPhone && (

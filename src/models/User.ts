@@ -15,6 +15,7 @@ export interface IUser extends Document {
   avatar?: string;
   // Employee Fee & Compensation Setup
   baseSalary?: number;
+  paidLeavePerMonth?: number;
   feeType?: "Monthly Fixed" | "Commission / Per Admission" | "Hybrid (Fixed + Commission)" | "Per Student Support Fee";
   commissionRate?: number;
   assignedCountry?: string;
@@ -98,6 +99,12 @@ const UserSchema = new Schema<IUser>(
       type: Number,
       default: 0,
       min: 0,
+    },
+    paidLeavePerMonth: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 31,
     },
     feeType: {
       type: String,

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Attendance from "@/models/Attendance";
 import ActivityLog from "@/models/ActivityLog";
+import InAppNotification from "@/models/InAppNotification";
 import {
   getAuthenticatedActor,
   calculateWorkHours,
@@ -51,8 +52,14 @@ export async function PATCH(
       );
     }
 
-    // Approve / Reject Leave Request
+    // Approve / Reject Leave Request (Super Admin only)
     if (body.approvalDecision === "Approved" || body.approvalDecision === "Rejected") {
+      if (!actor.isSuperAdmin) {
+        return NextResponse.json(
+          { success: false, error: "Only Super Admin can approve or reject leave requests." },
+          { status: 403 }
+        );
+      }
       record.leaveRequest.approvalStatus = body.approvalDecision;
       record.leaveRequest.reviewedBy = actor.name;
       record.leaveRequest.reviewedAt = new Date();
@@ -73,6 +80,23 @@ export async function PATCH(
       }
       record.updatedByName = actor.name;
       await record.save();
+
+      // Mark Super Admin's leave notification read and notify the employee
+      try {
+        await InAppNotification.updateMany(
+          { type: "leave_request", lead_id: String(record._id), is_read: { $ne: true } },
+          { $set: { is_read: true, read_at: new Date() } }
+        );
+        await InAppNotification.create({
+          user_email: record.userEmail,
+          type: body.approvalDecision === "Approved" ? "approved" : "rejected",
+          title: `Leave Request ${body.approvalDecision} (${record.date})`,
+          message: `Super Admin ${actor.name} has ${body.approvalDecision.toLowerCase()} your ${record.leaveRequest.leaveType || "Leave"} request for ${record.date}.`,
+          link: "/admin/attendance",
+          lead_id: String(record._id),
+          is_read: false,
+        });
+      } catch {}
 
       try {
         await ActivityLog.create({

@@ -9,6 +9,8 @@ export interface IAttendanceSnapshot {
   leaveDays: number;
   absentDays: number;
   holidayDays: number;
+  paidLeaveAllowance?: number;
+  paidLeaveUsed?: number;
   payableDays: number;
   totalHours: number;
   calculationMode: "pro_rata" | "absence_deduction" | "manual";
@@ -153,6 +155,8 @@ const StaffSalarySchema = new Schema<IStaffSalary>(
       leaveDays: { type: Number, default: 0 },
       absentDays: { type: Number, default: 0 },
       holidayDays: { type: Number, default: 0 },
+      paidLeaveAllowance: { type: Number, default: 0 },
+      paidLeaveUsed: { type: Number, default: 0 },
       payableDays: { type: Number, default: 0 },
       totalHours: { type: Number, default: 0 },
       calculationMode: {

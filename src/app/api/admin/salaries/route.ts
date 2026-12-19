@@ -66,11 +66,13 @@ export async function GET(req: NextRequest) {
       const preview = employees.map((emp) => {
         const uid = String(emp._id);
         const base = Number(emp.baseSalary || 0);
+        const paidLeaveAllowance = Number(emp.paidLeavePerMonth || 0);
         const calc = computeAttendancePayroll({
           monthKey,
           baseSalary: base,
           records: attByUser.get(uid) || [],
           mode,
+          paidLeaveAllowance,
         });
         const netSalary = Math.max(0, calc.earnedBaseSalary);
         const existing = existingByEmp.get(uid);
@@ -100,6 +102,8 @@ export async function GET(req: NextRequest) {
             leaveDays: calc.leaveDays,
             absentDays: calc.absentDays,
             holidayDays: calc.holidayDays,
+            paidLeaveAllowance: calc.paidLeaveAllowance,
+            paidLeaveUsed: calc.paidLeaveUsed,
             payableDays: calc.payableDays,
             totalHours: calc.totalHours,
             calculationMode: calc.calculationMode,
@@ -237,11 +241,13 @@ export async function POST(req: NextRequest) {
         itemsToProcess = employees.map((emp) => {
           const uid = String(emp._id);
           const base = Number(emp.baseSalary || 0);
+          const paidLeaveAllowance = Number(emp.paidLeavePerMonth || 0);
           const calc = computeAttendancePayroll({
             monthKey,
             baseSalary: base,
             records: attByUser.get(uid) || [],
             mode,
+            paidLeaveAllowance,
           });
           return {
             employeeId: uid,
@@ -264,6 +270,8 @@ export async function POST(req: NextRequest) {
               leaveDays: calc.leaveDays,
               absentDays: calc.absentDays,
               holidayDays: calc.holidayDays,
+              paidLeaveAllowance: calc.paidLeaveAllowance,
+              paidLeaveUsed: calc.paidLeaveUsed,
               payableDays: calc.payableDays,
               totalHours: calc.totalHours,
               calculationMode: calc.calculationMode,
@@ -384,13 +392,17 @@ export async function POST(req: NextRequest) {
     let attendanceSummary = body.attendanceSummary;
     if (!attendanceSummary && body.employeeId && body.month && body.year) {
       const monthKey = getMonthKeyFromNameYear(body.month, Number(body.year));
-      const recs = await Attendance.find({ userId: body.employeeId, month: monthKey }).lean();
+      const [recs, empDoc] = await Promise.all([
+        Attendance.find({ userId: body.employeeId, month: monthKey }).lean(),
+        User.findById(body.employeeId).select("paidLeavePerMonth").lean(),
+      ]);
       if (recs.length > 0) {
         const calc = computeAttendancePayroll({
           monthKey,
           baseSalary,
           records: recs,
           mode: "pro_rata",
+          paidLeaveAllowance: Number(empDoc?.paidLeavePerMonth || 0),
         });
         attendanceSummary = {
           monthKey: calc.monthKey,
@@ -401,6 +413,8 @@ export async function POST(req: NextRequest) {
           leaveDays: calc.leaveDays,
           absentDays: calc.absentDays,
           holidayDays: calc.holidayDays,
+          paidLeaveAllowance: calc.paidLeaveAllowance,
+          paidLeaveUsed: calc.paidLeaveUsed,
           payableDays: calc.payableDays,
           totalHours: calc.totalHours,
           calculationMode: "manual",

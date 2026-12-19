@@ -13,6 +13,7 @@ export interface AuthenticatedActor {
   assignedCountry: string;
   permissions: string[];
   isManager: boolean;
+  isSuperAdmin: boolean;
 }
 
 /** Returns YYYY-MM-DD in Asia/Kolkata (+05:30) */
@@ -67,8 +68,9 @@ export async function getAuthenticatedActor(
       ? Array.from(liveUser.permissions, (p) => String(p))
       : [];
 
+  const isSuperAdmin = liveUser.role === "admin";
   const isManager =
-    liveUser.role === "admin" ||
+    isSuperAdmin ||
     hasPermission(liveUser.role, permissions, "attendance") ||
     hasPermission(liveUser.role, permissions, "employees");
 
@@ -81,6 +83,7 @@ export async function getAuthenticatedActor(
     assignedCountry: liveUser.assignedCountry || "Uzbekistan",
     permissions,
     isManager,
+    isSuperAdmin,
   };
 }
 

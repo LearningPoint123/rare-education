@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import Attendance from "@/models/Attendance";
 import User from "@/models/User";
 import ActivityLog from "@/models/ActivityLog";
+import InAppNotification from "@/models/InAppNotification";
 import {
   getAuthenticatedActor,
   getISTDateString,
@@ -135,6 +136,15 @@ async function resolveLocationData(
   };
 }
 
+function isPendingUnpunchedLeave(rec?: AttendanceRecordLean | null): boolean {
+  return Boolean(
+    rec &&
+      !rec.checkInTime &&
+      rec.leaveRequest?.requested &&
+      rec.leaveRequest?.approvalStatus === "Pending"
+  );
+}
+
 function summarizeRecords(records: AttendanceRecordLean[]) {
   let present = 0;
   let late = 0;
@@ -145,11 +155,14 @@ function summarizeRecords(records: AttendanceRecordLean[]) {
   let totalHours = 0;
 
   for (const r of records) {
+    if (isPendingUnpunchedLeave(r)) continue;
     if (r.status === "Present") present += 1;
     else if (r.status === "Late") late += 1;
     else if (r.status === "Half-Day") halfDay += 1;
-    else if (r.status === "On Leave") onLeave += 1;
-    else if (r.status === "Absent") absent += 1;
+    else if (r.status === "On Leave") {
+      if (r.leaveRequest?.approvalStatus !== "Rejected") onLeave += 1;
+      else absent += 1;
+    } else if (r.status === "Absent") absent += 1;
     else if (r.status === "Holiday") holiday += 1;
     totalHours += Number(r.workHours || 0);
   }
@@ -213,17 +226,18 @@ export async function GET(request: NextRequest) {
       if (!targetUser) {
         return NextResponse.json({ success: false, error: "Employee not found" }, { status: 404 });
       }
+      const filteredUserRecords = userMonthRecords.filter((r) => !isPendingUnpunchedLeave(r));
       return NextResponse.json({
         success: true,
         employee: targetUser,
         selectedMonth,
-        records: userMonthRecords,
-        summary: summarizeRecords(userMonthRecords),
+        records: filteredUserRecords,
+        summary: summarizeRecords(filteredUserRecords),
       });
     }
 
     // Always include logged-in user's own today punch, monthly logs & upcoming/pending leaves
-    const [myTodayRecord, myMonthlyRecords, myLeaveHistory] = await Promise.all([
+    const [rawTodayRecord, rawMonthlyRecords, myLeaveHistory] = await Promise.all([
       Attendance.findOne({ userId: actor.id, date: todayDate }).lean(),
       Attendance.find({ userId: actor.id, month: selectedMonth }).sort({ date: -1 }).lean(),
       Attendance.find({
@@ -235,6 +249,8 @@ export async function GET(request: NextRequest) {
         .lean(),
     ]);
 
+    const myTodayRecord = isPendingUnpunchedLeave(rawTodayRecord) ? null : rawTodayRecord;
+    const myMonthlyRecords = rawMonthlyRecords.filter((r) => !isPendingUnpunchedLeave(r));
     const mySummary = summarizeRecords(myMonthlyRecords);
 
     if (scope !== "team" || !actor.isManager) {
@@ -250,6 +266,7 @@ export async function GET(request: NextRequest) {
           designation: actor.designation,
           assignedCountry: actor.assignedCountry,
           isManager: actor.isManager,
+          isSuperAdmin: actor.isSuperAdmin,
         },
         myTodayRecord,
         myMonthlyRecords,
@@ -291,6 +308,7 @@ export async function GET(request: NextRequest) {
     let teamDailyRoster = activeStaff.map((emp) => {
       const uid = String(emp._id);
       const rec = dayRecordByUser.get(uid);
+      const pendingOnly = isPendingUnpunchedLeave(rec);
       return {
         userId: uid,
         name: emp.name,
@@ -301,14 +319,14 @@ export async function GET(request: NextRequest) {
         assignedUniversity: emp.assignedUniversity || "",
         attendanceId: rec ? String(rec._id) : null,
         date: selectedDate,
-        status: rec ? rec.status : "Not Marked",
-        workMode: rec ? rec.workMode : "Office",
-        checkInTime: rec?.checkInTime || null,
-        checkOutTime: rec?.checkOutTime || null,
-        workHours: rec?.workHours || 0,
-        isLate: Boolean(rec?.isLate),
+        status: !rec || pendingOnly ? "Not Marked" : rec.status,
+        workMode: !rec || pendingOnly ? "Office" : rec.workMode,
+        checkInTime: pendingOnly ? null : rec?.checkInTime || null,
+        checkOutTime: pendingOnly ? null : rec?.checkOutTime || null,
+        workHours: pendingOnly ? 0 : rec?.workHours || 0,
+        isLate: pendingOnly ? false : Boolean(rec?.isLate),
         note: rec?.note || "",
-        markedBy: rec?.markedBy || "",
+        markedBy: pendingOnly ? "" : rec?.markedBy || "",
         checkInIp: rec?.checkInIp || "",
         checkOutIp: rec?.checkOutIp || "",
         checkInLocation: rec?.checkInLocation || null,
@@ -340,7 +358,7 @@ export async function GET(request: NextRequest) {
     const fullDayMetrics = activeStaff.reduce(
       (acc, emp) => {
         const rec = dayRecordByUser.get(String(emp._id));
-        if (!rec) {
+        if (!rec || isPendingUnpunchedLeave(rec)) {
           acc.notMarked += 1;
         } else if (rec.status === "Present") {
           acc.present += 1;
@@ -387,11 +405,13 @@ export async function GET(request: NextRequest) {
       const userRecs = monthByUser.get(uid) || [];
       const summary = summarizeRecords(userRecs);
       const baseSalary = Number(emp.baseSalary || 0);
+      const paidLeavePerMonth = Number(emp.paidLeavePerMonth || 0);
       const payrollCalc = computeAttendancePayroll({
         monthKey: selectedMonth,
         baseSalary,
         records: userRecs,
         mode: "pro_rata",
+        paidLeaveAllowance: paidLeavePerMonth,
       });
       return {
         userId: uid,
@@ -400,6 +420,9 @@ export async function GET(request: NextRequest) {
         designation: emp.designation || "Staff",
         assignedCountry: emp.assignedCountry || "India",
         baseSalary,
+        paidLeavePerMonth,
+        paidLeaveAllowance: payrollCalc.paidLeaveAllowance,
+        paidLeaveUsed: payrollCalc.paidLeaveUsed,
         daysInMonth: payrollCalc.daysInMonth,
         payableDays: payrollCalc.payableDays,
         attendanceDeduction: payrollCalc.attendanceDeduction,
@@ -421,6 +444,7 @@ export async function GET(request: NextRequest) {
         designation: actor.designation,
         assignedCountry: actor.assignedCountry,
         isManager: actor.isManager,
+        isSuperAdmin: actor.isSuperAdmin,
       },
       myTodayRecord,
       myMonthlyRecords,
@@ -609,46 +633,64 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const status =
-        leaveType === "Half-Day"
-          ? "Half-Day"
-          : leaveType === "Work From Home"
-          ? "Present"
-          : "On Leave";
-      const workMode = leaveType === "Work From Home" ? "Remote / WFH" : "Office";
-
       const createdRecords = [];
       for (const targetDate of dateList) {
-        const record = await Attendance.findOneAndUpdate(
-          { userId: actor.id, date: targetDate },
-          {
-            $set: {
-              userName: actor.name,
-              userEmail: actor.email,
-              designation: actor.designation,
-              assignedCountry: actor.assignedCountry,
-              date: targetDate,
-              month: getMonthFromDate(targetDate),
-              status,
-              workMode,
-              note: reason,
-              markedBy: "Self",
-              updatedByName: actor.name,
-              checkInIp: clientIp,
-              leaveRequest: {
-                requested: true,
-                leaveType,
-                reason,
-                approvalStatus: "Pending",
-                reviewedBy: "",
-                reviewedAt: null,
+        const existingRec = await Attendance.findOne({ userId: actor.id, date: targetDate }).lean();
+        const leavePayload = {
+          requested: true,
+          leaveType,
+          reason,
+          approvalStatus: "Pending" as const,
+          reviewedBy: "",
+          reviewedAt: null,
+        };
+        const record = existingRec?.checkInTime
+          ? await Attendance.findOneAndUpdate(
+              { userId: actor.id, date: targetDate },
+              {
+                $set: {
+                  updatedByName: actor.name,
+                  leaveRequest: leavePayload,
+                },
               },
-            },
-          },
-          { upsert: true, new: true }
-        );
-        createdRecords.push(record);
+              { new: true }
+            )
+          : await Attendance.findOneAndUpdate(
+              { userId: actor.id, date: targetDate },
+              {
+                $set: {
+                  userName: actor.name,
+                  userEmail: actor.email,
+                  designation: actor.designation,
+                  assignedCountry: actor.assignedCountry,
+                  date: targetDate,
+                  month: getMonthFromDate(targetDate),
+                  status: "On Leave",
+                  workMode: leaveType === "Work From Home" ? "Remote / WFH" : "Office",
+                  note: reason,
+                  markedBy: "Self",
+                  updatedByName: actor.name,
+                  checkInIp: clientIp,
+                  leaveRequest: leavePayload,
+                },
+              },
+              { upsert: true, new: true }
+            );
+        if (record) createdRecords.push(record);
       }
+
+      const dateRangeLabel = `${startDate}${endDate !== startDate ? ` to ${endDate}` : ""}`;
+      try {
+        await InAppNotification.create({
+          user_email: "__super_admin__",
+          type: "leave_request",
+          title: `Leave Request: ${actor.name} (${leaveType})`,
+          message: `${actor.name} (${actor.designation} • ${actor.assignedCountry}) requested ${leaveType} for ${dateList.length} day${dateList.length > 1 ? "s" : ""} (${dateRangeLabel}). Reason: ${reason}`,
+          link: "/admin/attendance?tab=leaves",
+          lead_id: String(createdRecords[0]?._id || ""),
+          is_read: false,
+        });
+      } catch {}
 
       try {
         await ActivityLog.create({
@@ -657,7 +699,7 @@ export async function POST(request: NextRequest) {
           action: "leave_requested",
           module: "attendance",
           record_id: String(createdRecords[0]?._id || ""),
-          description: `${actor.name} applied for ${leaveType} (${dateList.length} day${dateList.length > 1 ? "s" : ""}: ${startDate}${endDate !== startDate ? ` to ${endDate}` : ""})`,
+          description: `${actor.name} applied for ${leaveType} (${dateList.length} day${dateList.length > 1 ? "s" : ""}: ${dateRangeLabel})`,
           ip_address: clientIp,
         });
       } catch {}
@@ -670,6 +712,181 @@ export async function POST(request: NextRequest) {
         },
         { status: 201 }
       );
+    }
+
+    // 3B. SUPER ADMIN GRANT PAID LEAVE DIRECTLY (Single or Multi-day)
+    if (action === "admin_grant_paid_leave") {
+      if (!actor.isSuperAdmin) {
+        return NextResponse.json(
+          { success: false, error: "Super Admin permission required to grant Paid Leave." },
+          { status: 403 }
+        );
+      }
+      const targetUserId = body.userId;
+      const startDate = typeof body.date === "string" && body.date ? body.date : todayDate;
+      const endDate = typeof body.endDate === "string" && body.endDate ? body.endDate : startDate;
+      const leaveType = body.leaveType || "Paid Leave";
+      const reason =
+        typeof body.reason === "string" && body.reason.trim()
+          ? body.reason.trim()
+          : `${leaveType} granted by ${actor.name}`;
+
+      if (!targetUserId) {
+        return NextResponse.json({ success: false, error: "Employee is required." }, { status: 400 });
+      }
+      const targetUser = await User.findById(targetUserId).select("-password").lean();
+      if (!targetUser) {
+        return NextResponse.json({ success: false, error: "Employee not found." }, { status: 404 });
+      }
+
+      const dateList = getISTDateRange(startDate, endDate);
+      if (dateList.length === 0) {
+        return NextResponse.json(
+          { success: false, error: "End date must be on or after start date." },
+          { status: 400 }
+        );
+      }
+
+      const now = new Date();
+      const targetStatus =
+        leaveType === "Half-Day"
+          ? "Half-Day"
+          : leaveType === "Work From Home"
+          ? "Present"
+          : "On Leave";
+      const targetWorkMode = leaveType === "Work From Home" ? "Remote / WFH" : "Office";
+
+      const grantedRecords = [];
+      for (const targetDate of dateList) {
+        const record = await Attendance.findOneAndUpdate(
+          { userId: targetUser._id, date: targetDate },
+          {
+            $set: {
+              userName: targetUser.name,
+              userEmail: targetUser.email,
+              designation: targetUser.designation || "Staff",
+              assignedCountry: targetUser.assignedCountry || "India",
+              date: targetDate,
+              month: getMonthFromDate(targetDate),
+              status: targetStatus,
+              workMode: targetWorkMode,
+              isLate: false,
+              checkInTime: null,
+              checkOutTime: null,
+              workHours: 0,
+              note: reason,
+              markedBy: "Admin",
+              updatedByName: actor.name,
+              leaveRequest: {
+                requested: true,
+                leaveType,
+                reason,
+                approvalStatus: "Approved",
+                reviewedBy: actor.name,
+                reviewedAt: now,
+              },
+            },
+          },
+          { upsert: true, new: true }
+        );
+        grantedRecords.push(record);
+      }
+
+      const dateRangeLabel = `${startDate}${endDate !== startDate ? ` to ${endDate}` : ""}`;
+      try {
+        await InAppNotification.create({
+          user_email: targetUser.email,
+          type: "approved",
+          title: `${leaveType} Granted (${dateRangeLabel})`,
+          message: `Super Admin ${actor.name} granted you ${dateList.length} day${dateList.length > 1 ? "s" : ""} of ${leaveType} (${dateRangeLabel}). Note: ${reason}`,
+          link: "/admin/attendance",
+          lead_id: String(grantedRecords[0]?._id || ""),
+          is_read: false,
+        });
+      } catch {}
+
+      try {
+        await ActivityLog.create({
+          user_name: actor.name,
+          user_email: actor.email,
+          action: "paid_leave_granted",
+          module: "attendance",
+          record_id: String(grantedRecords[0]?._id || ""),
+          description: `${actor.name} granted ${leaveType} to ${targetUser.name} (${dateRangeLabel})`,
+          ip_address: clientIp,
+        });
+      } catch {}
+
+      return NextResponse.json(
+        {
+          success: true,
+          count: grantedRecords.length,
+          message: `Granted ${dateList.length} day(s) of ${leaveType} to ${targetUser.name}.`,
+        },
+        { status: 201 }
+      );
+    }
+
+    // 3C. SUPER ADMIN SET MONTHLY PAID LEAVE ALLOWANCE (Single employee or All active staff)
+    if (action === "admin_set_paid_leave_quota") {
+      if (!actor.isSuperAdmin) {
+        return NextResponse.json(
+          { success: false, error: "Super Admin permission required to configure Paid Leave quota." },
+          { status: 403 }
+        );
+      }
+      const paidLeaves = Math.max(0, Math.min(31, Number(body.paidLeavePerMonth) || 0));
+      const applyToAll = Boolean(body.applyToAll);
+
+      if (applyToAll) {
+        const res = await User.updateMany(
+          { isActive: { $ne: false }, accountType: { $ne: "partner" } },
+          { $set: { paidLeavePerMonth: paidLeaves } }
+        );
+        try {
+          await ActivityLog.create({
+            user_name: actor.name,
+            user_email: actor.email,
+            action: "paid_leave_quota_updated",
+            module: "attendance",
+            description: `${actor.name} set monthly Paid Leave allowance to ${paidLeaves} day(s)/month for all active staff`,
+            ip_address: clientIp,
+          });
+        } catch {}
+        return NextResponse.json({
+          success: true,
+          updatedCount: res.modifiedCount ?? 0,
+          message: `Monthly Paid Leave allowance set to ${paidLeaves} day(s)/month for all active staff.`,
+        });
+      }
+
+      const targetUserId = body.userId;
+      if (!targetUserId) {
+        return NextResponse.json({ success: false, error: "Employee is required." }, { status: 400 });
+      }
+      const updatedUser = await User.findByIdAndUpdate(
+        targetUserId,
+        { $set: { paidLeavePerMonth: paidLeaves } },
+        { new: true }
+      ).lean();
+      if (!updatedUser) {
+        return NextResponse.json({ success: false, error: "Employee not found." }, { status: 404 });
+      }
+      try {
+        await ActivityLog.create({
+          user_name: actor.name,
+          user_email: actor.email,
+          action: "paid_leave_quota_updated",
+          module: "attendance",
+          record_id: String(updatedUser._id),
+          description: `${actor.name} set monthly Paid Leave allowance to ${paidLeaves} day(s)/month for ${updatedUser.name}`,
+          ip_address: clientIp,
+        });
+      } catch {}
+      return NextResponse.json({
+        success: true,
+        message: `${updatedUser.name}'s monthly Paid Leave allowance updated to ${paidLeaves} day(s)/month.`,
+      });
     }
 
     // Manager-only actions
