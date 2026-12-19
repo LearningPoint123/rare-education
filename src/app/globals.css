@@ -473,6 +473,14 @@ h3.heading-tiempos-card-white,
   color: #64748b !important;
 }
 
+.admin-font-clear .hover\:text-white:hover,
+.admin-font-clear button.hover\:text-white:hover,
+.admin-font-clear a.hover\:text-white:hover,
+.admin-font-clear [class*="hover:"][class*="text-white"]:hover,
+.admin-font-clear [class*="hover:"][class*="text-white"]:hover * {
+  color: #ffffff !important;
+}
+
 /* User Logo Height Rule: sm screen (min-width: 40rem) height 60px */
 @media (min-width: 40rem) {
   .sm\:h-\[100px\] {

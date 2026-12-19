@@ -16,6 +16,14 @@ export type WorkMode =
 
 export type LeaveType = "Casual" | "Sick" | "Earned" | "Half-Day" | "Work From Home" | "";
 
+export interface PunchLocation {
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  source: "GPS" | "Manual" | "IP" | "";
+}
+
 export interface IAttendance extends Document {
   userId: mongoose.Types.ObjectId;
   userName: string;
@@ -34,6 +42,9 @@ export interface IAttendance extends Document {
   markedBy: "Self" | "Admin" | "System";
   updatedByName: string;
   checkInIp: string;
+  checkOutIp: string;
+  checkInLocation?: PunchLocation;
+  checkOutLocation?: PunchLocation;
   leaveRequest: {
     requested: boolean;
     leaveType: LeaveType;
@@ -127,6 +138,24 @@ const AttendanceSchema = new Schema<IAttendance>(
     checkInIp: {
       type: String,
       default: "",
+    },
+    checkOutIp: {
+      type: String,
+      default: "",
+    },
+    checkInLocation: {
+      address: { type: String, default: "" },
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+      accuracy: { type: Number, default: null },
+      source: { type: String, enum: ["GPS", "Manual", "IP", ""], default: "" },
+    },
+    checkOutLocation: {
+      address: { type: String, default: "" },
+      latitude: { type: Number, default: null },
+      longitude: { type: Number, default: null },
+      accuracy: { type: Number, default: null },
+      source: { type: String, enum: ["GPS", "Manual", "IP", ""], default: "" },
     },
     leaveRequest: {
       requested: { type: Boolean, default: false },

@@ -6,14 +6,136 @@ import ActivityLog from "@/models/ActivityLog";
 import {
   getAuthenticatedActor,
   getISTDateString,
+  getISTDateRange,
   getISTMinutesOfDay,
   getMonthFromDate,
   calculateWorkHours,
   getClientIp,
   parseDateAndTime,
 } from "@/lib/attendanceUtils";
+import { computeAttendancePayroll } from "@/lib/payrollUtils";
 
-function summarizeRecords(records: any[]) {
+interface PunchLocationData {
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  source: "GPS" | "Manual" | "IP" | "";
+}
+
+interface AttendanceRecordLean {
+  status?: string;
+  workHours?: number;
+  userId?: unknown;
+  checkInTime?: Date | null;
+  checkOutTime?: Date | null;
+  isLate?: boolean;
+  workMode?: string;
+  note?: string;
+  markedBy?: string;
+  checkInIp?: string;
+  checkOutIp?: string;
+  checkInLocation?: PunchLocationData;
+  checkOutLocation?: PunchLocationData;
+  leaveRequest?: {
+    requested?: boolean;
+    leaveType?: string;
+    reason?: string;
+    approvalStatus?: string;
+    reviewedBy?: string;
+  };
+}
+
+async function reverseGeocodeCoords(lat: number, lng: number): Promise<string> {
+  try {
+    const geoRes = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16`,
+      {
+        headers: { "User-Agent": "RareEducationERP/1.0" },
+        signal: AbortSignal.timeout(2500),
+      }
+    );
+    if (geoRes.ok) {
+      const geoJson = (await geoRes.json()) as {
+        display_name?: string;
+        address?: Record<string, string>;
+      };
+      const a = geoJson.address || {};
+      const parts = [
+        a.suburb || a.neighbourhood || a.road || a.town || a.village,
+        a.city || a.state_district || a.county,
+        a.state,
+        a.country,
+      ].filter(Boolean);
+      const formatted =
+        parts.length > 0
+          ? parts.slice(0, 3).join(", ")
+          : (geoJson.display_name || "").split(",").slice(0, 3).join(", ").trim();
+      if (formatted) return formatted;
+    }
+  } catch {
+    // Fallback to coordinates
+  }
+  return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+}
+
+async function resolveLocationData(
+  rawLoc: unknown,
+  clientIp: string
+): Promise<PunchLocationData> {
+  const input =
+    rawLoc && typeof rawLoc === "object" ? (rawLoc as Record<string, unknown>) : {};
+  const manualAddress =
+    typeof input.address === "string" ? input.address.trim() : "";
+  const lat =
+    typeof input.latitude === "number" && Number.isFinite(input.latitude)
+      ? input.latitude
+      : null;
+  const lng =
+    typeof input.longitude === "number" && Number.isFinite(input.longitude)
+      ? input.longitude
+      : null;
+  const accuracy =
+    typeof input.accuracy === "number" && Number.isFinite(input.accuracy)
+      ? Math.round(input.accuracy)
+      : null;
+
+  if (lat !== null && lng !== null) {
+    const resolvedAddress = manualAddress || (await reverseGeocodeCoords(lat, lng));
+    return {
+      address: resolvedAddress,
+      latitude: lat,
+      longitude: lng,
+      accuracy,
+      source: "GPS",
+    };
+  }
+
+  if (manualAddress) {
+    return {
+      address: manualAddress,
+      latitude: null,
+      longitude: null,
+      accuracy: null,
+      source: "Manual",
+    };
+  }
+
+  const isLocal = clientIp === "::1" || clientIp === "127.0.0.1";
+  return {
+    address: isLocal
+      ? "Localhost (GPS not shared)"
+      : clientIp
+      ? `IP ${clientIp}`
+      : "Location not shared",
+    latitude: null,
+    longitude: null,
+    accuracy: null,
+    source: "IP",
+  };
+}
+
+function summarizeRecords(records: AttendanceRecordLean[]) {
   let present = 0;
   let late = 0;
   let halfDay = 0;
@@ -60,6 +182,17 @@ export async function GET(request: NextRequest) {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
+    const geocodeLat = searchParams.get("geocodeLat");
+    const geocodeLng = searchParams.get("geocodeLng");
+    if (geocodeLat && geocodeLng) {
+      const latNum = Number(geocodeLat);
+      const lngNum = Number(geocodeLng);
+      if (Number.isFinite(latNum) && Number.isFinite(lngNum)) {
+        const address = await reverseGeocodeCoords(latNum, lngNum);
+        return NextResponse.json({ success: true, address, latitude: latNum, longitude: lngNum });
+      }
+    }
+
     const todayDate = getISTDateString();
     const selectedDate = searchParams.get("date") || todayDate;
     const selectedMonth = searchParams.get("month") || getMonthFromDate(selectedDate);
@@ -67,11 +200,39 @@ export async function GET(request: NextRequest) {
     const countryFilter = searchParams.get("country") || "All";
     const statusFilter = searchParams.get("status") || "All";
     const search = (searchParams.get("search") || "").trim().toLowerCase();
+    const targetUserId = searchParams.get("userId") || "";
 
-    // Always include logged-in user's own today punch & monthly logs
-    const [myTodayRecord, myMonthlyRecords] = await Promise.all([
+    // Optional manager request for one specific employee's monthly logs
+    if (targetUserId && actor.isManager) {
+      const [targetUser, userMonthRecords] = await Promise.all([
+        User.findById(targetUserId).select("name email designation assignedCountry").lean(),
+        Attendance.find({ userId: targetUserId, month: selectedMonth })
+          .sort({ date: -1 })
+          .lean(),
+      ]);
+      if (!targetUser) {
+        return NextResponse.json({ success: false, error: "Employee not found" }, { status: 404 });
+      }
+      return NextResponse.json({
+        success: true,
+        employee: targetUser,
+        selectedMonth,
+        records: userMonthRecords,
+        summary: summarizeRecords(userMonthRecords),
+      });
+    }
+
+    // Always include logged-in user's own today punch, monthly logs & upcoming/pending leaves
+    const [myTodayRecord, myMonthlyRecords, myLeaveHistory] = await Promise.all([
       Attendance.findOne({ userId: actor.id, date: todayDate }).lean(),
       Attendance.find({ userId: actor.id, month: selectedMonth }).sort({ date: -1 }).lean(),
+      Attendance.find({
+        userId: actor.id,
+        "leaveRequest.requested": true,
+      })
+        .sort({ date: -1 })
+        .limit(20)
+        .lean(),
     ]);
 
     const mySummary = summarizeRecords(myMonthlyRecords);
@@ -92,13 +253,18 @@ export async function GET(request: NextRequest) {
         },
         myTodayRecord,
         myMonthlyRecords,
+        myLeaveHistory,
         mySummary,
       });
     }
 
-    // Manager / Team Attendance View
-    const [activeStaff, dayRecords, monthRecords, pendingLeaves] = await Promise.all([
-      User.find({ isActive: { $ne: false } }).select("-password").sort({ name: 1 }).lean(),
+    // Manager / Team Attendance View (exclude external Official Partners from salaried staff roster)
+    const staffFilter = {
+      isActive: { $ne: false },
+      accountType: { $ne: "partner" as const },
+    };
+    const [activeStaff, dayRecords, monthRecords, pendingLeaves, recentLeaves] = await Promise.all([
+      User.find(staffFilter).select("-password").sort({ name: 1 }).lean(),
       Attendance.find({ date: selectedDate }).lean(),
       Attendance.find({ month: selectedMonth }).lean(),
       Attendance.find({
@@ -107,15 +273,22 @@ export async function GET(request: NextRequest) {
       })
         .sort({ date: -1, createdAt: -1 })
         .lean(),
+      Attendance.find({
+        "leaveRequest.requested": true,
+        "leaveRequest.approvalStatus": { $in: ["Approved", "Rejected"] },
+      })
+        .sort({ "leaveRequest.reviewedAt": -1, date: -1 })
+        .limit(20)
+        .lean(),
     ]);
 
-    const dayRecordByUser = new Map<string, any>();
+    const dayRecordByUser = new Map<string, AttendanceRecordLean & { _id?: unknown }>();
     for (const rec of dayRecords) {
       dayRecordByUser.set(String(rec.userId), rec);
     }
 
     // Merge all active staff with selectedDate attendance
-    let teamDailyRoster = activeStaff.map((emp: any) => {
+    let teamDailyRoster = activeStaff.map((emp) => {
       const uid = String(emp._id);
       const rec = dayRecordByUser.get(uid);
       return {
@@ -136,6 +309,10 @@ export async function GET(request: NextRequest) {
         isLate: Boolean(rec?.isLate),
         note: rec?.note || "",
         markedBy: rec?.markedBy || "",
+        checkInIp: rec?.checkInIp || "",
+        checkOutIp: rec?.checkOutIp || "",
+        checkInLocation: rec?.checkInLocation || null,
+        checkOutLocation: rec?.checkOutLocation || null,
         leaveRequest: rec?.leaveRequest || null,
       };
     });
@@ -161,7 +338,7 @@ export async function GET(request: NextRequest) {
 
     // Daily team metrics across full active roster
     const fullDayMetrics = activeStaff.reduce(
-      (acc, emp: any) => {
+      (acc, emp) => {
         const rec = dayRecordByUser.get(String(emp._id));
         if (!rec) {
           acc.notMarked += 1;
@@ -177,6 +354,8 @@ export async function GET(request: NextRequest) {
           acc.onLeave += 1;
         } else if (rec.status === "Absent") {
           acc.absent += 1;
+        } else if (rec.status === "Holiday") {
+          acc.holiday += 1;
         }
         return acc;
       },
@@ -187,6 +366,7 @@ export async function GET(request: NextRequest) {
         halfDay: 0,
         onLeave: 0,
         absent: 0,
+        holiday: 0,
         notMarked: 0,
         checkedOut: 0,
         pendingLeaves: pendingLeaves.length,
@@ -194,7 +374,7 @@ export async function GET(request: NextRequest) {
     );
 
     // Monthly payroll/attendance summary matrix per active employee
-    const monthByUser = new Map<string, any[]>();
+    const monthByUser = new Map<string, AttendanceRecordLean[]>();
     for (const rec of monthRecords) {
       const uid = String(rec.userId);
       const list = monthByUser.get(uid) || [];
@@ -202,16 +382,28 @@ export async function GET(request: NextRequest) {
       monthByUser.set(uid, list);
     }
 
-    const monthlyMatrix = activeStaff.map((emp: any) => {
+    const monthlyMatrix = activeStaff.map((emp) => {
       const uid = String(emp._id);
-      const summary = summarizeRecords(monthByUser.get(uid) || []);
+      const userRecs = monthByUser.get(uid) || [];
+      const summary = summarizeRecords(userRecs);
+      const baseSalary = Number(emp.baseSalary || 0);
+      const payrollCalc = computeAttendancePayroll({
+        monthKey: selectedMonth,
+        baseSalary,
+        records: userRecs,
+        mode: "pro_rata",
+      });
       return {
         userId: uid,
         name: emp.name,
         email: emp.email,
         designation: emp.designation || "Staff",
         assignedCountry: emp.assignedCountry || "India",
-        baseSalary: Number(emp.baseSalary || 0),
+        baseSalary,
+        daysInMonth: payrollCalc.daysInMonth,
+        payableDays: payrollCalc.payableDays,
+        attendanceDeduction: payrollCalc.attendanceDeduction,
+        estimatedNetSalary: payrollCalc.earnedBaseSalary,
         ...summary,
       };
     });
@@ -232,17 +424,17 @@ export async function GET(request: NextRequest) {
       },
       myTodayRecord,
       myMonthlyRecords,
+      myLeaveHistory,
       mySummary,
       teamMetrics: fullDayMetrics,
       teamDailyRoster,
       monthlyMatrix,
       pendingLeaves,
+      recentLeaves,
     });
-  } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message || "Failed to load attendance" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to load attendance";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
 
@@ -268,14 +460,28 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
+      if (
+        existing &&
+        existing.status === "On Leave" &&
+        existing.leaveRequest?.leaveType !== "Work From Home" &&
+        existing.leaveRequest?.approvalStatus === "Approved"
+      ) {
+        return NextResponse.json(
+          { success: false, error: "You are on approved leave today. Contact HR to regularize." },
+          { status: 400 }
+        );
+      }
 
       const now = new Date();
       // Grace threshold: 10:15 AM IST (615 minutes)
       const istMinutes = getISTMinutesOfDay(now);
       const isLate = istMinutes > 10 * 60 + 15;
       const status = isLate ? "Late" : "Present";
-      const workMode = body.workMode || "Office";
+      const workMode =
+        body.workMode ||
+        (existing?.leaveRequest?.leaveType === "Work From Home" ? "Remote / WFH" : "Office");
       const note = typeof body.note === "string" ? body.note.trim() : "";
+      const checkInLocation = await resolveLocationData(body.location, clientIp);
 
       const record = await Attendance.findOneAndUpdate(
         { userId: actor.id, date: todayDate },
@@ -295,6 +501,7 @@ export async function POST(request: NextRequest) {
             markedBy: "Self",
             updatedByName: actor.name,
             checkInIp: clientIp,
+            checkInLocation,
           },
         },
         { upsert: true, new: true }
@@ -307,7 +514,7 @@ export async function POST(request: NextRequest) {
           action: "checked_in",
           module: "attendance",
           record_id: String(record._id),
-          description: `${actor.name} checked in (${status}, ${workMode}) for ${todayDate}`,
+          description: `${actor.name} checked in (${status}, ${workMode} • ${checkInLocation.address}) for ${todayDate}`,
           ip_address: clientIp,
         });
       } catch {}
@@ -334,14 +541,17 @@ export async function POST(request: NextRequest) {
       const now = new Date();
       const workHours = calculateWorkHours(existing.checkInTime, now);
       const checkoutNote = typeof body.note === "string" ? body.note.trim() : "";
+      const checkOutLocation = await resolveLocationData(body.location, clientIp);
 
       existing.checkOutTime = now;
       existing.workHours = workHours;
+      existing.checkOutIp = clientIp;
+      existing.set("checkOutLocation", checkOutLocation);
       if (checkoutNote) {
         existing.note = existing.note ? `${existing.note} | Out: ${checkoutNote}` : checkoutNote;
       }
-      // If worked under 4 hours and was Present/Late, keep logged status or flag note
-      if (workHours > 0 && workHours < 4 && existing.status === "Present") {
+      // If worked under 4 hours, flag Half-Day (unless already Half-Day)
+      if (workHours > 0 && workHours < 4 && (existing.status === "Present" || existing.status === "Late")) {
         existing.status = "Half-Day";
       }
       existing.updatedByName = actor.name;
@@ -354,7 +564,7 @@ export async function POST(request: NextRequest) {
           action: "checked_out",
           module: "attendance",
           record_id: String(existing._id),
-          description: `${actor.name} checked out (${workHours} hrs) for ${todayDate}`,
+          description: `${actor.name} checked out (${workHours} hrs • ${checkOutLocation.address}) for ${todayDate}`,
           ip_address: clientIp,
         });
       } catch {}
@@ -362,9 +572,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, record: existing });
     }
 
-    // 3. SELF APPLY FOR LEAVE / HALF-DAY / WFH
+    // 2B. SELF UPDATE TODAY NOTE
+    if (action === "update_note") {
+      const existing = await Attendance.findOne({ userId: actor.id, date: todayDate });
+      if (!existing) {
+        return NextResponse.json(
+          { success: false, error: "Please check in first before adding a daily note." },
+          { status: 400 }
+        );
+      }
+      existing.note = typeof body.note === "string" ? body.note.trim() : "";
+      existing.updatedByName = actor.name;
+      await existing.save();
+      return NextResponse.json({ success: true, record: existing });
+    }
+
+    // 3. SELF APPLY FOR LEAVE / HALF-DAY / WFH (supports single date or date range)
     if (action === "request_leave") {
-      const targetDate = typeof body.date === "string" && body.date ? body.date : todayDate;
+      const startDate = typeof body.date === "string" && body.date ? body.date : todayDate;
+      const endDate = typeof body.endDate === "string" && body.endDate ? body.endDate : startDate;
       const leaveType = body.leaveType || "Casual";
       const reason = typeof body.reason === "string" ? body.reason.trim() : "";
 
@@ -375,37 +601,54 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const status = leaveType === "Half-Day" ? "Half-Day" : "On Leave";
+      const dateList = getISTDateRange(startDate, endDate);
+      if (dateList.length === 0) {
+        return NextResponse.json(
+          { success: false, error: "End date must be on or after start date." },
+          { status: 400 }
+        );
+      }
+
+      const status =
+        leaveType === "Half-Day"
+          ? "Half-Day"
+          : leaveType === "Work From Home"
+          ? "Present"
+          : "On Leave";
       const workMode = leaveType === "Work From Home" ? "Remote / WFH" : "Office";
 
-      const record = await Attendance.findOneAndUpdate(
-        { userId: actor.id, date: targetDate },
-        {
-          $set: {
-            userName: actor.name,
-            userEmail: actor.email,
-            designation: actor.designation,
-            assignedCountry: actor.assignedCountry,
-            date: targetDate,
-            month: getMonthFromDate(targetDate),
-            status,
-            workMode,
-            note: reason,
-            markedBy: "Self",
-            updatedByName: actor.name,
-            checkInIp: clientIp,
-            leaveRequest: {
-              requested: true,
-              leaveType,
-              reason,
-              approvalStatus: "Pending",
-              reviewedBy: "",
-              reviewedAt: null,
+      const createdRecords = [];
+      for (const targetDate of dateList) {
+        const record = await Attendance.findOneAndUpdate(
+          { userId: actor.id, date: targetDate },
+          {
+            $set: {
+              userName: actor.name,
+              userEmail: actor.email,
+              designation: actor.designation,
+              assignedCountry: actor.assignedCountry,
+              date: targetDate,
+              month: getMonthFromDate(targetDate),
+              status,
+              workMode,
+              note: reason,
+              markedBy: "Self",
+              updatedByName: actor.name,
+              checkInIp: clientIp,
+              leaveRequest: {
+                requested: true,
+                leaveType,
+                reason,
+                approvalStatus: "Pending",
+                reviewedBy: "",
+                reviewedAt: null,
+              },
             },
           },
-        },
-        { upsert: true, new: true }
-      );
+          { upsert: true, new: true }
+        );
+        createdRecords.push(record);
+      }
 
       try {
         await ActivityLog.create({
@@ -413,13 +656,20 @@ export async function POST(request: NextRequest) {
           user_email: actor.email,
           action: "leave_requested",
           module: "attendance",
-          record_id: String(record._id),
-          description: `${actor.name} applied for ${leaveType} leave on ${targetDate}`,
+          record_id: String(createdRecords[0]?._id || ""),
+          description: `${actor.name} applied for ${leaveType} (${dateList.length} day${dateList.length > 1 ? "s" : ""}: ${startDate}${endDate !== startDate ? ` to ${endDate}` : ""})`,
           ip_address: clientIp,
         });
       } catch {}
 
-      return NextResponse.json({ success: true, record }, { status: 201 });
+      return NextResponse.json(
+        {
+          success: true,
+          record: createdRecords[0],
+          count: createdRecords.length,
+        },
+        { status: 201 }
+      );
     }
 
     // Manager-only actions
@@ -446,19 +696,29 @@ export async function POST(request: NextRequest) {
       const status = body.status || "Present";
       const workMode = body.workMode || "Office";
       const note = typeof body.note === "string" ? body.note.trim() : "";
+      const isNonWorkingStatus =
+        status === "Absent" || status === "On Leave" || status === "Holiday";
 
-      const parsedIn = parseDateAndTime(targetDate, body.checkInTime);
-      const parsedOut = parseDateAndTime(targetDate, body.checkOutTime);
+      const parsedIn = isNonWorkingStatus ? null : parseDateAndTime(targetDate, body.checkInTime);
+      const parsedOut = isNonWorkingStatus ? null : parseDateAndTime(targetDate, body.checkOutTime);
+
+      if (parsedIn && parsedOut && parsedOut.getTime() <= parsedIn.getTime()) {
+        return NextResponse.json(
+          { success: false, error: "Check-Out time must be after Check-In time." },
+          { status: 400 }
+        );
+      }
 
       const defaultIn =
-        (status === "Present" || status === "Late" || status === "Half-Day") && !parsedIn
-          ? new Date(`${targetDate}T09:30:00+05:30`)
+        !isNonWorkingStatus && !parsedIn
+          ? new Date(`${targetDate}T${status === "Late" ? "10:30" : "09:30"}:00+05:30`)
           : parsedIn;
 
-      const workHours =
-        body.workHours !== undefined && body.workHours !== ""
-          ? Number(body.workHours)
-          : calculateWorkHours(defaultIn, parsedOut);
+      const workHours = isNonWorkingStatus
+        ? 0
+        : body.workHours !== undefined && body.workHours !== ""
+        ? Number(body.workHours)
+        : calculateWorkHours(defaultIn, parsedOut);
 
       const record = await Attendance.findOneAndUpdate(
         { userId: targetUser._id, date: targetDate },
@@ -499,38 +759,51 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, record });
     }
 
-    // 5. MANAGER BULK MARK ALL UNMARKED STAFF PRESENT
-    if (action === "manager_bulk_present") {
+    // 5. MANAGER BULK MARK ALL UNMARKED STAFF (Present OR Holiday)
+    if (action === "manager_bulk_present" || action === "manager_bulk_holiday") {
       const targetDate = typeof body.date === "string" && body.date ? body.date : todayDate;
-      const activeStaff = await User.find({ isActive: { $ne: false } }).select("-password").lean();
-      const existingForDay = await Attendance.find({ date: targetDate }).select("userId").lean();
-      const markedSet = new Set(existingForDay.map((r: any) => String(r.userId)));
+      const isHoliday = action === "manager_bulk_holiday";
+      const targetStatus = isHoliday ? ("Holiday" as const) : ("Present" as const);
+      const countryFilterBulk =
+        typeof body.country === "string" && body.country !== "All" ? body.country.trim() : "";
 
-      const unmarked = activeStaff.filter((emp: any) => !markedSet.has(String(emp._id)));
+      const staffQuery: Record<string, unknown> = {
+        isActive: { $ne: false },
+        accountType: { $ne: "partner" },
+      };
+      if (countryFilterBulk) {
+        staffQuery.assignedCountry = new RegExp(`^${countryFilterBulk}$`, "i");
+      }
+
+      const activeStaff = await User.find(staffQuery).select("-password").lean();
+      const existingForDay = await Attendance.find({ date: targetDate }).select("userId").lean();
+      const markedSet = new Set(existingForDay.map((r) => String(r.userId)));
+
+      const unmarked = activeStaff.filter((emp) => !markedSet.has(String(emp._id)));
       if (unmarked.length === 0) {
         return NextResponse.json({
           success: true,
           markedCount: 0,
-          message: "All active staff already have attendance logged for this date.",
+          message: "All matching active staff already have attendance logged for this date.",
         });
       }
 
-      const defaultIn = new Date(`${targetDate}T09:30:00+05:30`);
-      const ops = unmarked.map((emp: any) => ({
+      const defaultIn = isHoliday ? null : new Date(`${targetDate}T09:30:00+05:30`);
+      const ops = unmarked.map((emp) => ({
         userId: emp._id,
         userName: emp.name,
         userEmail: emp.email,
         designation: emp.designation || "Staff",
-        assignedCountry: emp.assignedCountry || "Uzbekistan",
+        assignedCountry: emp.assignedCountry || "India",
         date: targetDate,
         month: getMonthFromDate(targetDate),
-        status: "Present" as const,
+        status: targetStatus,
         workMode: "Office" as const,
         isLate: false,
         checkInTime: defaultIn,
         checkOutTime: null,
         workHours: 0,
-        note: "Bulk marked present by Admin",
+        note: isHoliday ? "Official Holiday marked by Admin" : "Bulk marked present by Admin",
         markedBy: "Admin" as const,
         updatedByName: actor.name,
       }));
@@ -541,9 +814,9 @@ export async function POST(request: NextRequest) {
         await ActivityLog.create({
           user_name: actor.name,
           user_email: actor.email,
-          action: "bulk_attendance",
+          action: isHoliday ? "bulk_holiday" : "bulk_attendance",
           module: "attendance",
-          description: `${actor.name} bulk-marked ${ops.length} unmarked staff as Present for ${targetDate}`,
+          description: `${actor.name} bulk-marked ${ops.length} unmarked staff as ${targetStatus} for ${targetDate}`,
           ip_address: clientIp,
         });
       } catch {}
@@ -551,15 +824,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         success: true,
         markedCount: ops.length,
-        message: `Marked ${ops.length} staff present for ${targetDate}.`,
+        message: `Marked ${ops.length} staff as ${targetStatus} for ${targetDate}.`,
       });
     }
 
     return NextResponse.json({ success: false, error: "Unknown attendance action" }, { status: 400 });
-  } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message || "Failed to save attendance" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to save attendance";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }

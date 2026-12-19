@@ -1,15 +1,23 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
+export interface IAttendanceSnapshot {
+  monthKey: string; // YYYY-MM
+  daysInMonth: number;
+  presentDays: number;
+  lateDays: number;
+  halfDays: number;
+  leaveDays: number;
+  absentDays: number;
+  holidayDays: number;
+  payableDays: number;
+  totalHours: number;
+  calculationMode: "pro_rata" | "absence_deduction" | "manual";
+}
+
 export interface IStaffSalary extends Document {
   employeeId?: mongoose.Types.ObjectId;
   staffName: string;
-  role:
-    | "Local Coordinator"
-    | "Hostel Warden"
-    | "Senior Counselor"
-    | "University Liaison"
-    | "Admission Officer"
-    | "Faculty / FMGE Mentor";
+  role: string;
   country: string;
   university: string;
   month: string; // e.g. "November"
@@ -31,6 +39,7 @@ export interface IStaffSalary extends Document {
     ifscOrSwift: string;
     upiId?: string;
   };
+  attendanceSummary?: IAttendanceSnapshot;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -52,14 +61,7 @@ const StaffSalarySchema = new Schema<IStaffSalary>(
     role: {
       type: String,
       required: true,
-      enum: [
-        "Local Coordinator",
-        "Hostel Warden",
-        "Senior Counselor",
-        "University Liaison",
-        "Admission Officer",
-        "Faculty / FMGE Mentor",
-      ],
+      trim: true,
       default: "Local Coordinator",
     },
     country: {
@@ -141,6 +143,23 @@ const StaffSalarySchema = new Schema<IStaffSalary>(
       accountNumber: { type: String, default: "389201928374" },
       ifscOrSwift: { type: String, default: "SBIN0001234" },
       upiId: { type: String, default: "" },
+    },
+    attendanceSummary: {
+      monthKey: { type: String, default: "" },
+      daysInMonth: { type: Number, default: 0 },
+      presentDays: { type: Number, default: 0 },
+      lateDays: { type: Number, default: 0 },
+      halfDays: { type: Number, default: 0 },
+      leaveDays: { type: Number, default: 0 },
+      absentDays: { type: Number, default: 0 },
+      holidayDays: { type: Number, default: 0 },
+      payableDays: { type: Number, default: 0 },
+      totalHours: { type: Number, default: 0 },
+      calculationMode: {
+        type: String,
+        enum: ["pro_rata", "absence_deduction", "manual"],
+        default: "manual",
+      },
     },
     notes: {
       type: String,

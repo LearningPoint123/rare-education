@@ -7,7 +7,6 @@ import { useDestinations } from "@/hooks/useDestinations";
 import {
   Calendar,
   CheckCircle2,
-  Clock,
   Download,
   Edit3,
   FileSpreadsheet,
@@ -27,6 +26,8 @@ import {
   AlertCircle,
   Coffee,
   Briefcase,
+  Eye,
+  Palmtree,
 } from "lucide-react";
 
 type TabMode = "my" | "team" | "leaves" | "monthly";
@@ -39,6 +40,14 @@ interface ActorInfo {
   designation: string;
   assignedCountry: string;
   isManager: boolean;
+}
+
+interface PunchLocation {
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  source: "GPS" | "Manual" | "IP" | "";
 }
 
 interface AttendanceRecord {
@@ -58,6 +67,10 @@ interface AttendanceRecord {
   isLate: boolean;
   note: string;
   markedBy: string;
+  checkInIp?: string;
+  checkOutIp?: string;
+  checkInLocation?: PunchLocation | null;
+  checkOutLocation?: PunchLocation | null;
   leaveRequest?: {
     requested: boolean;
     leaveType: string;
@@ -83,6 +96,43 @@ interface TeamRosterRow {
   workHours: number;
   note: string;
   markedBy: string;
+  checkInIp?: string;
+  checkOutIp?: string;
+  checkInLocation?: PunchLocation | null;
+  checkOutLocation?: PunchLocation | null;
+  leaveRequest?: {
+    requested: boolean;
+    leaveType: string;
+    reason: string;
+    approvalStatus: string;
+  } | null;
+}
+
+interface LeaveHistoryRow {
+  _id: string;
+  userName: string;
+  designation: string;
+  assignedCountry: string;
+  date: string;
+  note: string;
+  leaveRequest?: {
+    requested: boolean;
+    leaveType: string;
+    reason: string;
+    approvalStatus: "None" | "Pending" | "Approved" | "Rejected";
+    reviewedBy?: string;
+  };
+}
+
+interface EmployeeDetailState {
+  employee: {
+    name: string;
+    email: string;
+    designation: string;
+    assignedCountry: string;
+  };
+  records: AttendanceRecord[];
+  summary: SummaryCounts;
 }
 
 interface MonthlyMatrixRow {
@@ -92,6 +142,10 @@ interface MonthlyMatrixRow {
   designation: string;
   assignedCountry: string;
   baseSalary: number;
+  daysInMonth?: number;
+  payableDays?: number;
+  attendanceDeduction?: number;
+  estimatedNetSalary?: number;
   present: number;
   late: number;
   halfDay: number;
@@ -160,7 +214,7 @@ function formatDurationSeconds(ms: number): string {
 
 function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
   const esc = (v: string | number) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csv = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
+  const csv = "\uFEFF" + [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -168,6 +222,88 @@ function downloadCsv(filename: string, headers: string[], rows: (string | number
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+async function capturePunchLocation(manualAddress: string): Promise<{
+  address: string;
+  latitude?: number;
+  longitude?: number;
+  accuracy?: number;
+}> {
+  const trimmed = manualAddress.trim();
+  if (typeof window === "undefined" || !("geolocation" in navigator)) {
+    return { address: trimmed };
+  }
+
+  const getPos = (highAccuracy: boolean, timeoutMs: number) =>
+    new Promise<GeolocationPosition | null>((resolve) => {
+      let settled = false;
+      const done = (val: GeolocationPosition | null) => {
+        if (!settled) {
+          settled = true;
+          resolve(val);
+        }
+      };
+      const timer = setTimeout(() => done(null), timeoutMs + 300);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          clearTimeout(timer);
+          done(pos);
+        },
+        () => {
+          clearTimeout(timer);
+          done(null);
+        },
+        { enableHighAccuracy: highAccuracy, timeout: timeoutMs, maximumAge: 180000 }
+      );
+    });
+
+  // Try high-accuracy briefly first, then fallback to fast network/Wi-Fi location for desktop browsers
+  const pos = (await getPos(true, 3000)) || (await getPos(false, 4500));
+  if (pos) {
+    return {
+      address: trimmed,
+      latitude: pos.coords.latitude,
+      longitude: pos.coords.longitude,
+      accuracy: pos.coords.accuracy,
+    };
+  }
+  return { address: trimmed };
+}
+
+function renderLocationBadge(
+  loc?: PunchLocation | null,
+  labelPrefix?: string,
+  fallbackIp?: string
+) {
+  const address = loc?.address || (fallbackIp ? (fallbackIp === "::1" || fallbackIp === "127.0.0.1" ? "Localhost" : `IP ${fallbackIp}`) : "");
+  if (!address) return null;
+  const hasCoords = loc && loc.latitude !== null && loc.longitude !== null;
+  const mapUrl = hasCoords ? `https://maps.google.com/?q=${loc.latitude},${loc.longitude}` : "";
+  return (
+    <div className="flex items-center gap-1.5 text-[11px] text-slate-700 max-w-full">
+      <MapPin className={`w-3 h-3 shrink-0 ${hasCoords ? "text-emerald-600" : "text-rose-500"}`} />
+      <span className="truncate font-medium" title={address}>
+        {labelPrefix ? `${labelPrefix}: ` : ""}
+        {address}
+      </span>
+      {loc?.source === "GPS" && (
+        <span className="px-1 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-semibold shrink-0">
+          GPS
+        </span>
+      )}
+      {hasCoords && (
+        <a
+          href={mapUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-1.5 py-0.2 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[9.5px] font-semibold shrink-0"
+        >
+          Map
+        </a>
+      )}
+    </div>
+  );
 }
 
 function AdminAttendancePageContent() {
@@ -183,7 +319,11 @@ function AdminAttendancePageContent() {
   const [selectedDate, setSelectedDate] = useState<string>(todayDate);
   const [selectedMonth, setSelectedMonth] = useState<string>(todayDate.slice(0, 7));
 
-  const [tab, setTab] = useState<TabMode>("my");
+  const [tab, setTab] = useState<TabMode>(() =>
+    initialTabParam && ["my", "team", "leaves", "monthly"].includes(initialTabParam)
+      ? initialTabParam
+      : "my"
+  );
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState(false);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -191,6 +331,7 @@ function AdminAttendancePageContent() {
   const [actor, setActor] = useState<ActorInfo | null>(null);
   const [myTodayRecord, setMyTodayRecord] = useState<AttendanceRecord | null>(null);
   const [myMonthlyRecords, setMyMonthlyRecords] = useState<AttendanceRecord[]>([]);
+  const [myLeaveHistory, setMyLeaveHistory] = useState<LeaveHistoryRow[]>([]);
   const [mySummary, setMySummary] = useState<SummaryCounts>({
     present: 0,
     late: 0,
@@ -210,6 +351,7 @@ function AdminAttendancePageContent() {
     halfDay: 0,
     onLeave: 0,
     absent: 0,
+    holiday: 0,
     notMarked: 0,
     checkedOut: 0,
     pendingLeaves: 0,
@@ -217,6 +359,7 @@ function AdminAttendancePageContent() {
   const [teamRoster, setTeamRoster] = useState<TeamRosterRow[]>([]);
   const [monthlyMatrix, setMonthlyMatrix] = useState<MonthlyMatrixRow[]>([]);
   const [pendingLeaves, setPendingLeaves] = useState<AttendanceRecord[]>([]);
+  const [recentLeaves, setRecentLeaves] = useState<LeaveHistoryRow[]>([]);
 
   // Filters (Manager)
   const [countryFilter, setCountryFilter] = useState("All");
@@ -226,12 +369,19 @@ function AdminAttendancePageContent() {
   // Self Check-In inputs
   const [workMode, setWorkMode] = useState<(typeof WORK_MODES)[number]>("Office");
   const [punchNote, setPunchNote] = useState("");
+  const [punchLocation, setPunchLocation] = useState("");
+  const [detectingLoc, setDetectingLoc] = useState(false);
 
   // Leave Request Modal
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [leaveDate, setLeaveDate] = useState(todayDate);
+  const [leaveEndDate, setLeaveEndDate] = useState(todayDate);
   const [leaveType, setLeaveType] = useState<"Casual" | "Sick" | "Earned" | "Half-Day" | "Work From Home">("Casual");
   const [leaveReason, setLeaveReason] = useState("");
+
+  // Employee Monthly Detail Modal (Manager View)
+  const [detailModal, setDetailModal] = useState<EmployeeDetailState | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   // Manager Edit Modal
   const [editRow, setEditRow] = useState<TeamRosterRow | null>(null);
@@ -252,95 +402,143 @@ function AdminAttendancePageContent() {
     setTimeout(() => setToast(null), 4000);
   };
 
+  const fetchAttendancePayload = useCallback(async () => {
+    const wantTeamScope = tab !== "my" || actor?.isManager;
+    const params = new URLSearchParams({
+      scope: wantTeamScope ? "team" : "self",
+      date: selectedDate,
+      month: selectedMonth,
+      country: countryFilter,
+      status: statusFilter,
+      search: searchQuery,
+    });
+
+    const res = await fetch(`/api/attendance?${params.toString()}`, { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data.success && data.actor?.isManager && !wantTeamScope) {
+      const teamParams = new URLSearchParams({
+        scope: "team",
+        date: selectedDate,
+        month: selectedMonth,
+        country: countryFilter,
+        status: statusFilter,
+        search: searchQuery,
+      });
+      const teamRes = await fetch(`/api/attendance?${teamParams.toString()}`, {
+        cache: "no-store",
+      });
+      if (teamRes.ok) {
+        return await teamRes.json();
+      }
+    }
+    return data;
+  }, [tab, actor?.isManager, selectedDate, selectedMonth, countryFilter, statusFilter, searchQuery]);
+
+  const applyAttendancePayload = useCallback((data: Record<string, unknown> | null) => {
+    if (!data || !data.success) return;
+    if (typeof data.todayDate === "string") setTodayDate(data.todayDate);
+    if (data.actor) setActor(data.actor as ActorInfo);
+    setMyTodayRecord((data.myTodayRecord as AttendanceRecord) || null);
+    setMyMonthlyRecords((data.myMonthlyRecords as AttendanceRecord[]) || []);
+    setMyLeaveHistory((data.myLeaveHistory as LeaveHistoryRow[]) || []);
+    if (data.mySummary) setMySummary(data.mySummary as SummaryCounts);
+    if (data.teamMetrics) {
+      setTeamMetrics(data.teamMetrics as typeof teamMetrics);
+    }
+    if (data.teamDailyRoster) setTeamRoster(data.teamDailyRoster as TeamRosterRow[]);
+    if (data.monthlyMatrix) setMonthlyMatrix(data.monthlyMatrix as MonthlyMatrixRow[]);
+    if (data.pendingLeaves) setPendingLeaves(data.pendingLeaves as AttendanceRecord[]);
+    if (data.recentLeaves) setRecentLeaves(data.recentLeaves as LeaveHistoryRow[]);
+  }, []);
+
   const loadAttendance = useCallback(
     async (silent = false) => {
       if (!silent) setLoading(true);
       try {
-        const wantTeamScope = tab !== "my" || actor?.isManager;
-        const params = new URLSearchParams({
-          scope: wantTeamScope ? "team" : "self",
-          date: selectedDate,
-          month: selectedMonth,
-          country: countryFilter,
-          status: statusFilter,
-          search: searchQuery,
-        });
-
-        const res = await fetch(`/api/attendance?${params.toString()}`, { cache: "no-store" });
-        if (!res.ok) {
-          setLoading(false);
-          return;
-        }
-        const data = await res.json();
-        if (data.success) {
-          if (data.todayDate) setTodayDate(data.todayDate);
-          setActor(data.actor);
-          setMyTodayRecord(data.myTodayRecord || null);
-          setMyMonthlyRecords(data.myMonthlyRecords || []);
-          if (data.mySummary) setMySummary(data.mySummary);
-
-          // If initial load turned out to be manager and URL asked for team tab
-          if (data.actor?.isManager && !wantTeamScope) {
-            // Refetch once with team scope so badge counts populate right away
-            const teamParams = new URLSearchParams({
-              scope: "team",
-              date: selectedDate,
-              month: selectedMonth,
-              country: countryFilter,
-              status: statusFilter,
-              search: searchQuery,
-            });
-            const teamRes = await fetch(`/api/attendance?${teamParams.toString()}`, {
-              cache: "no-store",
-            });
-            if (teamRes.ok) {
-              const teamData = await teamRes.json();
-              if (teamData.teamMetrics) setTeamMetrics(teamData.teamMetrics);
-              if (teamData.teamDailyRoster) setTeamRoster(teamData.teamDailyRoster);
-              if (teamData.monthlyMatrix) setMonthlyMatrix(teamData.monthlyMatrix);
-              if (teamData.pendingLeaves) setPendingLeaves(teamData.pendingLeaves);
-            }
-          } else {
-            if (data.teamMetrics) setTeamMetrics(data.teamMetrics);
-            if (data.teamDailyRoster) setTeamRoster(data.teamDailyRoster);
-            if (data.monthlyMatrix) setMonthlyMatrix(data.monthlyMatrix);
-            if (data.pendingLeaves) setPendingLeaves(data.pendingLeaves);
-          }
-        }
+        const data = await fetchAttendancePayload();
+        applyAttendancePayload(data);
       } catch {
         notify("err", "Could not fetch attendance data.");
       } finally {
         setLoading(false);
       }
     },
-    [tab, actor?.isManager, selectedDate, selectedMonth, countryFilter, statusFilter, searchQuery]
+    [fetchAttendancePayload, applyAttendancePayload]
   );
 
   useEffect(() => {
-    if (initialTabParam && ["my", "team", "leaves", "monthly"].includes(initialTabParam)) {
-      setTab(initialTabParam);
-    }
-  }, [initialTabParam]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await fetchAttendancePayload();
+        if (!cancelled) applyAttendancePayload(data);
+      } catch {
+        if (!cancelled) notify("err", "Could not fetch attendance data.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchAttendancePayload, applyAttendancePayload]);
 
-  useEffect(() => {
-    loadAttendance();
-  }, [loadAttendance]);
+  const handleDetectGpsLocation = async () => {
+    setDetectingLoc(true);
+    try {
+      const loc = await capturePunchLocation("");
+      if (loc.latitude !== undefined && loc.longitude !== undefined) {
+        const res = await fetch(
+          `/api/attendance?geocodeLat=${loc.latitude}&geocodeLng=${loc.longitude}`,
+          { cache: "no-store" }
+        );
+        const data = await res.json();
+        const addr =
+          data?.success && data.address
+            ? data.address
+            : `${loc.latitude.toFixed(5)}, ${loc.longitude.toFixed(5)}`;
+        setPunchLocation(addr);
+        notify("ok", `GPS location detected: ${addr}`);
+      } else {
+        notify(
+          "err",
+          "Browser location permission is blocked or unavailable. Please allow Location in site settings or type your location."
+        );
+      }
+    } finally {
+      setDetectingLoc(false);
+    }
+  };
 
   // Self Check-In
   const handleCheckIn = async () => {
     setBusyAction(true);
     try {
+      const locPayload = await capturePunchLocation(punchLocation);
       const res = await fetch("/api/attendance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "check_in", workMode, note: punchNote }),
+        body: JSON.stringify({
+          action: "check_in",
+          workMode,
+          note: punchNote,
+          location: locPayload,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
         notify("err", data.error || "Check-In failed");
       } else {
         setPunchNote("");
-        notify("ok", `Checked In at ${formatISTTime(data.record?.checkInTime)} (${data.record?.status})`);
+        setPunchLocation("");
+        const addr = data.record?.checkInLocation?.address;
+        notify(
+          "ok",
+          `Checked In at ${formatISTTime(data.record?.checkInTime)} (${data.record?.status})${
+            addr ? ` • ${addr}` : ""
+          }`
+        );
         await loadAttendance(true);
       }
     } finally {
@@ -352,17 +550,27 @@ function AdminAttendancePageContent() {
   const handleCheckOut = async () => {
     setBusyAction(true);
     try {
+      const locPayload = await capturePunchLocation(punchLocation);
       const res = await fetch("/api/attendance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "check_out", note: punchNote }),
+        body: JSON.stringify({
+          action: "check_out",
+          note: punchNote,
+          location: locPayload,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
         notify("err", data.error || "Check-Out failed");
       } else {
         setPunchNote("");
-        notify("ok", `Checked Out! Logged ${data.record?.workHours || 0} hrs today.`);
+        setPunchLocation("");
+        const addr = data.record?.checkOutLocation?.address;
+        notify(
+          "ok",
+          `Checked Out! Logged ${data.record?.workHours || 0} hrs today${addr ? ` • ${addr}` : ""}.`
+        );
         await loadAttendance(true);
       }
     } finally {
@@ -370,7 +578,7 @@ function AdminAttendancePageContent() {
     }
   };
 
-  // Self Request Leave
+  // Self Request Leave (single or date range)
   const handleSubmitLeave = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusyAction(true);
@@ -381,6 +589,7 @@ function AdminAttendancePageContent() {
         body: JSON.stringify({
           action: "request_leave",
           date: leaveDate,
+          endDate: leaveEndDate || leaveDate,
           leaveType,
           reason: leaveReason,
         }),
@@ -391,11 +600,56 @@ function AdminAttendancePageContent() {
       } else {
         setLeaveModalOpen(false);
         setLeaveReason("");
-        notify("ok", "Leave request submitted for approval.");
+        const cnt = Number(data.count || 1);
+        notify("ok", `Leave request submitted for ${cnt} day${cnt > 1 ? "s" : ""}.`);
         await loadAttendance(true);
       }
     } finally {
       setBusyAction(false);
+    }
+  };
+
+  const handleSaveTodayNote = async () => {
+    if (!punchNote.trim()) return;
+    setBusyAction(true);
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "update_note", note: punchNote }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPunchNote("");
+        notify("ok", "Daily work note saved.");
+        await loadAttendance(true);
+      } else {
+        notify("err", data.error || "Could not save note");
+      }
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleViewEmployeeLogs = async (userId: string) => {
+    setDetailLoading(true);
+    try {
+      const res = await fetch(
+        `/api/attendance?userId=${encodeURIComponent(userId)}&month=${encodeURIComponent(selectedMonth)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setDetailModal({
+          employee: data.employee,
+          records: data.records || [],
+          summary: data.summary,
+        });
+      } else {
+        notify("err", data.error || "Failed to load employee logs");
+      }
+    } finally {
+      setDetailLoading(false);
     }
   };
 
@@ -419,6 +673,8 @@ function AdminAttendancePageContent() {
   // Manager: 1-Click Status Mark
   const handleQuickMark = async (row: TeamRosterRow, newStatus: string) => {
     setBusyAction(true);
+    const isNonWorking =
+      newStatus === "Absent" || newStatus === "On Leave" || newStatus === "Holiday";
     try {
       const res = await fetch("/api/attendance", {
         method: "POST",
@@ -429,8 +685,10 @@ function AdminAttendancePageContent() {
           date: selectedDate,
           status: newStatus,
           workMode: row.workMode || "Office",
-          checkInTime: newStatus === "Absent" || newStatus === "On Leave" ? null : row.checkInTime || "09:30",
-          checkOutTime: row.checkOutTime,
+          checkInTime: isNonWorking
+            ? null
+            : row.checkInTime || (newStatus === "Late" ? "10:30" : "09:30"),
+          checkOutTime: isNonWorking ? null : row.checkOutTime,
           note: row.note || `Marked ${newStatus} by Manager`,
         }),
       });
@@ -448,11 +706,16 @@ function AdminAttendancePageContent() {
 
   // Manager: Open Edit Modal
   const openEditModal = (row: TeamRosterRow) => {
+    const initialStatus = row.status === "Not Marked" ? "Present" : row.status;
+    const isNonWorking =
+      initialStatus === "Absent" || initialStatus === "On Leave" || initialStatus === "Holiday";
     setEditRow(row);
-    setEditStatus(row.status === "Not Marked" ? "Present" : row.status);
+    setEditStatus(initialStatus);
     setEditWorkMode(row.workMode || "Office");
-    setEditInTime(toISTInputHHMM(row.checkInTime) || "09:30");
-    setEditOutTime(toISTInputHHMM(row.checkOutTime) || "");
+    setEditInTime(
+      isNonWorking ? "" : toISTInputHHMM(row.checkInTime) || (initialStatus === "Late" ? "10:30" : "09:30")
+    );
+    setEditOutTime(isNonWorking ? "" : toISTInputHHMM(row.checkOutTime) || "");
     setEditNote(row.note || "");
   };
 
@@ -503,13 +766,18 @@ function AdminAttendancePageContent() {
   };
 
   const handleBulkMarkPresent = async () => {
-    if (!confirm(`Mark all unmarked active employees as Present for ${selectedDate}?`)) return;
+    const scopeLabel = countryFilter !== "All" ? ` (${countryFilter})` : "";
+    if (!confirm(`Mark all unmarked active employees${scopeLabel} as Present for ${selectedDate}?`)) return;
     setBusyAction(true);
     try {
       const res = await fetch("/api/attendance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "manager_bulk_present", date: selectedDate }),
+        body: JSON.stringify({
+          action: "manager_bulk_present",
+          date: selectedDate,
+          country: countryFilter,
+        }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -517,6 +785,32 @@ function AdminAttendancePageContent() {
         await loadAttendance(true);
       } else {
         notify("err", data.error || "Bulk update failed");
+      }
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleBulkMarkHoliday = async () => {
+    const scopeLabel = countryFilter !== "All" ? ` (${countryFilter})` : "";
+    if (!confirm(`Mark unmarked active staff${scopeLabel} as Holiday for ${selectedDate}?`)) return;
+    setBusyAction(true);
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "manager_bulk_holiday",
+          date: selectedDate,
+          country: countryFilter,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        notify("ok", data.message || "Holiday marked.");
+        await loadAttendance(true);
+      } else {
+        notify("err", data.error || "Holiday mark failed");
       }
     } finally {
       setBusyAction(false);
@@ -611,79 +905,136 @@ function AdminAttendancePageContent() {
         </div>
       )}
 
-      {/* Top Executive Banner + Tabs */}
-      <div className="bg-gradient-to-r from-[#0d2139] via-[#002147] to-[#13469c] rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-[11px] font-medium text-amber-300">
-            <Clock className="w-3.5 h-3.5" />
-            <span>IST Live Time: {liveClockFormatted}</span>
+      {/* Top Minimal Executive Header + Segmented Tabs */}
+      <div className="bg-white rounded-xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+              <span>Staff, Roles &amp; Payroll</span>
+              <span className="text-slate-300">·</span>
+              <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold tabular-nums">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                IST Live: {liveClockFormatted}
+              </span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+              Staff Attendance &amp; Leave Desk
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Signed in as <span className="font-medium text-slate-800">{actor?.name}</span> (
+              {actor?.designation} • {actor?.assignedCountry})
+            </p>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold !text-white tracking-tight">
-            Staff Attendance &amp; Leave Desk
-          </h1>
-          <p className="text-xs text-slate-200">
-            Signed in as <strong className="text-white">{actor?.name}</strong> ({actor?.designation} • {actor?.assignedCountry})
-          </p>
-        </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setTab("my")}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-              tab === "my"
-                ? "bg-white text-[#0d2139] shadow-md"
-                : "bg-white/10 text-white hover:bg-white/20 border border-white/15"
-            }`}
-          >
-            <UserCheck className="w-4 h-4" />
-            <span>My Attendance</span>
-          </button>
-
-          {actor?.isManager && (
-            <>
-              <button
-                onClick={() => setTab("team")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  tab === "team"
-                    ? "bg-white text-[#0d2139] shadow-md"
-                    : "bg-white/10 text-white hover:bg-white/20 border border-white/15"
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>Manage Team ({teamMetrics.totalStaff})</span>
-              </button>
-
-              <button
-                onClick={() => setTab("leaves")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  tab === "leaves"
-                    ? "bg-white text-[#0d2139] shadow-md"
-                    : "bg-white/10 text-white hover:bg-white/20 border border-white/15"
-                }`}
-              >
-                <Coffee className="w-4 h-4" />
-                <span>Leave Approvals</span>
-                {teamMetrics.pendingLeaves > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">
-                    {teamMetrics.pendingLeaves}
+          {/* Quick Punch + Segmented Navigation Tabs */}
+          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+            {!isCheckedOut ? (
+              !isCheckedIn ? (
+                <button
+                  type="button"
+                  disabled={
+                    busyAction ||
+                    (myTodayRecord?.status === "On Leave" &&
+                      myTodayRecord?.leaveRequest?.approvalStatus === "Approved")
+                  }
+                  onClick={handleCheckIn}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {busyAction ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <LogIn className="w-3.5 h-3.5" />
+                  )}
+                  <span>Mark Check-In</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyAction}
+                  onClick={handleCheckOut}
+                  className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {busyAction ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <LogOut className="w-3.5 h-3.5" />
+                  )}
+                  <span>Mark Check-Out</span>
+                  <span className="font-mono text-[10.5px] bg-white/15 px-1.5 py-0.2 rounded tabular-nums">
+                    {formatDurationSeconds(liveElapsedMs)}
                   </span>
-                )}
-              </button>
+                </button>
+              )
+            ) : (
+              <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium inline-flex items-center gap-1.5 tabular-nums">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Punched ({myTodayRecord?.workHours || 0}h)</span>
+              </span>
+            )}
 
-              <button
-                onClick={() => setTab("monthly")}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  tab === "monthly"
-                    ? "bg-white text-[#0d2139] shadow-md"
-                    : "bg-white/10 text-white hover:bg-white/20 border border-white/15"
-                }`}
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                <span>Monthly Report</span>
-              </button>
-            </>
-          )}
+            <div className="bg-slate-100/90 p-1 rounded-xl inline-flex flex-wrap items-center gap-1 border border-slate-200/60">
+            <button
+              type="button"
+              onClick={() => setTab("my")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                tab === "my"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>My Attendance</span>
+            </button>
+
+            {actor?.isManager && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTab("team")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                    tab === "team"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Manage Team ({teamMetrics.totalStaff})</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("leaves")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                    tab === "leaves"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Coffee className="w-3.5 h-3.5" />
+                  <span>Leave Approvals</span>
+                  {teamMetrics.pendingLeaves > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold">
+                      {teamMetrics.pendingLeaves}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("monthly")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                    tab === "monthly"
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>Monthly Report</span>
+                </button>
+              </>
+            )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -694,17 +1045,19 @@ function AdminAttendancePageContent() {
         <div className="space-y-6">
           {/* Today's Punch Card */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
+            <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                 <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
                     Today ({todayDate})
                   </span>
-                  <h2 className="text-lg font-bold text-[#0d2139]">Daily Check-In &amp; Check-Out</h2>
+                  <h2 className="text-base sm:text-lg font-semibold text-slate-900">
+                    Daily Check-In &amp; Check-Out
+                  </h2>
                 </div>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
                       myTodayRecord
                         ? STATUS_BADGE[myTodayRecord.status] || STATUS_BADGE["Not Marked"]
                         : STATUS_BADGE["Not Marked"]
@@ -716,40 +1069,61 @@ function AdminAttendancePageContent() {
                     type="button"
                     onClick={() => {
                       setLeaveDate(todayDate);
+                      setLeaveEndDate(todayDate);
                       setLeaveModalOpen(true);
                     }}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
                   >
                     + Apply Leave / Half-Day
                   </button>
                 </div>
               </div>
 
+              {/* Shift Policy Strip */}
+              <div className="px-3.5 py-2.5 rounded-lg bg-slate-50/80 border border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                <span>
+                  <strong className="font-medium text-slate-800">Shift Timing:</strong> 09:30 AM IST · Grace till 10:15 AM IST
+                </span>
+                <span>
+                  <strong className="font-medium text-slate-800">Full Day:</strong> ≥ 4.0 hrs logged (under 4h flags Half-Day)
+                </span>
+              </div>
+
               {/* Punch Status Timeline */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/80">
                   <p className="text-[11px] text-slate-500 font-medium">Check-In Time</p>
-                  <p className="text-base font-bold text-[#0d2139] mt-0.5">
+                  <p className="text-base font-semibold text-slate-900 mt-1 tabular-nums">
                     {formatISTTime(myTodayRecord?.checkInTime)}
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     {myTodayRecord?.workMode || "Shift: 09:30 AM"}
                   </p>
+                  {myTodayRecord?.checkInLocation?.address && (
+                    <div className="mt-1">
+                      {renderLocationBadge(myTodayRecord.checkInLocation)}
+                    </div>
+                  )}
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/80">
                   <p className="text-[11px] text-slate-500 font-medium">Check-Out Time</p>
-                  <p className="text-base font-bold text-[#0d2139] mt-0.5">
+                  <p className="text-base font-semibold text-slate-900 mt-1 tabular-nums">
                     {formatISTTime(myTodayRecord?.checkOutTime)}
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-slate-400 mt-0.5">
                     {isCheckedOut ? "Shift Closed" : isCheckedIn ? "Session Active" : "Pending Check-In"}
                   </p>
+                  {myTodayRecord?.checkOutLocation?.address && (
+                    <div className="mt-1">
+                      {renderLocationBadge(myTodayRecord.checkOutLocation)}
+                    </div>
+                  )}
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200">
-                  <p className="text-[11px] text-blue-700 font-medium">Today Working Duration</p>
-                  <p className="text-base font-bold text-[#0d2139] mt-0.5 font-mono">
+                <div className="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200/80">
+                  <p className="text-[11px] text-blue-700 font-medium">Working Duration</p>
+                  <p className="text-base font-semibold text-slate-900 mt-1 font-mono tabular-nums">
                     {isCheckedOut
                       ? `${myTodayRecord?.workHours || 0} hrs`
                       : isCheckedIn
@@ -767,7 +1141,7 @@ function AdminAttendancePageContent() {
                 <div className="space-y-3 pt-1">
                   {!isCheckedIn && (
                     <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                      <label className="block text-[11px] font-medium text-slate-500 mb-1.5">
                         Work Mode / Location
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -776,10 +1150,10 @@ function AdminAttendancePageContent() {
                             key={m}
                             type="button"
                             onClick={() => setWorkMode(m)}
-                            className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                            className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                               workMode === m
-                                ? "bg-[#0d2139] text-white border-[#0d2139]"
-                                : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                                ? "bg-slate-900 text-white border-slate-900"
+                                : "bg-slate-50/70 text-slate-700 border-slate-200 hover:bg-slate-100"
                             }`}
                           >
                             <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -790,43 +1164,89 @@ function AdminAttendancePageContent() {
                     </div>
                   )}
 
-                  <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="relative">
+                      <MapPin className="w-3.5 h-3.5 text-rose-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={punchLocation}
+                        onChange={(e) => setPunchLocation(e.target.value)}
+                        placeholder="Punch Location (auto GPS, or type e.g. Noida Office)..."
+                        className="w-full pl-8 pr-20 py-2 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-slate-400"
+                      />
+                      <button
+                        type="button"
+                        disabled={detectingLoc}
+                        onClick={handleDetectGpsLocation}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-[10.5px] font-medium cursor-pointer disabled:opacity-50"
+                        title="Detect browser GPS location"
+                      >
+                        {detectingLoc ? "Detecting..." : "Detect GPS"}
+                      </button>
+                    </div>
                     <input
                       type="text"
                       value={punchNote}
                       onChange={(e) => setPunchNote(e.target.value)}
                       placeholder={
                         isCheckedIn
-                          ? "End-of-day work summary note (optional)..."
+                          ? "Work update or end-of-day note (optional)..."
                           : "Today's morning note / plan (optional)..."
                       }
-                      className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:bg-white focus:border-[#0d2139]"
+                      className="w-full px-3.5 py-2 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:bg-white focus:border-slate-400"
                     />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-slate-400" />
+                      <span>GPS location &amp; IP are captured automatically when punching.</span>
+                    </span>
                     {!isCheckedIn ? (
                       <button
                         type="button"
-                        disabled={busyAction || myTodayRecord?.status === "On Leave"}
+                        disabled={
+                          busyAction ||
+                          (myTodayRecord?.status === "On Leave" &&
+                            myTodayRecord?.leaveRequest?.approvalStatus === "Approved")
+                        }
                         onClick={handleCheckIn}
-                        className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                        className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        {busyAction ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
+                        {busyAction ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogIn className="w-3.5 h-3.5" />}
                         <span>Mark Check-In</span>
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        disabled={busyAction}
-                        onClick={handleCheckOut}
-                        className="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-                      >
-                        {busyAction ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
-                        <span>Mark Check-Out</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {punchNote.trim() && (
+                          <button
+                            type="button"
+                            disabled={busyAction}
+                            onClick={handleSaveTodayNote}
+                            className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                          >
+                            Save Note
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={handleCheckOut}
+                          className="px-5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          {busyAction ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <LogOut className="w-3.5 h-3.5" />}
+                          <span>Mark Check-Out</span>
+                        </button>
+                      </div>
                     )}
                   </div>
+                  {myTodayRecord?.note && (
+                    <p className="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-1.5">
+                      <strong className="font-medium text-slate-800">Logged Note:</strong> {myTodayRecord.note}
+                    </p>
+                  )}
                 </div>
               ) : (
-                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 font-medium">
+                <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 font-medium">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     Today&apos;s attendance completed ({formatISTTime(myTodayRecord?.checkInTime)} –{" "}
@@ -837,9 +1257,9 @@ function AdminAttendancePageContent() {
             </div>
 
             {/* Personal Monthly Stats Card */}
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0d2139]">My Monthly Summary</h3>
+            <div className="bg-white rounded-xl border border-slate-200/80 p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 className="text-sm font-semibold text-slate-900">My Monthly Summary</h3>
                 <input
                   type="month"
                   value={selectedMonth}
@@ -849,56 +1269,71 @@ function AdminAttendancePageContent() {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-                  <p className="text-[11px] text-emerald-700 font-medium">Present</p>
-                  <p className="text-xl font-bold text-emerald-900">{mySummary.present}</p>
+                <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-200/80">
+                  <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Present
+                  </p>
+                  <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">{mySummary.present}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-100">
-                  <p className="text-[11px] text-amber-700 font-medium">Late Marks</p>
-                  <p className="text-xl font-bold text-amber-900">{mySummary.late}</p>
+                <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-200/80">
+                  <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                    Late Marks
+                  </p>
+                  <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">{mySummary.late}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-orange-50 border border-orange-100">
-                  <p className="text-[11px] text-orange-700 font-medium">Half-Days</p>
-                  <p className="text-xl font-bold text-orange-900">{mySummary.halfDay}</p>
+                <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-200/80">
+                  <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+                    Half-Days
+                  </p>
+                  <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">{mySummary.halfDay}</p>
                 </div>
-                <div className="p-3 rounded-xl bg-sky-50 border border-sky-100">
-                  <p className="text-[11px] text-sky-700 font-medium">Leaves / Absent</p>
-                  <p className="text-xl font-bold text-sky-900">
+                <div className="p-3 rounded-lg bg-slate-50/70 border border-slate-200/80">
+                  <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                    Leave / Absent
+                  </p>
+                  <p className="text-xl font-semibold text-slate-900 mt-1 tabular-nums">
                     {mySummary.onLeave} / {mySummary.absent}
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-600 font-medium">Total Logged Hours:</span>
-                <span className="font-bold text-[#0d2139]">{mySummary.totalHours} hrs</span>
-              </div>
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-600 font-medium">Attendance Rate:</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-                  {mySummary.attendancePercent}%
-                </span>
+              <div className="pt-2.5 border-t border-slate-100 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Total Logged Hours</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">{mySummary.totalHours} hrs</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Attendance Rate</span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium tabular-nums">
+                    {mySummary.attendancePercent}%
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
           {/* Visual Monthly Calendar */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-[#0d2139] flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#13469c]" />
+          <div className="bg-white rounded-xl border border-slate-200/80 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <h3 className="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-slate-500" />
                 <span>Attendance Calendar ({selectedMonth})</span>
               </h3>
-              <div className="flex flex-wrap gap-2 text-[11px]">
-                <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Present</span>
-                <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Late</span>
-                <span className="px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200">Half-Day</span>
-                <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">On Leave</span>
-                <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">Absent</span>
+              <div className="flex flex-wrap gap-1.5 text-[11px]">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">Present</span>
+                <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">Late</span>
+                <span className="px-2 py-0.5 rounded-md bg-orange-50 text-orange-700 border border-orange-200">Half-Day</span>
+                <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200">On Leave</span>
+                <span className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">Holiday</span>
+                <span className="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">Absent</span>
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-slate-500 pb-1">
+            <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-medium text-slate-400 pb-1">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
                 <div key={d}>{d}</div>
               ))}
@@ -906,23 +1341,23 @@ function AdminAttendancePageContent() {
             <div className="grid grid-cols-7 gap-1.5">
               {calendarDays.map((cell) => {
                 if (!cell.day) {
-                  return <div key={cell.dateStr} className="h-14 sm:h-16 rounded-xl bg-slate-50/40" />;
+                  return <div key={cell.dateStr} className="h-14 sm:h-16 rounded-lg bg-slate-50/40" />;
                 }
                 const st = cell.record?.status;
                 const isToday = cell.dateStr === todayDate;
                 return (
                   <div
                     key={cell.dateStr}
-                    className={`h-14 sm:h-16 rounded-xl border p-1.5 flex flex-col justify-between text-left transition-all ${
-                      st ? STATUS_BADGE[st] : "bg-white border-slate-100 text-slate-600"
-                    } ${isToday ? "ring-2 ring-[#0d2139]" : ""}`}
+                    className={`h-14 sm:h-16 rounded-lg border p-1.5 flex flex-col justify-between text-left transition-colors ${
+                      st ? STATUS_BADGE[st] : "bg-white border-slate-200/70 text-slate-600"
+                    } ${isToday ? "ring-2 ring-slate-900" : ""}`}
                   >
-                    <span className="text-[11px] font-bold">{cell.day}</span>
+                    <span className="text-[11px] font-semibold tabular-nums">{cell.day}</span>
                     {st ? (
                       <div className="leading-tight">
-                        <span className="block text-[10px] font-semibold truncate">{st}</span>
+                        <span className="block text-[10px] font-medium truncate">{st}</span>
                         {cell.record?.workHours ? (
-                          <span className="hidden sm:block text-[9px] opacity-80">
+                          <span className="hidden sm:block text-[9px] opacity-80 tabular-nums">
                             {cell.record.workHours}h
                           </span>
                         ) : null}
@@ -936,28 +1371,87 @@ function AdminAttendancePageContent() {
             </div>
           </div>
 
+          {/* My Leave Requests Status Tracker */}
+          {myLeaveHistory.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/40">
+                <h3 className="text-sm font-semibold text-slate-900">My Leave &amp; WFH Requests</h3>
+                <span className="text-[11px] font-medium text-slate-500">
+                  Latest {myLeaveHistory.length} request(s)
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {myLeaveHistory.map((lv) => {
+                  const st = lv.leaveRequest?.approvalStatus || "Pending";
+                  const badgeCls =
+                    st === "Approved"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : st === "Rejected"
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : "bg-amber-50 text-amber-800 border-amber-200";
+                  return (
+                    <div
+                      key={lv._id}
+                      className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-slate-900 tabular-nums">{lv.date}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[10.5px] font-medium">
+                            {lv.leaveRequest?.leaveType}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-md border text-[10.5px] font-medium ${badgeCls}`}>
+                            {st}
+                          </span>
+                        </div>
+                        <p className="text-slate-600">
+                          {lv.leaveRequest?.reason || lv.note}
+                          {lv.leaveRequest?.reviewedBy ? (
+                            <span className="text-slate-400"> • Reviewed by {lv.leaveRequest.reviewedBy}</span>
+                          ) : null}
+                        </p>
+                      </div>
+                      {st === "Pending" && (
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => handleCancelLeave(lv._id)}
+                          className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-medium cursor-pointer self-start sm:self-center shrink-0"
+                        >
+                          Cancel Request
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Personal History Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0d2139]">My Monthly Logs ({selectedMonth})</h3>
+          <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/40">
+              <h3 className="text-sm font-semibold text-slate-900">My Monthly Logs ({selectedMonth})</h3>
               <button
                 type="button"
                 onClick={() =>
                   downloadCsv(
                     `my-attendance-${selectedMonth}.csv`,
-                    ["Date", "Status", "Work Mode", "Check-In", "Check-Out", "Hours", "Note"],
+                    ["Date", "Status", "Work Mode", "Check-In", "Check-Out", "Check-In Location", "Check-Out Location", "Hours", "Note"],
                     myMonthlyRecords.map((r) => [
                       r.date,
                       r.status,
                       r.workMode,
                       formatISTTime(r.checkInTime),
                       formatISTTime(r.checkOutTime),
+                      r.checkInLocation?.address || "",
+                      r.checkOutLocation?.address || "",
                       r.workHours,
                       r.note,
                     ])
                   )
                 }
-                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export CSV</span>
@@ -965,41 +1459,52 @@ function AdminAttendancePageContent() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200">
+                <thead className="bg-slate-50/60 border-b border-slate-200/80">
                   <tr>
-                    <th className="px-4 py-3">Date</th>
+                    <th className="px-5 py-3">Date</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Mode</th>
                     <th className="px-4 py-3">Check-In</th>
                     <th className="px-4 py-3">Check-Out</th>
+                    <th className="px-4 py-3">Punch Location</th>
                     <th className="px-4 py-3">Hours</th>
-                    <th className="px-4 py-3">Note / Leave</th>
+                    <th className="px-5 py-3">Note / Leave</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {myMonthlyRecords.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={8} className="px-5 py-10 text-center text-slate-400">
                         No attendance logs recorded for {selectedMonth}.
                       </td>
                     </tr>
                   ) : (
                     myMonthlyRecords.map((r) => (
-                      <tr key={r._id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 font-semibold text-slate-800">{r.date}</td>
+                      <tr key={r._id} className="hover:bg-slate-50/60">
+                        <td className="px-5 py-3 font-medium text-slate-900 tabular-nums">{r.date}</td>
                         <td className="px-4 py-3">
-                          <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${STATUS_BADGE[r.status]}`}>
+                          <span className={`px-2 py-0.5 rounded-full border text-[11px] font-medium ${STATUS_BADGE[r.status]}`}>
                             {r.status}
                           </span>
                         </td>
                         <td className="px-4 py-3 text-slate-600">{r.workMode}</td>
-                        <td className="px-4 py-3 text-slate-700">{formatISTTime(r.checkInTime)}</td>
-                        <td className="px-4 py-3 text-slate-700">{formatISTTime(r.checkOutTime)}</td>
-                        <td className="px-4 py-3 font-semibold text-[#0d2139]">{r.workHours || 0} hrs</td>
-                        <td className="px-4 py-3 text-slate-600 max-w-xs truncate">
+                        <td className="px-4 py-3 text-slate-700 tabular-nums">{formatISTTime(r.checkInTime)}</td>
+                        <td className="px-4 py-3 text-slate-700 tabular-nums">{formatISTTime(r.checkOutTime)}</td>
+                        <td className="px-4 py-3 max-w-[200px]">
+                          <div className="space-y-0.5">
+                            {renderLocationBadge(r.checkInLocation, "In") || (
+                              <span className="text-slate-400">—</span>
+                            )}
+                            {r.checkOutLocation?.address && (
+                              <div>{renderLocationBadge(r.checkOutLocation, "Out")}</div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-900 tabular-nums">{r.workHours || 0} hrs</td>
+                        <td className="px-5 py-3 text-slate-600 max-w-xs truncate">
                           {r.leaveRequest?.requested ? (
                             <span className="inline-flex items-center gap-1.5">
-                              <span className="font-semibold text-sky-700">
+                              <span className="font-medium text-sky-700">
                                 {r.leaveRequest.leaveType} ({r.leaveRequest.approvalStatus})
                               </span>
                               <span>— {r.leaveRequest.reason}</span>
@@ -1007,7 +1512,7 @@ function AdminAttendancePageContent() {
                                 <button
                                   type="button"
                                   onClick={() => handleCancelLeave(r._id)}
-                                  className="text-rose-600 hover:underline font-semibold ml-1 cursor-pointer"
+                                  className="text-rose-600 hover:underline font-medium ml-1 cursor-pointer"
                                 >
                                   Cancel
                                 </button>
@@ -1032,28 +1537,34 @@ function AdminAttendancePageContent() {
       {/* ======================================================== */}
       {tab === "team" && actor?.isManager && (
         <div className="space-y-5">
-          {/* Team KPI Bar */}
+          {/* Team KPI Bar (Minimal Clean Cards) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {[
-              { label: "Total Active Staff", val: teamMetrics.totalStaff, cls: "bg-white border-slate-200 text-[#0d2139]" },
-              { label: "Present", val: teamMetrics.present, cls: "bg-emerald-50 border-emerald-200 text-emerald-800" },
-              { label: "Late Marks", val: teamMetrics.late, cls: "bg-amber-50 border-amber-200 text-amber-800" },
-              { label: "Half-Day", val: teamMetrics.halfDay, cls: "bg-orange-50 border-orange-200 text-orange-800" },
-              { label: "On Leave", val: teamMetrics.onLeave, cls: "bg-sky-50 border-sky-200 text-sky-800" },
-              { label: "Not Marked", val: teamMetrics.notMarked, cls: "bg-rose-50 border-rose-200 text-rose-800" },
+              { label: "Total Active Staff", val: teamMetrics.totalStaff, dot: "bg-slate-900" },
+              { label: "Present", val: teamMetrics.present, dot: "bg-emerald-500" },
+              { label: "Late Marks", val: teamMetrics.late, dot: "bg-amber-500" },
+              { label: "Half-Day", val: teamMetrics.halfDay, dot: "bg-orange-500" },
+              { label: "On Leave", val: teamMetrics.onLeave, dot: "bg-sky-500" },
+              { label: "Not Marked", val: teamMetrics.notMarked, dot: "bg-rose-500" },
             ].map((k) => (
-              <div key={k.label} className={`rounded-2xl border p-4 shadow-xs ${k.cls}`}>
-                <p className="text-[11px] font-medium opacity-80">{k.label}</p>
-                <p className="text-2xl font-bold mt-1">{k.val}</p>
+              <div
+                key={k.label}
+                className="bg-white rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors p-4"
+              >
+                <p className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                  <span className={`w-1.5 h-1.5 rounded-full ${k.dot}`} />
+                  <span className="truncate">{k.label}</span>
+                </p>
+                <p className="text-2xl font-semibold text-slate-900 mt-1.5 tabular-nums">{k.val}</p>
               </div>
             ))}
           </div>
 
           {/* Filter & Action Toolbar */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+          <div className="bg-white rounded-xl border border-slate-200/80 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 bg-slate-50/70 border border-slate-200 rounded-lg px-3 py-2">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 <input
                   type="date"
                   value={selectedDate}
@@ -1061,16 +1572,16 @@ function AdminAttendancePageContent() {
                     setSelectedDate(e.target.value);
                     setSelectedMonth(e.target.value.slice(0, 7));
                   }}
-                  className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-hidden"
+                  className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                <Filter className="w-3.5 h-3.5 text-slate-500" />
+              <div className="flex items-center gap-1.5 bg-slate-50/70 border border-slate-200 rounded-lg px-3 py-2">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
                 <select
                   value={countryFilter}
                   onChange={(e) => setCountryFilter(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-slate-800 focus:outline-hidden"
+                  className="bg-transparent text-xs font-medium text-slate-800 focus:outline-none"
                 >
                   {filterCountries.map((c) => (
                     <option key={c} value={c}>
@@ -1083,43 +1594,52 @@ function AdminAttendancePageContent() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-hidden"
+                className="bg-slate-50/70 border border-slate-200 rounded-lg px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none"
               >
-                {["All", "Present", "Late", "Half-Day", "On Leave", "Absent", "Not Marked"].map((s) => (
+                {["All", "Present", "Late", "Half-Day", "On Leave", "Absent", "Holiday", "Not Marked"].map((s) => (
                   <option key={s} value={s}>
                     {s === "All" ? "All Statuses" : s}
                   </option>
                 ))}
               </select>
 
-              <div className="relative">
+              <div className="relative min-w-[200px]">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search staff name, role..."
-                  className="pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-hidden focus:bg-white focus:border-[#0d2139]"
+                  className="w-full pl-8 pr-3 py-2 bg-slate-50/70 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-slate-400"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 disabled={busyAction}
                 onClick={handleBulkMarkPresent}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Mark Unmarked Present</span>
               </button>
               <button
                 type="button"
+                disabled={busyAction}
+                onClick={handleBulkMarkHoliday}
+                className="px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+              >
+                <Palmtree className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Mark Holiday</span>
+              </button>
+              <button
+                type="button"
                 onClick={() =>
                   downloadCsv(
                     `team-attendance-${selectedDate}.csv`,
-                    ["Staff", "Email", "Designation", "Country", "Status", "Work Mode", "Check-In", "Check-Out", "Hours", "Note"],
+                    ["Staff", "Email", "Designation", "Country", "Status", "Work Mode", "Check-In", "Check-Out", "Check-In Location", "Check-Out Location", "Hours", "Note"],
                     teamRoster.map((r) => [
                       r.name,
                       r.email,
@@ -1129,12 +1649,14 @@ function AdminAttendancePageContent() {
                       r.workMode,
                       formatISTTime(r.checkInTime),
                       formatISTTime(r.checkOutTime),
+                      r.checkInLocation?.address || "",
+                      r.checkOutLocation?.address || "",
                       r.workHours,
                       r.note,
                     ])
                   )
                 }
-                className="px-3.5 py-2 rounded-xl bg-[#0d2139] hover:bg-[#153456] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Day CSV</span>
@@ -1143,47 +1665,62 @@ function AdminAttendancePageContent() {
           </div>
 
           {/* Daily Roster Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/40">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-slate-900">Daily Team Roster</h2>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 tabular-nums">
+                  {teamRoster.length} Staff • {selectedDate}
+                </span>
+              </div>
+              <span className="text-[11px] text-slate-500 hidden sm:inline">
+                Quick-mark: P (Present), L (Late), HD (Half-Day), AB (Absent)
+              </span>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 border-b border-slate-200">
+                <thead className="bg-slate-50/70 border-b border-slate-200/80">
                   <tr>
-                    <th className="px-4 py-3">Employee</th>
+                    <th className="px-5 py-3">Employee</th>
                     <th className="px-4 py-3">Country / Role</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Check-In / Out</th>
+                    <th className="px-4 py-3">Punch Location</th>
                     <th className="px-4 py-3">Hours / Mode</th>
-                    <th className="px-4 py-3 text-right">Quick Mark &amp; Manage</th>
+                    <th className="px-5 py-3 text-right">Quick Mark &amp; Manage</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {teamRoster.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-slate-400">
+                      <td colSpan={7} className="px-5 py-12 text-center text-slate-400">
                         No matching employees found for the selected filters.
                       </td>
                     </tr>
                   ) : (
-                    teamRoster.map((row) => (
-                      <tr key={row.userId} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3">
+                    teamRoster.map((row) => {
+                      const inLocEl = renderLocationBadge(row.checkInLocation, "In", row.checkInIp);
+                      const outLocEl = renderLocationBadge(row.checkOutLocation, "Out", row.checkOutIp);
+                      return (
+                      <tr key={row.userId} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="px-5 py-3.5">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-full bg-[#0d2139] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0">
                               {row.name.charAt(0).toUpperCase()}
                             </div>
-                            <div>
-                              <p className="font-semibold text-slate-900">{row.name}</p>
-                              <p className="text-[11px] text-slate-500">{row.email}</p>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-900 truncate">{row.name}</p>
+                              <p className="text-[11px] text-slate-500 truncate">{row.email}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3.5">
                           <p className="font-medium text-slate-800">{row.assignedCountry}</p>
                           <p className="text-[11px] text-slate-500">{row.designation}</p>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3.5">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${
+                            className={`px-2.5 py-0.5 rounded-full border text-[11px] font-medium ${
                               STATUS_BADGE[row.status] || STATUS_BADGE["Not Marked"]
                             }`}
                           >
@@ -1193,48 +1730,52 @@ function AdminAttendancePageContent() {
                             <span className="block text-[10px] text-slate-400 mt-0.5">by {row.markedBy}</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-slate-700">
-                          <div>In: <strong>{formatISTTime(row.checkInTime)}</strong></div>
-                          <div>Out: <strong>{formatISTTime(row.checkOutTime)}</strong></div>
+                        <td className="px-4 py-3.5 text-slate-700 tabular-nums">
+                          <div>In: <span className="font-medium text-slate-900">{formatISTTime(row.checkInTime)}</span></div>
+                          <div>Out: <span className="font-medium text-slate-900">{formatISTTime(row.checkOutTime)}</span></div>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-[#0d2139]">{row.workHours || 0} hrs</div>
+                        <td className="px-4 py-3.5 max-w-[230px]">
+                          {inLocEl || outLocEl ? (
+                            <div className="space-y-1">
+                              {inLocEl}
+                              {outLocEl}
+                            </div>
+                          ) : row.markedBy === "Admin" ? (
+                            <span className="text-[11px] text-slate-400">Marked by Admin</span>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="font-medium text-slate-900 tabular-nums">{row.workHours || 0} hrs</div>
                           <div className="text-[11px] text-slate-500">{row.workMode}</div>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-5 py-3.5">
                           <div className="flex items-center justify-end gap-1.5">
                             {[
                               {
                                 code: "P",
                                 full: "Present",
-                                activeCls:
-                                  "bg-emerald-600 text-white border-emerald-600 ring-2 ring-emerald-300 ring-offset-1 shadow-md scale-105",
-                                idleCls:
-                                  "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 hover:shadow-xs",
+                                activeCls: "bg-emerald-600 text-white border-emerald-600 ring-2 ring-emerald-200",
+                                idleCls: "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-600 hover:text-white",
                               },
                               {
                                 code: "L",
                                 full: "Late",
-                                activeCls:
-                                  "bg-amber-500 text-white border-amber-500 ring-2 ring-amber-300 ring-offset-1 shadow-md scale-105",
-                                idleCls:
-                                  "bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-500 hover:text-white hover:border-amber-500 hover:shadow-xs",
+                                activeCls: "bg-amber-500 text-white border-amber-500 ring-2 ring-amber-200",
+                                idleCls: "bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-500 hover:text-white",
                               },
                               {
                                 code: "HD",
                                 full: "Half-Day",
-                                activeCls:
-                                  "bg-orange-500 text-white border-orange-500 ring-2 ring-orange-300 ring-offset-1 shadow-md scale-105",
-                                idleCls:
-                                  "bg-orange-50 text-orange-700 border-orange-300 hover:bg-orange-500 hover:text-white hover:border-orange-500 hover:shadow-xs",
+                                activeCls: "bg-orange-500 text-white border-orange-500 ring-2 ring-orange-200",
+                                idleCls: "bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-500 hover:text-white",
                               },
                               {
                                 code: "AB",
                                 full: "Absent",
-                                activeCls:
-                                  "bg-rose-600 text-white border-rose-600 ring-2 ring-rose-300 ring-offset-1 shadow-md scale-105",
-                                idleCls:
-                                  "bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-600 hover:text-white hover:border-rose-600 hover:shadow-xs",
+                                activeCls: "bg-rose-600 text-white border-rose-600 ring-2 ring-rose-200",
+                                idleCls: "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-600 hover:text-white",
                               },
                             ].map((btn) => {
                               const isActive = row.status === btn.full;
@@ -1245,7 +1786,7 @@ function AdminAttendancePageContent() {
                                   title={`Mark ${btn.full}`}
                                   disabled={busyAction}
                                   onClick={() => handleQuickMark(row, btn.full)}
-                                  className={`w-8 h-8 rounded-full border text-[11px] font-bold flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+                                  className={`w-7 h-7 rounded-lg border text-[11px] font-semibold flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                                     isActive ? btn.activeCls : btn.idleCls
                                   }`}
                                 >
@@ -1256,9 +1797,19 @@ function AdminAttendancePageContent() {
 
                             <button
                               type="button"
+                              title="View monthly punch logs"
+                              disabled={detailLoading}
+                              onClick={() => handleViewEmployeeLogs(row.userId)}
+                              className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer ml-1 transition-colors shrink-0"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
                               title="Edit details & timings"
                               onClick={() => openEditModal(row)}
-                              className="w-8 h-8 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer ml-1 transition-colors shrink-0"
+                              className="w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
@@ -1268,7 +1819,7 @@ function AdminAttendancePageContent() {
                                 type="button"
                                 title="Reset entry"
                                 onClick={() => handleDeleteRecord(row.attendanceId!, row.name)}
-                                className="w-8 h-8 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                                className="w-7 h-7 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer transition-colors shrink-0"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1276,7 +1827,8 @@ function AdminAttendancePageContent() {
                           </div>
                         </td>
                       </tr>
-                    ))
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -1286,68 +1838,119 @@ function AdminAttendancePageContent() {
       )}
 
       {/* ======================================================== */}
-      {/* TAB 3: PENDING LEAVE APPROVALS                           */}
+      {/* TAB 3: PENDING & REVIEWED LEAVE APPROVALS                */}
       {/* ======================================================== */}
       {tab === "leaves" && actor?.isManager && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-base font-bold text-[#0d2139]">Pending Leave &amp; Half-Day Requests</h3>
-            <span className="text-xs font-semibold text-slate-500">
-              {pendingLeaves.length} pending request(s)
-            </span>
+        <div className="space-y-5">
+          <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/40">
+              <h3 className="text-sm font-semibold text-slate-900">Pending Leave &amp; Half-Day Requests</h3>
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">
+                {pendingLeaves.length} pending
+              </span>
+            </div>
+
+            {pendingLeaves.length === 0 ? (
+              <div className="p-10 text-center text-slate-400 text-xs">
+                No pending leave requests right now.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {pendingLeaves.map((req) => (
+                  <div
+                    key={req._id}
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/60"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-slate-900 text-sm">{req.userName}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-medium">
+                          {req.leaveRequest?.leaveType}
+                        </span>
+                        <span className="text-xs text-slate-500 tabular-nums">
+                          Date: <strong className="font-medium text-slate-700">{req.date}</strong>
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        {req.designation} • {req.assignedCountry}
+                      </p>
+                      <p className="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 mt-1">
+                        Reason: {req.leaveRequest?.reason || req.note}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() => handleLeaveDecision(req._id, "Approved")}
+                        className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Approve</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction}
+                        onClick={() => handleLeaveDecision(req._id, "Rejected")}
+                        className="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        <span>Reject</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {pendingLeaves.length === 0 ? (
-            <div className="p-10 text-center text-slate-400 text-sm">
-              No pending leave requests right now.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {pendingLeaves.map((req) => (
-                <div
-                  key={req._id}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/70"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-slate-900 text-sm">{req.userName}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-semibold">
-                        {req.leaveRequest?.leaveType}
-                      </span>
-                      <span className="text-xs font-medium text-slate-500">
-                        Date: <strong className="text-slate-700">{req.date}</strong>
-                      </span>
+          {recentLeaves.length > 0 && (
+            <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/40">
+                <h3 className="text-sm font-semibold text-slate-900">Recent Reviewed Leave Decisions</h3>
+                <span className="text-[11px] font-medium text-slate-500">
+                  Last {recentLeaves.length} decision(s)
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100">
+                {recentLeaves.map((rl) => {
+                  const approved = rl.leaveRequest?.approvalStatus === "Approved";
+                  return (
+                    <div
+                      key={rl._id}
+                      className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-slate-900">{rl.userName}</span>
+                          <span className="text-slate-500 tabular-nums">{rl.date}</span>
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10.5px] font-medium">
+                            {rl.leaveRequest?.leaveType}
+                          </span>
+                        </div>
+                        <p className="text-slate-600">{rl.leaveRequest?.reason || rl.note}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {rl.leaveRequest?.reviewedBy && (
+                          <span className="text-[11px] text-slate-400">
+                            by {rl.leaveRequest.reviewedBy}
+                          </span>
+                        )}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full border text-[11px] font-medium ${
+                            approved
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-rose-50 text-rose-700 border-rose-200"
+                          }`}
+                        >
+                          {rl.leaveRequest?.approvalStatus}
+                        </span>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-600">
-                      {req.designation} • {req.assignedCountry}
-                    </p>
-                    <p className="text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 mt-1">
-                      Reason: {req.leaveRequest?.reason || req.note}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={busyAction}
-                      onClick={() => handleLeaveDecision(req._id, "Approved")}
-                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Approve</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyAction}
-                      onClick={() => handleLeaveDecision(req._id, "Rejected")}
-                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      <span>Reject</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -1357,11 +1960,13 @@ function AdminAttendancePageContent() {
       {/* TAB 4: MONTHLY REPORT & PAYROLL MATRIX                   */}
       {/* ======================================================== */}
       {tab === "monthly" && actor?.isManager && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3 bg-slate-50/40">
             <div>
-              <h3 className="text-base font-bold text-[#0d2139]">Monthly Team Attendance Matrix</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="text-sm sm:text-base font-semibold text-slate-900">
+                Monthly Team Attendance &amp; Salary Matrix ({selectedMonth})
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
                 Payroll-ready attendance breakdown across all active staff
               </p>
             </div>
@@ -1370,29 +1975,52 @@ function AdminAttendancePageContent() {
                 type="month"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
+                className="px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800"
               />
               <button
                 type="button"
                 onClick={() =>
                   downloadCsv(
-                    `monthly-attendance-${selectedMonth}.csv`,
-                    ["Staff", "Email", "Country", "Present", "Late", "Half-Day", "Leave", "Absent", "Total Hours", "Attendance %"],
+                    `monthly-attendance-payroll-${selectedMonth}.csv`,
+                    [
+                      "Staff",
+                      "Email",
+                      "Designation",
+                      "Country",
+                      "Present",
+                      "Late",
+                      "Half-Day",
+                      "Leave",
+                      "Absent",
+                      "Payable Days",
+                      "Month Days",
+                      "Total Hours",
+                      "Attendance %",
+                      "Base Salary (INR)",
+                      "Deductions (INR)",
+                      "Est. Attendance Salary (INR)",
+                    ],
                     monthlyMatrix.map((m) => [
                       m.name,
                       m.email,
+                      m.designation,
                       m.assignedCountry,
                       m.present,
                       m.late,
                       m.halfDay,
                       m.onLeave,
                       m.absent,
+                      m.payableDays ?? 0,
+                      m.daysInMonth ?? 30,
                       m.totalHours,
                       `${m.attendancePercent}%`,
+                      m.baseSalary ?? 0,
+                      m.attendanceDeduction ?? 0,
+                      m.estimatedNetSalary ?? 0,
                     ])
                   )
                 }
-                className="px-3.5 py-2 rounded-xl bg-[#0d2139] hover:bg-[#153456] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Monthly CSV</span>
@@ -1402,43 +2030,65 @@ function AdminAttendancePageContent() {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-slate-50/70 border-b border-slate-200/80">
                 <tr>
-                  <th className="px-4 py-3">Employee</th>
-                  <th className="px-4 py-3">Present</th>
-                  <th className="px-4 py-3">Late</th>
-                  <th className="px-4 py-3">Half-Day</th>
-                  <th className="px-4 py-3">On Leave</th>
-                  <th className="px-4 py-3">Absent</th>
-                  <th className="px-4 py-3">Total Hours</th>
-                  <th className="px-4 py-3">Rate</th>
-                  <th className="px-4 py-3 text-right">Payroll</th>
+                  <th className="px-5 py-3">Employee</th>
+                  <th className="px-3 py-3">Present</th>
+                  <th className="px-3 py-3">Late</th>
+                  <th className="px-3 py-3">Half-Day</th>
+                  <th className="px-3 py-3">Leave</th>
+                  <th className="px-3 py-3">Absent</th>
+                  <th className="px-3 py-3">Hours</th>
+                  <th className="px-3 py-3">Payable</th>
+                  <th className="px-4 py-3">Est. Salary</th>
+                  <th className="px-3 py-3">Rate</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {monthlyMatrix.map((m) => (
-                  <tr key={m.userId} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3">
+                  <tr key={m.userId} className="hover:bg-slate-50/60 transition-colors">
+                    <td className="px-5 py-3.5">
                       <p className="font-semibold text-slate-900">{m.name}</p>
                       <p className="text-[11px] text-slate-500">
                         {m.designation} • {m.assignedCountry}
                       </p>
                     </td>
-                    <td className="px-4 py-3 font-bold text-emerald-700">{m.present}</td>
-                    <td className="px-4 py-3 font-bold text-amber-700">{m.late}</td>
-                    <td className="px-4 py-3 font-bold text-orange-700">{m.halfDay}</td>
-                    <td className="px-4 py-3 font-bold text-sky-700">{m.onLeave}</td>
-                    <td className="px-4 py-3 font-bold text-rose-700">{m.absent}</td>
-                    <td className="px-4 py-3 font-semibold text-[#0d2139]">{m.totalHours}h</td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-bold">
+                    <td className="px-3 py-3.5 font-semibold text-emerald-700 tabular-nums">{m.present}</td>
+                    <td className="px-3 py-3.5 font-semibold text-amber-700 tabular-nums">{m.late}</td>
+                    <td className="px-3 py-3.5 font-semibold text-orange-700 tabular-nums">{m.halfDay}</td>
+                    <td className="px-3 py-3.5 font-semibold text-sky-700 tabular-nums">{m.onLeave}</td>
+                    <td className="px-3 py-3.5 font-semibold text-rose-700 tabular-nums">{m.absent}</td>
+                    <td className="px-3 py-3.5 font-medium text-slate-800 tabular-nums">{m.totalHours}h</td>
+                    <td className="px-3 py-3.5 font-medium text-slate-800 tabular-nums">
+                      {m.payableDays ?? 0}/{m.daysInMonth ?? 30}d
+                    </td>
+                    <td className="px-4 py-3.5 tabular-nums">
+                      <p className="font-semibold text-emerald-700">
+                        ₹{Number(m.estimatedNetSalary ?? 0).toLocaleString("en-IN")}
+                      </p>
+                      <p className="text-[10.5px] text-slate-500">
+                        Base ₹{Number(m.baseSalary ?? 0).toLocaleString("en-IN")}
+                      </p>
+                    </td>
+                    <td className="px-3 py-3.5">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium tabular-nums">
                         {m.attendancePercent}%
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                      <button
+                        type="button"
+                        disabled={detailLoading}
+                        onClick={() => handleViewEmployeeLogs(m.userId)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-medium cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>Logs</span>
+                      </button>
                       <Link
                         href={`/admin/salaries?staff=${encodeURIComponent(m.name)}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
                       >
                         <Briefcase className="w-3 h-3" />
                         <span>Payroll</span>
@@ -1470,22 +2120,44 @@ function AdminAttendancePageContent() {
             </div>
 
             <form onSubmit={handleSubmitLeave} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Date</label>
-                <input
-                  type="date"
-                  required
-                  value={leaveDate}
-                  onChange={(e) => setLeaveDate(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">From Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={leaveDate}
+                    onChange={(e) => {
+                      setLeaveDate(e.target.value);
+                      if (!leaveEndDate || leaveEndDate < e.target.value) {
+                        setLeaveEndDate(e.target.value);
+                      }
+                    }}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">To Date</label>
+                  <input
+                    type="date"
+                    required
+                    min={leaveDate}
+                    value={leaveEndDate}
+                    onChange={(e) => setLeaveEndDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Request Type</label>
                 <select
                   value={leaveType}
-                  onChange={(e) => setLeaveType(e.target.value as any)}
+                  onChange={(e) =>
+                    setLeaveType(
+                      e.target.value as "Casual" | "Sick" | "Earned" | "Half-Day" | "Work From Home"
+                    )
+                  }
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
                 >
                   <option value="Casual">Casual Leave</option>
@@ -1512,14 +2184,14 @@ function AdminAttendancePageContent() {
                 <button
                   type="button"
                   onClick={() => setLeaveModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-4 py-2 rounded-xl bg-[#0d2139] hover:bg-[#153456] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Submit Request</span>
@@ -1558,7 +2230,16 @@ function AdminAttendancePageContent() {
                   <label className="block text-xs font-medium text-slate-600 mb-1">Status</label>
                   <select
                     value={editStatus}
-                    onChange={(e) => setEditStatus(e.target.value)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setEditStatus(next);
+                      if (next === "Absent" || next === "On Leave" || next === "Holiday") {
+                        setEditInTime("");
+                        setEditOutTime("");
+                      } else if (!editInTime) {
+                        setEditInTime(next === "Late" ? "10:30" : "09:30");
+                      }
+                    }}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
                   >
                     {["Present", "Late", "Half-Day", "On Leave", "Absent", "Holiday"].map((s) => (
@@ -1590,18 +2271,20 @@ function AdminAttendancePageContent() {
                   <label className="block text-xs font-medium text-slate-600 mb-1">Check-In (IST)</label>
                   <input
                     type="time"
+                    disabled={editStatus === "Absent" || editStatus === "On Leave" || editStatus === "Holiday"}
                     value={editInTime}
                     onChange={(e) => setEditInTime(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs disabled:opacity-50"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">Check-Out (IST)</label>
                   <input
                     type="time"
+                    disabled={editStatus === "Absent" || editStatus === "On Leave" || editStatus === "Holiday"}
                     value={editOutTime}
                     onChange={(e) => setEditOutTime(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -1621,19 +2304,124 @@ function AdminAttendancePageContent() {
                 <button
                   type="button"
                   onClick={() => setEditRow(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-4 py-2 rounded-xl bg-[#0d2139] hover:bg-[#153456] text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
                 >
                   Save Changes
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* ======================================================== */}
+      {/* MODAL 3: EMPLOYEE MONTHLY LOGS DETAIL (MANAGER VIEW)     */}
+      {/* ======================================================== */}
+      {detailModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-[#0d2139]">
+                  {detailModal.employee.name} — {selectedMonth} Attendance
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {detailModal.employee.designation} • {detailModal.employee.assignedCountry} •{" "}
+                  Present: {detailModal.summary.present}, Late: {detailModal.summary.late}, Hours:{" "}
+                  {detailModal.summary.totalHours}h ({detailModal.summary.attendancePercent}%)
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCsv(
+                      `${detailModal.employee.name.replace(/\s+/g, "-").toLowerCase()}-${selectedMonth}.csv`,
+                      ["Date", "Status", "Mode", "Check-In", "Check-Out", "Check-In Location", "Check-Out Location", "Hours", "Note"],
+                      detailModal.records.map((r) => [
+                        r.date,
+                        r.status,
+                        r.workMode,
+                        formatISTTime(r.checkInTime),
+                        formatISTTime(r.checkOutTime),
+                        r.checkInLocation?.address || "",
+                        r.checkOutLocation?.address || "",
+                        r.workHours,
+                        r.note,
+                      ])
+                    )
+                  }
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDetailModal(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="overflow-y-auto flex-1">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
+                  <tr>
+                    <th className="px-4 py-2.5">Date</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5">Mode</th>
+                    <th className="px-4 py-2.5">Check-In</th>
+                    <th className="px-4 py-2.5">Check-Out</th>
+                    <th className="px-4 py-2.5">Location</th>
+                    <th className="px-4 py-2.5">Hours</th>
+                    <th className="px-4 py-2.5">Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {detailModal.records.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                        No logs recorded for {selectedMonth}.
+                      </td>
+                    </tr>
+                  ) : (
+                    detailModal.records.map((r) => (
+                      <tr key={r._id} className="hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5 font-semibold text-slate-900">{r.date}</td>
+                        <td className="px-4 py-2.5">
+                          <span className={`px-2 py-0.5 rounded-full border text-[10.5px] font-semibold ${STATUS_BADGE[r.status]}`}>
+                            {r.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-600">{r.workMode}</td>
+                        <td className="px-4 py-2.5">{formatISTTime(r.checkInTime)}</td>
+                        <td className="px-4 py-2.5">{formatISTTime(r.checkOutTime)}</td>
+                        <td className="px-4 py-2.5 max-w-[180px]">
+                          <div className="space-y-0.5">
+                            {renderLocationBadge(r.checkInLocation, "In") || (
+                              <span className="text-slate-400">—</span>
+                            )}
+                            {r.checkOutLocation?.address && (
+                              <div>{renderLocationBadge(r.checkOutLocation, "Out")}</div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 font-semibold">{r.workHours || 0} hrs</td>
+                        <td className="px-4 py-2.5 text-slate-600 max-w-[200px] truncate">{r.note || "—"}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

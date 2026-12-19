@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Users,
   UserPlus,
-  ShieldCheck,
   UserCheck,
   UserX,
   Edit,
@@ -17,21 +16,20 @@ import {
   CreditCard,
   Building2,
   Globe,
-  FileText,
   CheckCircle2,
-  Clock,
-  ArrowRight,
+  AlertCircle,
   Search,
-  Filter,
   X,
   Loader2,
-  History,
   Trash2,
   Key,
   Check,
   Eye,
   EyeOff,
   Copy,
+  CalendarCheck,
+  Landmark,
+  FileText,
 } from "lucide-react";
 import {
   ADMIN_PERMISSIONS,
@@ -58,7 +56,11 @@ interface Employee {
   designation?: string;
   isActive?: boolean;
   baseSalary?: number;
-  feeType?: "Monthly Fixed" | "Commission / Per Admission" | "Hybrid (Fixed + Commission)" | "Per Student Support Fee";
+  feeType?:
+    | "Monthly Fixed"
+    | "Commission / Per Admission"
+    | "Hybrid (Fixed + Commission)"
+    | "Per Student Support Fee";
   commissionRate?: number;
   assignedCountry?: string;
   assignedUniversity?: string;
@@ -77,11 +79,7 @@ interface Employee {
   };
 }
 
-const DEFAULT_COUNTRIES = [
-  "Uzbekistan",
-  "Mongolia",
-  "Philippines",
-];
+const DEFAULT_COUNTRIES = ["Uzbekistan", "Mongolia", "Philippines"];
 
 const DEFAULT_UNIVERSITIES_BY_COUNTRY: Record<string, string[]> = {
   Uzbekistan: [
@@ -89,14 +87,16 @@ const DEFAULT_UNIVERSITIES_BY_COUNTRY: Record<string, string[]> = {
     "Tashkent Medical Academy",
     "Bukhara State Medical Institute",
   ],
-  Mongolia: [
-    "Mongolian National University",
-    "Ikh Zasag International University",
-  ],
-  Philippines: [
-    "AMA School of Medicine",
-  ],
+  Mongolia: ["Mongolian National University", "Ikh Zasag International University"],
+  Philippines: ["AMA School of Medicine"],
 };
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "ST";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -110,11 +110,13 @@ export default function EmployeesPage() {
     totalMonthlyPayroll: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Search & Filter
+  // Search & Filters
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [countryFilter, setCountryFilter] = useState("All");
 
   // Add / Edit Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -129,16 +131,18 @@ export default function EmployeesPage() {
   const [showSavedPassword, setShowSavedPassword] = useState(true);
   const [copiedSavedPwd, setCopiedSavedPwd] = useState(false);
   const [role, setRole] = useState<"admin" | "user">("user");
-  const [permissions, setPermissions] = useState<string[]>(["dashboard", "students", "notifications"]);
+  const [permissions, setPermissions] = useState<string[]>([
+    "dashboard",
+    "students",
+    "notifications",
+  ]);
   const [phone, setPhone] = useState("");
   const [designation, setDesignation] = useState("Local Coordinator");
-  const [baseSalary, setBaseSalary] = useState<number>(50000);
-  const [feeType, setFeeType] = useState<
-    "Monthly Fixed" | "Commission / Per Admission" | "Hybrid (Fixed + Commission)" | "Per Student Support Fee"
-  >("Monthly Fixed");
-  const [commissionRate, setCommissionRate] = useState<number>(10000);
+  const [baseSalary, setBaseSalary] = useState<number>(30000);
   const [assignedCountry, setAssignedCountry] = useState("Uzbekistan");
-  const [assignedUniversity, setAssignedUniversity] = useState("Samarkand State Medical University");
+  const [assignedUniversity, setAssignedUniversity] = useState(
+    "Samarkand State Medical University"
+  );
   const [assignedUniversities, setAssignedUniversities] = useState<string[]>([
     "Samarkand State Medical University",
   ]);
@@ -156,29 +160,44 @@ export default function EmployeesPage() {
   const [permModalKeys, setPermModalKeys] = useState<string[]>([]);
   const [permSaving, setPermSaving] = useState(false);
 
-  const loadEmployees = async () => {
-    setLoading(true);
-    try {
+  const notify = (type: "ok" | "err", text: string) => {
+    setBanner({ type, text });
+    setTimeout(() => setBanner(null), 5000);
+  };
+
+  const fetchEmployeesPayload = useCallback(
+    async (overrideSearch?: string) => {
+      const q = overrideSearch !== undefined ? overrideSearch : search;
       const params = new URLSearchParams();
-      if (search) params.set("search", search);
+      if (q.trim()) params.set("search", q.trim());
       if (roleFilter !== "All") params.set("role", roleFilter);
       if (statusFilter !== "All") params.set("status", statusFilter);
 
-      const res = await fetch(`/api/employees?${params.toString()}`);
-      const data = await res.json();
-      if (data.success && Array.isArray(data.employees)) {
-        setEmployees(data.employees);
-        if (data.metrics) setMetrics(data.metrics);
+      const res = await fetch(`/api/employees?${params.toString()}`, { cache: "no-store" });
+      return await res.json();
+    },
+    [roleFilter, search, statusFilter]
+  );
+
+  const loadEmployees = useCallback(
+    async (overrideSearch?: string) => {
+      setLoading(true);
+      try {
+        const data = await fetchEmployeesPayload(overrideSearch);
+        if (data.success && Array.isArray(data.employees)) {
+          setEmployees(data.employees);
+          if (data.metrics) setMetrics(data.metrics);
+        }
+      } catch (err) {
+        console.error("Failed to load employees:", err);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.error("Failed to load employees:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [fetchEmployeesPayload]
+  );
 
   useEffect(() => {
-    // Load active countries and universities dynamically from both CMS & Portal Master
     Promise.all([
       fetch("/api/destinations").then((r) => r.json()).catch(() => null),
       fetch("/api/universities").then((r) => r.json()).catch(() => null),
@@ -225,8 +244,41 @@ export default function EmployeesPage() {
   }, []);
 
   useEffect(() => {
-    loadEmployees();
-  }, [roleFilter, statusFilter]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await fetchEmployeesPayload();
+        if (!cancelled && data.success && Array.isArray(data.employees)) {
+          setEmployees(data.employees);
+          if (data.metrics) setMetrics(data.metrics);
+        }
+      } catch (err) {
+        console.error("Failed to load employees:", err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [roleFilter, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filteredEmployees = useMemo(() => {
+    if (countryFilter === "All") return employees;
+    return employees.filter(
+      (e) => (e.assignedCountry || "India").toLowerCase() === countryFilter.toLowerCase()
+    );
+  }, [employees, countryFilter]);
+
+  const superAdminCount = useMemo(
+    () => employees.filter((e) => e.role === "admin").length,
+    [employees]
+  );
+
+  const salariedCount = useMemo(
+    () => employees.filter((e) => (e.baseSalary || 0) > 0).length,
+    [employees]
+  );
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -240,20 +292,19 @@ export default function EmployeesPage() {
     setName("");
     setEmail("");
     setPassword("");
+    setShowPasswordInput(false);
     setRole("user");
     setPermissions(["dashboard", "students", "notifications"]);
     setPhone("");
     setDesignation("Local Coordinator");
-    setBaseSalary(50000);
-    setFeeType("Monthly Fixed");
-    setCommissionRate(10000);
+    setBaseSalary(30000);
     setAssignedCountry(defaultCountry);
     const primaryUni = defaultUnis[0] || "All Campuses";
     setAssignedUniversity(primaryUni);
     setAssignedUniversities([primaryUni]);
     setBankName("State Bank of India");
     setAccountNumber("");
-    setIfscOrSwift("SBIN0001234");
+    setIfscOrSwift("");
     setUpiId("");
     setPanNumber("");
     setJoiningDate(new Date().toISOString().split("T")[0]);
@@ -266,6 +317,7 @@ export default function EmployeesPage() {
     setName(emp.name);
     setEmail(emp.email);
     setPassword("");
+    setShowPasswordInput(false);
     setRole(emp.role);
     setPermissions(
       emp.role === "admin"
@@ -275,8 +327,6 @@ export default function EmployeesPage() {
     setPhone(emp.phone || "");
     setDesignation(emp.designation || "Local Coordinator");
     setBaseSalary(emp.baseSalary || 0);
-    setFeeType(emp.feeType || "Monthly Fixed");
-    setCommissionRate(emp.commissionRate || 0);
     const c = emp.assignedCountry || "Uzbekistan";
     const uniList =
       Array.isArray(emp.assignedUniversities) && emp.assignedUniversities.length > 0
@@ -297,20 +347,24 @@ export default function EmployeesPage() {
     setModalOpen(true);
   };
 
-  const handleToggleStatus = async (id: string) => {
-    if (!confirm("Are you sure you want to change this employee's active status?")) return;
+  const handleToggleStatus = async (emp: Employee) => {
+    const nextAction = emp.isActive !== false ? "disable" : "enable";
+    if (!confirm(`Are you sure you want to ${nextAction} ${emp.name}?`)) return;
     try {
       const res = await fetch("/api/employees", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, toggleStatus: true }),
+        body: JSON.stringify({ id: emp._id, toggleStatus: true }),
       });
       const data = await res.json();
       if (data.success) {
+        notify("ok", `${emp.name} status updated.`);
         loadEmployees();
+      } else {
+        notify("err", data.error || "Failed to update status");
       }
     } catch {
-      alert("Error toggling status");
+      notify("err", "Error toggling status");
     }
   };
 
@@ -342,13 +396,14 @@ export default function EmployeesPage() {
       });
       const data = await res.json();
       if (data.success) {
+        notify("ok", `Permissions updated for ${permModalEmp.name}.`);
         setPermModalEmp(null);
         loadEmployees();
       } else {
-        alert(data.error || "Failed to update permissions");
+        notify("err", data.error || "Failed to update permissions");
       }
     } catch {
-      alert("Error updating permissions");
+      notify("err", "Error updating permissions");
     } finally {
       setPermSaving(false);
     }
@@ -368,12 +423,13 @@ export default function EmployeesPage() {
       });
       const data = await res.json();
       if (data.success) {
+        notify("ok", `${emp.name} removed from staff directory.`);
         loadEmployees();
       } else {
-        alert(data.error || "Failed to remove employee");
+        notify("err", data.error || "Failed to remove employee");
       }
     } catch {
-      alert("Error removing employee");
+      notify("err", "Error removing employee");
     }
   };
 
@@ -381,15 +437,15 @@ export default function EmployeesPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const payload: any = {
+      const payload: Record<string, unknown> = {
         name,
         role,
         permissions: role === "admin" ? ALL_PERMISSION_KEYS : permissions,
         phone,
         designation,
         baseSalary: Number(baseSalary) || 0,
-        feeType,
-        commissionRate: Number(commissionRate) || 0,
+        feeType: "Monthly Fixed",
+        commissionRate: 0,
         assignedCountry,
         assignedUniversity:
           assignedCountry === "India"
@@ -424,9 +480,10 @@ export default function EmployeesPage() {
         const data = await res.json();
         if (data.success) {
           setModalOpen(false);
+          notify("ok", `${name} profile updated successfully.`);
           loadEmployees();
         } else {
-          alert(data.error || "Failed to update employee");
+          notify("err", data.error || "Failed to update employee");
         }
       } else {
         payload.email = email;
@@ -440,13 +497,14 @@ export default function EmployeesPage() {
         const data = await res.json();
         if (data.success) {
           setModalOpen(false);
+          notify("ok", `${name} created and added to directory.`);
           loadEmployees();
         } else {
-          alert(data.error || "Failed to create employee");
+          notify("err", data.error || "Failed to create employee");
         }
       }
     } catch {
-      alert("Error saving employee");
+      notify("err", "Error saving employee");
     } finally {
       setSubmitting(false);
     }
@@ -454,359 +512,473 @@ export default function EmployeesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              Staff Onboarding, Roles &amp; Access Control
-            </span>
+      {/* 1. Minimal Executive Header Card */}
+      <div className="bg-white rounded-xl border border-slate-200/80 p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+              <span>Staff, Roles &amp; Payroll</span>
+              <span className="text-slate-300">·</span>
+              <span className="text-emerald-700 font-semibold">RBAC &amp; Access Control</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+              Staff Directory, Roles &amp; Permissions
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              Onboard staff and Super Admins, assign module permissions, configure country postings,
+              and manage base salary &amp; bank payout profiles.
+            </p>
           </div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#002147]" />
-            Staff Directory, Roles &amp; Permissions
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Single place to onboard Staff &amp; Super Admins, assign/remove portal permissions, set postings, and configure compensation terms.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/admin/salaries"
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 shadow-2xs transition-all"
-          >
-            <DollarSign className="w-4 h-4 text-emerald-600" />
-            <span>Payroll &amp; Salary Slips</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/admin/attendance?tab=team"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors"
+            >
+              <CalendarCheck className="w-3.5 h-3.5 text-slate-500" />
+              <span>Team Attendance</span>
+            </Link>
+            <Link
+              href="/admin/salaries"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors"
+            >
+              <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Payroll &amp; Slips</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleOpenAdd}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5 text-amber-300" />
+              <span>Add Staff / Admin</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Feedback Banner */}
+      {banner && (
+        <div
+          className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl text-xs font-medium border ${
+            banner.type === "ok"
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+              : "bg-rose-50 text-rose-800 border-rose-200"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {banner.type === "ok" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{banner.text}</span>
+          </div>
           <button
-            onClick={() => handleOpenAdd()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#002147] hover:bg-[#003366] text-white shadow-xs transition-all cursor-pointer"
+            type="button"
+            onClick={() => setBanner(null)}
+            className="text-current/70 hover:text-current cursor-pointer"
           >
-            <UserPlus className="w-4 h-4 text-amber-400" />
-            <span>Add Staff / Admin</span>
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
-      </div>
+      )}
 
-      {/* KPI Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-            <span>Total Staff &amp; Coordinators</span>
+      {/* 2. 4 Clean KPI Overview Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Total Staff</span>
             <Users className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">
-            {metrics.totalEmployees}
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {metrics.totalEmployees}
+            </span>
+            <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
+              {superAdminCount} Super Admin
+            </span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5 font-semibold">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>{metrics.activeEmployees} Active on duty</span>
-          </div>
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-            <span>Monthly Base Fee Commitment</span>
-            <DollarSign className="w-4 h-4 text-emerald-600" />
-          </div>
-          <div className="text-2xl font-black text-emerald-700 mt-2">
-            ₹{metrics.totalMonthlyPayroll.toLocaleString()}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-1">
-            Fixed retainer budget across all countries
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Registered Profiles</span>
+            <span className="font-medium text-slate-600">
+              {metrics.totalEmployees - superAdminCount} Staff
+            </span>
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
-          <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase tracking-wider">
-            <span>Coverage &amp; Campuses</span>
-            <Globe className="w-4 h-4 text-blue-600" />
+        <div className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Active on Duty</span>
+            <UserCheck className="w-4 h-4 text-emerald-600" />
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-2">
-            {countries.length} {countries.length === 1 ? "Country" : "Countries"}
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {metrics.activeEmployees}
+            </span>
+            <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+              Live Access
+            </span>
           </div>
-          <div className="text-[11px] text-blue-600 font-semibold mt-1 truncate" title={countries.join(", ")}>
-            {countries.join(", ")}
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Disabled Accounts</span>
+            <span className="font-medium text-slate-600">
+              {Math.max(0, metrics.totalEmployees - metrics.activeEmployees)}
+            </span>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Monthly Base Payroll</span>
+            <DollarSign className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              ₹{metrics.totalMonthlyPayroll.toLocaleString("en-IN")}
+            </span>
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Salaried Staff</span>
+            <span className="font-medium text-slate-600">{salariedCount} Employees</span>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-500">Operations Coverage</span>
+            <Globe className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
+              {countries.length + 1}
+            </span>
+            <span className="text-[11px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
+              Regions
+            </span>
+          </div>
+          <div
+            className="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 truncate"
+            title={["India", ...countries].join(", ")}
+          >
+            India, {countries.join(", ")}
           </div>
         </div>
       </div>
 
-      {/* Search & Filters */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-        <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by name, campus, email or phone..."
-            className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#002147]/20 font-medium"
-          />
+      {/* 3. Search & Filters Toolbar */}
+      <div className="bg-white p-4 rounded-xl border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full lg:w-96">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, email, phone or campus..."
+              className="w-full pl-8 pr-7 py-2 border border-slate-200 rounded-lg bg-slate-50/70 focus:bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  loadEmployees("");
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                title="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium cursor-pointer shrink-0"
+          >
+            Search
+          </button>
         </form>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold text-slate-500">Role:</span>
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-700 font-bold"
-            >
-              <option value="All">All Roles</option>
-              <option value="admin">Super Admin</option>
-              <option value="user">Staff / Coordinator</option>
-            </select>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={countryFilter}
+            onChange={(e) => setCountryFilter(e.target.value)}
+            className="px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 text-slate-700 font-medium"
+          >
+            <option value="All">All Countries</option>
+            <option value="India">India</option>
+            {countries.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
 
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold text-slate-500">Status:</span>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-2.5 py-1.5 border border-slate-200 rounded-xl bg-slate-50 text-slate-700 font-bold"
-            >
-              <option value="All">All Status</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-            </select>
-          </div>
+          <select
+            value={roleFilter}
+            onChange={(e) => {
+              setLoading(true);
+              setRoleFilter(e.target.value);
+            }}
+            className="px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 text-slate-700 font-medium"
+          >
+            <option value="All">All Roles</option>
+            <option value="admin">Super Admin</option>
+            <option value="user">Consultant / Staff</option>
+          </select>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setLoading(true);
+              setStatusFilter(e.target.value);
+            }}
+            className="px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 text-slate-700 font-medium"
+          >
+            <option value="All">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Disabled</option>
+          </select>
 
           <button
             type="button"
-            onClick={loadEmployees}
-            className="p-2 border border-slate-200 rounded-xl hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
-            title="Refresh list"
+            onClick={() => loadEmployees()}
+            className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer"
+            title="Refresh staff list"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Employees Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+      {/* 4. Managed Staff Directory Table */}
+      <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">Registered Staff &amp; Admins</h2>
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 tabular-nums">
+              {filteredEmployees.length} {filteredEmployees.length === 1 ? "Member" : "Members"}
+            </span>
+          </div>
+          <span className="text-[11px] text-slate-500">
+            Click permissions pill or actions to manage access, salary &amp; profile
+          </span>
+        </div>
+
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead className="bg-slate-50/70 border-b border-slate-200/80 text-[11px] font-medium text-slate-500">
               <tr>
-                <th className="py-3 px-4">Staff Member &amp; Contacts</th>
-                <th className="py-3 px-4">Role &amp; Posting</th>
-                <th className="py-3 px-4">Fee Structure &amp; Retainer</th>
-                <th className="py-3 px-4">Bank &amp; UPI Account</th>
-                <th className="py-3 px-4">Payout Realized</th>
+                <th className="py-3 px-5">Staff Member</th>
+                <th className="py-3 px-4">Posting &amp; Permissions</th>
+                <th className="py-3 px-4">Monthly Salary</th>
+                <th className="py-3 px-4">Bank &amp; UPI</th>
                 <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#002147] mb-2" />
-                    <span>Loading staff directory &amp; fee profiles...</span>
+                  <td colSpan={6} className="py-14 text-center text-slate-400">
+                    <Loader2 className="w-6 h-6 animate-spin mx-auto text-slate-600 mb-2" />
+                    <span>Loading staff directory...</span>
                   </td>
                 </tr>
-              ) : employees.length === 0 ? (
+              ) : filteredEmployees.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
-                    No employee profiles found matching your query.
+                  <td colSpan={6} className="py-14 text-center text-slate-500">
+                    No staff profiles match your current filters.
                   </td>
                 </tr>
               ) : (
-                employees.map((emp) => (
-                  <tr key={emp._id} className="hover:bg-slate-50/70 transition-colors">
-                    {/* 1. Name & Contacts */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-black text-slate-900 text-sm">{emp.name}</div>
-                      <div className="flex items-center gap-3 mt-1 text-[11px] text-slate-500">
-                        <span className="flex items-center gap-1 font-mono">
-                          <Mail className="w-3 h-3 text-slate-400" />
-                          {emp.email}
-                        </span>
-                        {emp.phone && (
-                          <span className="flex items-center gap-1 font-mono">
-                            <Phone className="w-3 h-3 text-slate-400" />
-                            {emp.phone}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* 2. Role & Posting */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-slate-800">{emp.designation || "Staff"}</div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                        <Building2 className="w-3 h-3 text-[#002147]" />
-                        <span>
-                          {emp.assignedUniversity || "All Campuses"} (
-                          {emp.assignedCountry || "India"})
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                        <span
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[9px] font-bold ${
-                            emp.role === "admin"
-                              ? "bg-purple-50 text-purple-700 border border-purple-200"
-                              : "bg-blue-50 text-blue-700 border border-blue-200"
-                          }`}
-                        >
-                          {emp.role === "admin" ? "Super Admin (All Access)" : "Consultant / Staff"}
-                        </span>
-
-                        {emp.role !== "admin" && (
-                          emp.permissions && emp.permissions.length > 0 ? (
-                            <>
-                              {emp.permissions.slice(0, 2).map((pKey) => {
-                                const def = ADMIN_PERMISSIONS.find((d) => d.key === pKey);
-                                return (
-                                  <span
-                                    key={pKey}
-                                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold border ${
-                                      def?.colorClass || "bg-slate-100 text-slate-700 border-slate-200"
-                                    }`}
-                                  >
-                                    {def?.label.split(" ")[0] || pKey}
-                                  </span>
-                                );
-                              })}
-                              {emp.permissions.length > 2 && (
-                                <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
-                                  +{emp.permissions.length - 2} more
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                              No Permissions
-                            </span>
-                          )
-                        )}
-                      </div>
-                    </td>
-
-                    {/* 3. Fee Structure */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-extrabold text-slate-900 text-sm">
-                        ₹{(emp.baseSalary || 0).toLocaleString()}
-                        <span className="text-[10px] text-slate-400 font-normal"> / mo</span>
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded">
-                          {emp.feeType || "Monthly Fixed"}
-                        </span>
-                        {emp.commissionRate && emp.commissionRate > 0 ? (
-                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                            +₹{emp.commissionRate.toLocaleString()}/adm
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-
-                    {/* 4. Bank & UPI */}
-                    <td className="py-3.5 px-4 font-mono text-[11px]">
-                      {emp.bankDetails?.bankName || emp.bankDetails?.upiId ? (
-                        <div className="space-y-0.5">
-                          <div className="font-bold text-slate-800 flex items-center gap-1">
-                            <CreditCard className="w-3 h-3 text-slate-400" />
-                            <span>{emp.bankDetails.bankName || "Bank Account"}</span>
+                filteredEmployees.map((emp) => {
+                  const permCount = Array.isArray(emp.permissions) ? emp.permissions.length : 0;
+                  return (
+                    <tr key={emp._id} className="hover:bg-slate-50/60 transition-colors align-top">
+                      {/* 1. Staff Member */}
+                      <td className="py-3.5 px-5 min-w-[230px]">
+                        <div className="flex items-start gap-3">
+                          <div
+                            className={`w-9 h-9 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 ${
+                              emp.role === "admin"
+                                ? "bg-purple-100 text-purple-700"
+                                : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {getInitials(emp.name)}
                           </div>
-                          {emp.bankDetails.accountNumber && (
-                            <div className="text-slate-500 text-[10px]">
-                              A/C: ••••{emp.bankDetails.accountNumber.slice(-4)} (
-                              {emp.bankDetails.ifscOrSwift})
-                            </div>
-                          )}
-                          {emp.bankDetails.upiId && (
-                            <div className="text-indigo-600 text-[10px] font-semibold">
-                              UPI: {emp.bankDetails.upiId}
-                            </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-900 text-xs sm:text-sm truncate">
+                              {emp.name}
+                            </p>
+                            <p className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 truncate">
+                              <Mail className="w-3 h-3 text-slate-400 shrink-0" />
+                              <span className="truncate">{emp.email}</span>
+                            </p>
+                            {emp.phone && (
+                              <p className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                                <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                <span>{emp.phone}</span>
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* 2. Posting & Permissions */}
+                      <td className="py-3.5 px-4 min-w-[220px]">
+                        <p className="font-medium text-slate-900">
+                          {emp.designation || "Consultant / Staff"}
+                        </p>
+                        <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                          <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span className="truncate max-w-[210px]">
+                            {emp.assignedUniversity || "All Campuses"} (
+                            {emp.assignedCountry || "India"})
+                          </span>
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium border ${
+                              emp.role === "admin"
+                                ? "bg-purple-50 text-purple-700 border-purple-200"
+                                : "bg-blue-50 text-blue-700 border-blue-200"
+                            }`}
+                          >
+                            {emp.role === "admin" ? "Super Admin" : "Staff"}
+                          </span>
+
+                          {emp.role !== "admin" && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenPermissionsModal(emp)}
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium border transition-colors cursor-pointer ${
+                                permCount > 0
+                                  ? "bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200"
+                                  : "bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200"
+                              }`}
+                              title="Click to edit module permissions"
+                            >
+                              <Key className="w-2.5 h-2.5" />
+                              <span>
+                                {permCount > 0
+                                  ? `${permCount}/${ALL_PERMISSION_KEYS.length} Modules`
+                                  : "No Permissions"}
+                              </span>
+                            </button>
                           )}
                         </div>
-                      ) : (
-                        <span className="text-slate-400 italic">Not configured</span>
-                      )}
-                    </td>
+                      </td>
 
-                    {/* 5. Payout Stats */}
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-emerald-700 text-sm">
-                        ₹{(emp.payoutStats?.totalPaid || 0).toLocaleString()}
-                      </div>
-                      <div className="text-[10px] text-slate-500 font-medium">
-                        {emp.payoutStats?.payoutCount || 0} Vouchers
-                        {emp.payoutStats?.totalPending && emp.payoutStats.totalPending > 0 ? (
-                          <span className="text-amber-600 font-bold ml-1">
-                            (₹{emp.payoutStats.totalPending.toLocaleString()} due)
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
+                      {/* 3. Monthly Salary */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <p className="font-semibold text-slate-900 text-sm tabular-nums">
+                          ₹{(emp.baseSalary || 0).toLocaleString("en-IN")}
+                          <span className="text-[11px] font-normal text-slate-400"> / mo</span>
+                        </p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {emp.payoutStats?.payoutCount || 0} Payslips
+                          {emp.payoutStats?.totalPaid
+                            ? ` • ₹${emp.payoutStats.totalPaid.toLocaleString("en-IN")} paid`
+                            : ""}
+                        </p>
+                      </td>
 
-                    {/* 6. Active Status */}
-                    <td className="py-3.5 px-4">
-                      <button
-                        onClick={() => handleToggleStatus(emp._id)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold transition-all cursor-pointer ${
-                          emp.isActive !== false
-                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                            : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                        }`}
-                      >
-                        {emp.isActive !== false ? (
-                          <UserCheck className="w-3 h-3" />
+                      {/* 4. Bank & UPI */}
+                      <td className="py-3.5 px-4 min-w-[170px] text-[11px]">
+                        {emp.bankDetails?.bankName || emp.bankDetails?.upiId ? (
+                          <div className="space-y-0.5">
+                            <p className="font-medium text-slate-800 flex items-center gap-1">
+                              <CreditCard className="w-3 h-3 text-slate-400 shrink-0" />
+                              <span className="truncate max-w-[150px]">
+                                {emp.bankDetails.bankName || "Bank Account"}
+                              </span>
+                            </p>
+                            {emp.bankDetails.accountNumber && (
+                              <p className="text-slate-500 font-mono text-[10.5px]">
+                                ••••{emp.bankDetails.accountNumber.slice(-4)}
+                                {emp.bankDetails.ifscOrSwift
+                                  ? ` (${emp.bankDetails.ifscOrSwift})`
+                                  : ""}
+                              </p>
+                            )}
+                            {emp.bankDetails.upiId && (
+                              <p className="text-indigo-600 font-medium truncate max-w-[165px]">
+                                UPI: {emp.bankDetails.upiId}
+                              </p>
+                            )}
+                          </div>
                         ) : (
-                          <UserX className="w-3 h-3" />
+                          <span className="text-slate-400">Not configured</span>
                         )}
-                        <span>{emp.isActive !== false ? "Active" : "Disabled"}</span>
-                      </button>
-                    </td>
+                      </td>
 
-                    {/* 7. Action Buttons */}
-                    <td className="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
-                      {/* Direct Link to Unified Payroll Page for this Employee */}
-                      <Link
-                        href={`/admin/salaries?staff=${encodeURIComponent(emp.name)}&empId=${emp._id}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-all"
-                        title="Open Payroll & Salary Slips for this Employee"
-                      >
-                        <DollarSign className="w-3.5 h-3.5" />
-                        <span>Payroll</span>
-                      </Link>
+                      {/* 5. Status */}
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleStatus(emp)}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                            emp.isActive !== false
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                              : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+                          }`}
+                        >
+                          {emp.isActive !== false ? (
+                            <UserCheck className="w-3 h-3" />
+                          ) : (
+                            <UserX className="w-3 h-3" />
+                          )}
+                          <span>{emp.isActive !== false ? "Active" : "Disabled"}</span>
+                        </button>
+                      </td>
 
-                      {/* Permissions Quick Button */}
-                      <button
-                        type="button"
-                        onClick={() => handleOpenPermissionsModal(emp)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition-all cursor-pointer"
-                        title="Assign or Remove Permissions"
-                      >
-                        <Key className="w-3 h-3" />
-                        <span>Permissions</span>
-                      </button>
+                      {/* 6. Actions */}
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Link
+                            href={`/admin/salaries?staff=${encodeURIComponent(emp.name)}&empId=${emp._id}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                            title="Open Payroll & Salary Slips"
+                          >
+                            <DollarSign className="w-3 h-3" />
+                            <span>Payroll</span>
+                          </Link>
 
-                      {/* Edit Profile Button */}
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(emp)}
-                        className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
-                        title="Edit Profile & Fee Terms"
-                      >
-                        <Edit className="w-3.5 h-3.5" />
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenPermissionsModal(emp)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 transition-colors cursor-pointer"
+                            title="Assign or Remove Permissions"
+                          >
+                            <Key className="w-3 h-3" />
+                            <span>Permissions</span>
+                          </button>
 
-                      {/* Remove Employee Button */}
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteEmployee(emp)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                        title="Permanently Remove Employee"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEdit(emp)}
+                            className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 border border-slate-200/80 rounded-lg transition-colors cursor-pointer"
+                            title="Edit Profile & Salary"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEmployee(emp)}
+                            className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/80 rounded-lg transition-colors cursor-pointer"
+                            title="Remove Employee"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -814,66 +986,75 @@ export default function EmployeesPage() {
       </div>
 
       {/* ========================================================
-          MODAL 1: ADD / EDIT EMPLOYEE & FEE SETUP
+          MODAL 1: ADD / EDIT EMPLOYEE PROFILE (STRUCTURED SECTIONS)
           ======================================================== */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 max-h-[92vh] flex flex-col">
-            <div className="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#002147]" />
-                <span>
-                  {editingEmp ? `Edit Employee & Fee Structure: ${editingEmp.name}` : "Register New Staff / Coordinator"}
-                </span>
-              </h3>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+                  <Users className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">
+                    {editingEmp ? `Edit Staff Profile: ${editingEmp.name}` : "Register New Staff / Admin"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Identity, country posting, base salary, bank account &amp; module permissions
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-5 text-xs overflow-y-auto flex-1 font-sans">
-              {/* Group 1: Basic Identity */}
-              <div>
-                <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#002147]" />
-                  <span>1. Identity &amp; Portal Role</span>
-                </h4>
+            <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1">
+              {/* Section 1: Identity & Portal Role */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/40 p-4 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-200/70 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-semibold flex items-center justify-center">
+                    1
+                  </span>
+                  <h4 className="text-xs font-semibold text-slate-900">Identity &amp; Portal Role</h4>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Full Name *</label>
+                    <label className="font-medium text-slate-700">Full Name *</label>
                     <input
                       type="text"
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Dr. Farrukhbek Usmanov"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Email Address *</label>
+                    <label className="font-medium text-slate-700">Email Address *</label>
                     <input
                       type="email"
                       required
                       disabled={!!editingEmp}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. farrukh.tashkent@rareeducation.com"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold disabled:bg-slate-100 disabled:text-slate-500"
+                      placeholder="e.g. staff@rareeducation.com"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium disabled:bg-slate-100 disabled:text-slate-500"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Designation / Official Title *</label>
+                    <label className="font-medium text-slate-700">Designation *</label>
                     <select
                       value={designation}
                       onChange={(e) => setDesignation(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium"
                     >
                       <option value="Local Coordinator">Local Coordinator (On-Ground)</option>
                       <option value="Hostel Warden">Hostel Warden (Indian Mess / Hostels)</option>
@@ -885,31 +1066,31 @@ export default function EmployeesPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">System Role *</label>
+                    <label className="font-medium text-slate-700">System Role *</label>
                     <select
                       value={role}
                       onChange={(e) => setRole(e.target.value as "admin" | "user")}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium"
                     >
                       <option value="user">Staff / Field Consultant</option>
-                      <option value="admin">Super Admin (Full Management)</option>
+                      <option value="admin">Super Admin (Full Access)</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Mobile / WhatsApp</label>
+                    <label className="font-medium text-slate-700">Mobile / WhatsApp</label>
                     <input
                       type="text"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="e.g. +998 90 123 4567"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-medium"
+                      placeholder="e.g. +91 98111 44556"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-mono"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-semibold text-slate-700">
-                      {editingEmp ? "Change Password (leave blank to keep current)" : "Portal Login Password *"}
+                    <label className="font-medium text-slate-700">
+                      {editingEmp ? "New Password (optional)" : "Portal Login Password *"}
                     </label>
                     <div className="relative">
                       <input
@@ -917,8 +1098,8 @@ export default function EmployeesPage() {
                         required={!editingEmp}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder={editingEmp ? "Enter new password to reset" : "Min 6 characters"}
-                        className="w-full px-3 pr-9 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                        placeholder={editingEmp ? "Leave blank to keep current" : "Min 6 characters"}
+                        className="w-full px-3 pr-9 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium"
                       />
                       <button
                         type="button"
@@ -926,23 +1107,27 @@ export default function EmployeesPage() {
                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
                         title={showPasswordInput ? "Hide password" : "Show password"}
                       >
-                        {showPasswordInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showPasswordInput ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
                       </button>
                     </div>
 
                     {editingEmp && (
-                      <div className="mt-1.5 p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 flex items-center justify-between gap-2">
+                      <div className="mt-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 block">
-                            Current Saved Password (Super Admin View)
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 block">
+                            Saved Password
                           </span>
                           {editingEmp.portalPassword ? (
-                            <span className="font-mono text-xs font-extrabold text-slate-900 select-all">
+                            <span className="font-mono text-[11px] font-semibold text-slate-900 select-all">
                               {showSavedPassword ? editingEmp.portalPassword : "••••••••••"}
                             </span>
                           ) : (
-                            <span className="text-[10.5px] text-amber-900/80">
-                              Not stored for legacy accounts — enter &amp; save the password once above to display it here.
+                            <span className="text-[10px] text-amber-900/80">
+                              Set a new password above once to store &amp; view here.
                             </span>
                           )}
                         </div>
@@ -951,13 +1136,12 @@ export default function EmployeesPage() {
                             <button
                               type="button"
                               onClick={() => setShowSavedPassword((prev) => !prev)}
-                              className="p-1.5 rounded-lg bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer"
-                              title={showSavedPassword ? "Hide" : "Show"}
+                              className="p-1 rounded bg-white border border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer"
                             >
                               {showSavedPassword ? (
-                                <EyeOff className="w-3.5 h-3.5" />
+                                <EyeOff className="w-3 h-3" />
                               ) : (
-                                <Eye className="w-3.5 h-3.5" />
+                                <Eye className="w-3 h-3" />
                               )}
                             </button>
                             <button
@@ -967,8 +1151,7 @@ export default function EmployeesPage() {
                                 setCopiedSavedPwd(true);
                                 setTimeout(() => setCopiedSavedPwd(false), 1800);
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#002147] text-white text-[10px] font-bold cursor-pointer"
-                              title="Copy password"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-medium cursor-pointer"
                             >
                               {copiedSavedPwd ? (
                                 <>
@@ -990,15 +1173,19 @@ export default function EmployeesPage() {
                 </div>
               </div>
 
-              {/* Group 2: Station Posting */}
-              <div className="pt-3 border-t border-slate-200">
-                <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                  <Globe className="w-3.5 h-3.5 text-blue-600" />
-                  <span>2. Station Posting &amp; University Liaison</span>
-                </h4>
+              {/* Section 2: Station Posting */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/40 p-4 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-200/70 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-semibold flex items-center justify-center">
+                    2
+                  </span>
+                  <h4 className="text-xs font-semibold text-slate-900">
+                    Country &amp; Campus Posting
+                  </h4>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Assigned Country</label>
+                    <label className="font-medium text-slate-700">Assigned Country</label>
                     <select
                       value={assignedCountry}
                       onChange={(e) => {
@@ -1014,7 +1201,7 @@ export default function EmployeesPage() {
                           setAssignedUniversities([first]);
                         }
                       }}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium"
                     >
                       {Array.from(
                         new Set([
@@ -1031,7 +1218,7 @@ export default function EmployeesPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Primary Campus / Directorate</label>
+                    <label className="font-medium text-slate-700">Primary Campus / Office</label>
                     <select
                       value={assignedUniversity}
                       onChange={(e) => {
@@ -1044,15 +1231,12 @@ export default function EmployeesPage() {
                         } else {
                           setAssignedUniversities((prev) =>
                             Array.from(
-                              new Set([
-                                ...prev.filter((x) => x !== "All Campuses"),
-                                val,
-                              ])
+                              new Set([...prev.filter((x) => x !== "All Campuses"), val])
                             )
                           );
                         }
                       }}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium"
                     >
                       {Array.from(
                         new Set([
@@ -1072,179 +1256,169 @@ export default function EmployeesPage() {
                 </div>
               </div>
 
-              {/* Group 3: Compensation & Fee Structure */}
-              <div className="pt-3 border-t border-slate-200">
-                <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>3. Remuneration, Fee Structure &amp; Commission Model</span>
-                </h4>
+              {/* Section 3: Salary & Compliance (Clean, no bonus/commission) */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/40 p-4 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-200/70 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-semibold flex items-center justify-center">
+                    3
+                  </span>
+                  <h4 className="text-xs font-semibold text-slate-900">
+                    Monthly Base Salary &amp; Compliance
+                  </h4>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Fee / Remuneration Type</label>
-                    <select
-                      value={feeType}
-                      onChange={(e) => setFeeType(e.target.value as any)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
-                    >
-                      <option value="Monthly Fixed">Monthly Fixed Retainer</option>
-                      <option value="Commission / Per Admission">Commission / Per Admission</option>
-                      <option value="Hybrid (Fixed + Commission)">Hybrid (Fixed + Commission)</option>
-                      <option value="Per Student Support Fee">Per Student Support Fee</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Monthly Base Retainer (₹) *</label>
+                    <label className="font-medium text-slate-700">Monthly Base Salary (₹) *</label>
                     <input
                       type="number"
                       required
+                      min={0}
                       value={baseSalary}
                       onChange={(e) => setBaseSalary(Number(e.target.value))}
-                      placeholder="e.g. 60000"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-bold"
+                      placeholder="e.g. 30000"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-semibold"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Commission per Enrolment (₹)</label>
-                    <input
-                      type="number"
-                      value={commissionRate}
-                      onChange={(e) => setCommissionRate(Number(e.target.value))}
-                      placeholder="e.g. 15000"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">PAN Card No. (TDS Compliance)</label>
+                    <label className="font-medium text-slate-700">PAN Number</label>
                     <input
                       type="text"
                       value={panNumber}
                       onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
                       placeholder="e.g. ABCDE1234F"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-semibold uppercase"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-mono uppercase"
                     />
                   </div>
 
-                  <div className="space-y-1 sm:col-span-2">
-                    <label className="font-semibold text-slate-700">Date of Joining / Agreement</label>
+                  <div className="space-y-1">
+                    <label className="font-medium text-slate-700">Date of Joining</label>
                     <input
                       type="date"
                       value={joiningDate}
                       onChange={(e) => setJoiningDate(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Group 4: Bank Details */}
-              <div className="pt-3 border-t border-slate-200">
-                <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
-                  <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
-                  <span>4. Settlement Bank Account &amp; UPI Details</span>
-                </h4>
+              {/* Section 4: Settlement Bank & UPI */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/40 p-4 space-y-3">
+                <div className="flex items-center gap-2 border-b border-slate-200/70 pb-2">
+                  <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-semibold flex items-center justify-center">
+                    4
+                  </span>
+                  <Landmark className="w-3.5 h-3.5 text-slate-500" />
+                  <h4 className="text-xs font-semibold text-slate-900">
+                    Bank Account &amp; UPI Settlement
+                  </h4>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Bank Name</label>
+                    <label className="font-medium text-slate-700">Bank Name</label>
                     <input
                       type="text"
                       value={bankName}
                       onChange={(e) => setBankName(e.target.value)}
-                      placeholder="e.g. State Bank of India / HDFC Bank"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-semibold"
+                      placeholder="e.g. State Bank of India"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">Account Number</label>
+                    <label className="font-medium text-slate-700">Account Number</label>
                     <input
                       type="text"
                       value={accountNumber}
                       onChange={(e) => setAccountNumber(e.target.value)}
                       placeholder="e.g. 389201928374"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-semibold"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-mono"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">IFSC / SWIFT Code</label>
+                    <label className="font-medium text-slate-700">IFSC / SWIFT Code</label>
                     <input
                       type="text"
                       value={ifscOrSwift}
                       onChange={(e) => setIfscOrSwift(e.target.value.toUpperCase())}
-                      placeholder="e.g. SBIN0001234 or IPAKUZ22"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-semibold uppercase"
+                      placeholder="e.g. SBIN0001234"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-mono uppercase"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-slate-700">UPI ID (For Fast Disbursal)</label>
+                    <label className="font-medium text-slate-700">UPI ID</label>
                     <input
                       type="text"
                       value={upiId}
                       onChange={(e) => setUpiId(e.target.value)}
-                      placeholder="e.g. coordinator@okhdfcbank"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 font-mono font-semibold"
+                      placeholder="e.g. name@okhdfcbank"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-mono"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Group 5: Portal Access & Permissions */}
-              <div className="pt-3 border-t border-slate-200 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-                    <span>5. Portal Access &amp; Permissions</span>
-                  </h4>
+              {/* Section 5: Portal Access & Permissions */}
+              <div className="rounded-xl border border-slate-200/90 bg-slate-50/40 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/70 pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] font-semibold flex items-center justify-center">
+                      5
+                    </span>
+                    <h4 className="text-xs font-semibold text-slate-900">
+                      Portal Access &amp; Module Permissions
+                    </h4>
+                  </div>
                   {role !== "admin" && (
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setPermissions(ALL_PERMISSION_KEYS)}
-                        className="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold border border-blue-200 cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-medium border border-blue-200 cursor-pointer"
                       >
                         Grant All
                       </button>
                       <button
                         type="button"
                         onClick={() => setPermissions([])}
-                        className="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold border border-rose-200 cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-medium border border-rose-200 cursor-pointer"
                       >
-                        Remove All
+                        Clear All
                       </button>
                     </div>
                   )}
                 </div>
 
                 {role === "admin" ? (
-                  <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-[11px] font-medium flex items-center gap-2">
+                  <div className="p-3 rounded-lg bg-purple-50 border border-purple-200 text-purple-800 text-[11px] flex items-center gap-2">
                     <Crown className="w-4 h-4 text-purple-600 shrink-0" />
                     <span>
-                      <strong>Super Admin Role Selected:</strong> Full unrestricted access to every section is automatically granted. Switch Role to &ldquo;Consultant / Staff&rdquo; above to assign granular permissions.
+                      <strong>Super Admin Selected:</strong> Full unrestricted access to all modules
+                      is automatically granted.
                     </span>
                   </div>
                 ) : (
                   <>
-                    {/* Quick Role Presets */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase mr-1">Presets:</span>
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase mr-1">
+                        Presets:
+                      </span>
                       {PERMISSION_PRESETS.map((preset) => (
                         <button
                           key={preset.name}
                           type="button"
                           onClick={() => setPermissions(preset.keys)}
-                          className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition-colors cursor-pointer"
+                          className="px-2 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-700 text-[10px] font-medium border border-slate-200 transition-colors cursor-pointer"
                         >
                           {preset.name}
                         </button>
                       ))}
                     </div>
 
-                    {/* Permission Toggle Checkboxes — Grouped by Section (Separate Per Page) */}
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {PERMISSION_GROUPS.map((groupName) => {
                         const groupPerms = ADMIN_PERMISSIONS.filter((p) => p.group === groupName);
                         const groupKeys = groupPerms.map((p) => p.key);
@@ -1252,11 +1426,12 @@ export default function EmployeesPage() {
                         return (
                           <div
                             key={groupName}
-                            className="rounded-xl border border-slate-200 bg-white p-3 space-y-2"
+                            className="rounded-lg border border-slate-200 bg-white p-3 space-y-2"
                           >
                             <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                              <span className="text-[11px] font-extrabold text-[#002147] uppercase tracking-wide">
-                                {groupName} ({groupKeys.filter((k) => permissions.includes(k)).length}/{groupKeys.length})
+                              <span className="text-[11px] font-semibold text-slate-800">
+                                {groupName} ({groupKeys.filter((k) => permissions.includes(k)).length}
+                                /{groupKeys.length})
                               </span>
                               <button
                                 type="button"
@@ -1271,7 +1446,7 @@ export default function EmployeesPage() {
                                     );
                                   }
                                 }}
-                                className="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer"
+                                className="text-[10px] font-medium text-blue-700 hover:underline cursor-pointer"
                               >
                                 {allGroupSelected ? "Clear Section" : "Select All"}
                               </button>
@@ -1282,9 +1457,9 @@ export default function EmployeesPage() {
                                 return (
                                   <label
                                     key={perm.key}
-                                    className={`p-2 rounded-xl border cursor-pointer transition-all flex items-start gap-2 ${
+                                    className={`p-2 rounded-lg border cursor-pointer transition-colors flex items-start gap-2 ${
                                       checked
-                                        ? "bg-blue-50/70 border-blue-300 ring-1 ring-blue-500/20"
+                                        ? "bg-blue-50/70 border-blue-300"
                                         : "bg-slate-50/60 border-slate-200 hover:bg-slate-100/70"
                                     }`}
                                   >
@@ -1302,10 +1477,10 @@ export default function EmployeesPage() {
                                           );
                                         }
                                       }}
-                                      className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
+                                      className="mt-0.5 w-3.5 h-3.5 rounded text-blue-600 border-slate-300"
                                     />
                                     <div className="min-w-0">
-                                      <div className="text-[11px] font-bold text-slate-900 leading-tight">
+                                      <div className="text-[11px] font-medium text-slate-900 leading-tight">
                                         {perm.label}
                                       </div>
                                       <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">
@@ -1324,37 +1499,40 @@ export default function EmployeesPage() {
                 )}
               </div>
 
-              {/* Special Contract Notes */}
+              {/* Notes */}
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">Contract / Remuneration Notes</label>
+                <label className="font-medium text-slate-700 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Notes / Remarks</span>
+                </label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Includes monthly student transit allowance, hostel inspection supervision..."
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900"
+                  placeholder="Optional HR notes or posting instructions..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-slate-50/60 text-slate-900"
                 />
               </div>
 
-              {/* Submit Button */}
-              <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              {/* Footer Buttons */}
+              <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                  className="px-4 py-2 border border-slate-200 rounded-lg font-medium text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-[#002147] hover:bg-[#003366] text-white font-bold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-lg disabled:opacity-50 cursor-pointer"
                 >
                   {submitting
                     ? "Saving Profile..."
                     : editingEmp
-                    ? "Update Employee & Fee Terms"
-                    : "Create Employee Account"}
+                    ? "Update Employee"
+                    : "Create Employee"}
                 </button>
               </div>
             </form>
@@ -1363,23 +1541,21 @@ export default function EmployeesPage() {
       )}
 
       {/* ========================================================
-          MODAL 5: QUICK MANAGE PERMISSIONS (ADD / REMOVE ACCESS)
+          MODAL 2: QUICK MANAGE PERMISSIONS
           ======================================================== */}
       {permModalEmp && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden border border-slate-200 max-h-[90vh] flex flex-col">
-            <div className="p-5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-sm font-semibold text-slate-900">
                     Manage Permissions: {permModalEmp.name}
                   </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Grant or remove module permissions immediately ({permModalEmp.email})
-                  </p>
+                  <p className="text-[11px] text-slate-500">{permModalEmp.email}</p>
                 </div>
               </div>
               <button
@@ -1387,17 +1563,16 @@ export default function EmployeesPage() {
                 onClick={() => setPermModalEmp(null)}
                 className="p-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              {/* Role Switcher */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <div>
-                  <span className="font-bold text-slate-800 block">Account Access Tier</span>
-                  <span className="text-[10px] text-slate-500">
-                    Choose Staff for custom permissions or Super Admin for full control
+                  <span className="font-semibold text-slate-800 block">Account Access Tier</span>
+                  <span className="text-[10.5px] text-slate-500">
+                    Choose Staff for module permissions or Super Admin for full control
                   </span>
                 </div>
                 <select
@@ -1409,7 +1584,7 @@ export default function EmployeesPage() {
                       setPermModalKeys(ALL_PERMISSION_KEYS);
                     }
                   }}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-slate-900 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white font-medium text-slate-900 cursor-pointer"
                 >
                   <option value="user">Consultant / Staff (Custom Permissions)</option>
                   <option value="admin">Super Admin (Full Access)</option>
@@ -1420,7 +1595,8 @@ export default function EmployeesPage() {
                 <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 flex items-center gap-2.5">
                   <Crown className="w-5 h-5 text-purple-600 shrink-0" />
                   <span className="leading-relaxed">
-                    <strong>Full Super Admin Access Enabled.</strong> Switch tier to &ldquo;Consultant / Staff&rdquo; above if you want to restrict or remove specific modules.
+                    <strong>Full Super Admin Access Enabled.</strong> Switch tier above to restrict
+                    specific modules.
                   </span>
                 </div>
               ) : (
@@ -1432,7 +1608,7 @@ export default function EmployeesPage() {
                           key={preset.name}
                           type="button"
                           onClick={() => setPermModalKeys(preset.keys)}
-                          className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold cursor-pointer"
+                          className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-medium cursor-pointer"
                         >
                           {preset.name}
                         </button>
@@ -1442,14 +1618,14 @@ export default function EmployeesPage() {
                       <button
                         type="button"
                         onClick={() => setPermModalKeys(ALL_PERMISSION_KEYS)}
-                        className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold border border-blue-200 cursor-pointer"
+                        className="px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-medium border border-blue-200 cursor-pointer"
                       >
                         Select All
                       </button>
                       <button
                         type="button"
                         onClick={() => setPermModalKeys([])}
-                        className="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold border border-rose-200 cursor-pointer"
+                        className="px-2.5 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-medium border border-rose-200 cursor-pointer"
                       >
                         Revoke All
                       </button>
@@ -1462,9 +1638,9 @@ export default function EmployeesPage() {
                       return (
                         <label
                           key={perm.key}
-                          className={`p-3 rounded-xl border cursor-pointer transition-all flex items-start gap-2.5 ${
+                          className={`p-3 rounded-xl border cursor-pointer transition-colors flex items-start gap-2.5 ${
                             active
-                              ? "bg-blue-50/70 border-blue-300 ring-1 ring-blue-500/20"
+                              ? "bg-blue-50/70 border-blue-300"
                               : "bg-white border-slate-200 hover:bg-slate-50"
                           }`}
                         >
@@ -1478,10 +1654,10 @@ export default function EmployeesPage() {
                                 setPermModalKeys((prev) => prev.filter((k) => k !== perm.key));
                               }
                             }}
-                            className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
+                            className="mt-0.5 w-3.5 h-3.5 rounded text-blue-600 border-slate-300"
                           />
                           <div>
-                            <div className="font-bold text-slate-900 text-xs">{perm.label}</div>
+                            <div className="font-medium text-slate-900 text-xs">{perm.label}</div>
                             <div className="text-[10px] text-slate-500 mt-0.5 leading-snug">
                               {perm.description}
                             </div>
@@ -1494,17 +1670,17 @@ export default function EmployeesPage() {
               )}
             </div>
 
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
-              <span className="text-[11px] font-semibold text-slate-500">
+            <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2 shrink-0">
+              <span className="text-[11px] font-medium text-slate-500">
                 {permModalRole === "admin"
-                  ? "All 8 modules enabled"
+                  ? "All modules enabled"
                   : `${permModalKeys.length} of ${ADMIN_PERMISSIONS.length} modules granted`}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPermModalEmp(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1512,9 +1688,9 @@ export default function EmployeesPage() {
                   type="button"
                   disabled={permSaving}
                   onClick={handleSavePermissionsModal}
-                  className="px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <Check className="w-3.5 h-3.5 text-[#ffdf00]" />
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
                   <span>{permSaving ? "Saving..." : "Save Permissions"}</span>
                 </button>
               </div>

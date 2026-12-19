@@ -56,7 +56,19 @@ export async function PATCH(
       record.leaveRequest.approvalStatus = body.approvalDecision;
       record.leaveRequest.reviewedBy = actor.name;
       record.leaveRequest.reviewedAt = new Date();
-      if (body.approvalDecision === "Rejected") {
+      if (body.approvalDecision === "Approved") {
+        if (record.leaveRequest.leaveType === "Work From Home") {
+          record.status = "Present";
+          record.workMode = "Remote / WFH";
+        } else if (record.leaveRequest.leaveType === "Half-Day") {
+          record.status = "Half-Day";
+        } else {
+          record.status = "On Leave";
+          record.checkInTime = null;
+          record.checkOutTime = null;
+          record.workHours = 0;
+        }
+      } else {
         record.status = record.checkInTime ? "Present" : "Absent";
       }
       record.updatedByName = actor.name;
@@ -114,11 +126,9 @@ export async function PATCH(
     } catch {}
 
     return NextResponse.json({ success: true, record });
-  } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message || "Failed to update attendance" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to update attendance";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
 
@@ -152,10 +162,8 @@ export async function DELETE(
     } catch {}
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
-    return NextResponse.json(
-      { success: false, error: error.message || "Failed to delete attendance record" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to delete attendance record";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }

@@ -84,6 +84,22 @@ export async function getAuthenticatedActor(
   };
 }
 
+export function getISTDateRange(startDateStr: string, endDateStr: string): string[] {
+  const start = new Date(`${startDateStr}T00:00:00+05:30`);
+  const end = new Date(`${endDateStr}T00:00:00+05:30`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+    return [];
+  }
+  const dates: string[] = [];
+  const cursor = new Date(start.getTime());
+  // Cap at 31 days per single leave submission for safety
+  for (let i = 0; i < 31 && cursor <= end; i += 1) {
+    dates.push(getISTDateString(cursor));
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return dates;
+}
+
 export function parseDateAndTime(dateStr: string, timeStr?: string | null): Date | null {
   if (!timeStr) return null;
   // Support full ISO timestamp or HH:mm (IST)

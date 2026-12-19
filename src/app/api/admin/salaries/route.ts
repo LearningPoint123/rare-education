@@ -1,211 +1,130 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import StaffSalary from "@/models/StaffSalary";
+import User from "@/models/User";
+import Attendance from "@/models/Attendance";
 import ActivityLog from "@/models/ActivityLog";
-
-const INITIAL_STAFF_PAYROLL = [
-  {
-    staffName: "Dr. Farrukhbek Usmanov",
-    role: "Local Coordinator",
-    country: "Uzbekistan",
-    university: "Tashkent Medical Academy",
-    month: "November",
-    year: 2026,
-    baseSalary: 65000,
-    commission: 25000,
-    deductions: 0,
-    netSalary: 90000,
-    currency: "INR",
-    status: "Paid",
-    paymentDate: "2026-11-05",
-    paymentMode: "Bank Transfer (NEFT/IMPS)",
-    referenceNo: "NEFT-UZB-9102847192",
-    phone: "+998 90 123 4567",
-    email: "farrukh.tashkent@rareeducation.com",
-    bankDetails: {
-      bankName: "Ipak Yuli Bank, Tashkent",
-      accountNumber: "202080004001928471",
-      ifscOrSwift: "IPAKUZ22",
-    },
-    notes: "Monthly stipend + 5 fresh student arrival airport coordination bonuses",
-  },
-  {
-    staffName: "Shamsiddin Rustamov",
-    role: "Local Coordinator",
-    country: "Uzbekistan",
-    university: "Samarkand State Medical University",
-    month: "November",
-    year: 2026,
-    baseSalary: 60000,
-    commission: 30000,
-    deductions: 2000,
-    netSalary: 88000,
-    currency: "INR",
-    status: "Paid",
-    paymentDate: "2026-11-05",
-    paymentMode: "Bank Transfer (NEFT/IMPS)",
-    referenceNo: "NEFT-UZB-9102847201",
-    phone: "+998 93 987 6543",
-    email: "shams.samarkand@rareeducation.com",
-    bankDetails: {
-      bankName: "Kapitalbank Samarkand",
-      accountNumber: "202080001009827361",
-      ifscOrSwift: "KPBAUZ22",
-    },
-    notes: "Hostel biometric integration + Samarkand student welfare oversight",
-  },
-  {
-    staffName: "Sunita Deshmukh",
-    role: "Hostel Warden",
-    country: "Uzbekistan",
-    university: "Samarkand State Medical University",
-    month: "November",
-    year: 2026,
-    baseSalary: 45000,
-    commission: 5000,
-    deductions: 0,
-    netSalary: 50000,
-    currency: "INR",
-    status: "Paid",
-    paymentDate: "2026-11-06",
-    paymentMode: "UPI",
-    referenceNo: "UPI/330192847192@sbi",
-    phone: "+91 98201 12345",
-    email: "sunita.warden@rareeducation.com",
-    bankDetails: {
-      bankName: "State Bank of India",
-      accountNumber: "30192847192",
-      ifscOrSwift: "SBIN0004567",
-    },
-    notes: "Indian Girls' Hostel management & 3 daily Indian meals supervision",
-  },
-  {
-    staffName: "Nodirbek Alimov",
-    role: "Local Coordinator",
-    country: "Uzbekistan",
-    university: "Bukhara State Medical Institute",
-    month: "November",
-    year: 2026,
-    baseSalary: 55000,
-    commission: 15000,
-    deductions: 0,
-    netSalary: 70000,
-    currency: "INR",
-    status: "Processing",
-    paymentDate: "",
-    paymentMode: "Bank Transfer (NEFT/IMPS)",
-    referenceNo: "",
-    phone: "+998 91 445 6789",
-    email: "nodir.bukhara@rareeducation.com",
-    bankDetails: {
-      bankName: "National Bank of Uzbekistan, Bukhara",
-      accountNumber: "202080007008172635",
-      ifscOrSwift: "NBFAUZ2X",
-    },
-    notes: "Bukhara hospital rotations and clinical session liaison",
-  },
-  {
-    staffName: "Batzorig Enkhbat",
-    role: "Local Coordinator",
-    country: "Mongolia",
-    university: "Mongolian National University",
-    month: "November",
-    year: 2026,
-    baseSalary: 65000,
-    commission: 20000,
-    deductions: 0,
-    netSalary: 85000,
-    currency: "INR",
-    status: "Pending",
-    paymentDate: "",
-    paymentMode: "Bank Transfer (NEFT/IMPS)",
-    referenceNo: "",
-    phone: "+976 9911 4567",
-    email: "batzorig.mnu@rareeducation.com",
-    bankDetails: {
-      bankName: "Khan Bank, Ulaanbaatar",
-      accountNumber: "501298765432",
-      ifscOrSwift: "AGMOMNUB",
-    },
-    notes: "Mongolia embassy visa clearance and Ulaanbaatar hostel coordination",
-  },
-  {
-    staffName: "Dr. Marco Santos",
-    role: "University Liaison",
-    country: "Philippines",
-    university: "AMA School of Medicine",
-    month: "November",
-    year: 2026,
-    baseSalary: 70000,
-    commission: 18000,
-    deductions: 0,
-    netSalary: 88000,
-    currency: "INR",
-    status: "Paid",
-    paymentDate: "2026-11-04",
-    paymentMode: "Bank Transfer (NEFT/IMPS)",
-    referenceNo: "NEFT-PHL-3918274619",
-    phone: "+63 917 987 6543",
-    email: "marco.manila@rareeducation.com",
-    bankDetails: {
-      bankName: "BDO Unibank, Manila",
-      accountNumber: "001234567890",
-      ifscOrSwift: "BNORPHMM",
-    },
-    notes: "Direct Dean office liaison & clinical clerkship tracking in Manila",
-  },
-  {
-    staffName: "Pooja Malhotra",
-    role: "Senior Counselor",
-    country: "India",
-    university: "All Campuses",
-    month: "November",
-    year: 2026,
-    baseSalary: 50000,
-    commission: 35000,
-    deductions: 2500,
-    netSalary: 82500,
-    currency: "INR",
-    status: "Paid",
-    paymentDate: "2026-11-01",
-    paymentMode: "Bank Transfer (NEFT/IMPS)",
-    referenceNo: "HDFCN26110192847",
-    phone: "+91 98111 44556",
-    email: "pooja.counselor@rareeducation.com",
-    bankDetails: {
-      bankName: "HDFC Bank, New Delhi",
-      accountNumber: "50100291827364",
-      ifscOrSwift: "HDFC0001234",
-    },
-    notes: "Student counseling & document apostille management",
-  },
-];
-
-async function seedInitialSalaries() {
-  const count = await StaffSalary.countDocuments();
-  if (count === 0) {
-    await StaffSalary.insertMany(INITIAL_STAFF_PAYROLL);
-  }
-}
+import {
+  AttendanceRecordForPayroll,
+  computeAttendancePayroll,
+  getMonthKeyFromNameYear,
+  PayrollCalculationMode,
+} from "@/lib/payrollUtils";
 
 export async function GET(req: NextRequest) {
   try {
     await dbConnect();
-    await seedInitialSalaries();
 
     const { searchParams } = new URL(req.url);
+    const previewAttendance = searchParams.get("previewAttendance") === "1";
     const country = searchParams.get("country");
     const university = searchParams.get("university");
     const month = searchParams.get("month");
+    const yearParam = searchParams.get("year");
     const status = searchParams.get("status");
     const search = searchParams.get("search");
     const employeeId = searchParams.get("employeeId");
+
+    if (previewAttendance) {
+      const targetMonth = month && month !== "All" ? month : "December";
+      const targetYear = Number(yearParam) || new Date().getFullYear();
+      const mode: PayrollCalculationMode =
+        searchParams.get("mode") === "absence_deduction" ? "absence_deduction" : "pro_rata";
+      const monthKey = getMonthKeyFromNameYear(targetMonth, targetYear);
+
+      const [employees, monthAttendance, existingSalaries] = await Promise.all([
+        User.find({
+          isActive: { $ne: false },
+          accountType: { $ne: "partner" as const },
+        })
+          .select("-password")
+          .sort({ name: 1 })
+          .lean(),
+        Attendance.find({ month: monthKey }).lean(),
+        StaffSalary.find({ month: targetMonth, year: targetYear }).lean(),
+      ]);
+
+      const attByUser = new Map<string, AttendanceRecordForPayroll[]>();
+      for (const rec of monthAttendance) {
+        const uid = String(rec.userId);
+        const list = attByUser.get(uid) || [];
+        list.push(rec);
+        attByUser.set(uid, list);
+      }
+
+      const existingByEmp = new Map<string, { _id: unknown; status: string; netSalary: number }>();
+      for (const sal of existingSalaries) {
+        if (sal.employeeId) {
+          existingByEmp.set(String(sal.employeeId), {
+            _id: sal._id,
+            status: sal.status,
+            netSalary: sal.netSalary,
+          });
+        }
+      }
+
+      const preview = employees.map((emp) => {
+        const uid = String(emp._id);
+        const base = Number(emp.baseSalary || 0);
+        const calc = computeAttendancePayroll({
+          monthKey,
+          baseSalary: base,
+          records: attByUser.get(uid) || [],
+          mode,
+        });
+        const netSalary = Math.max(0, calc.earnedBaseSalary);
+        const existing = existingByEmp.get(uid);
+        return {
+          employeeId: uid,
+          staffName: emp.name,
+          role: emp.designation || "Local Coordinator",
+          country: emp.assignedCountry || "India",
+          university: emp.assignedUniversity || "All Campuses",
+          email: emp.email || "",
+          phone: emp.phone || "",
+          bankDetails: emp.bankDetails || {
+            bankName: "",
+            accountNumber: "",
+            ifscOrSwift: "",
+            upiId: "",
+          },
+          baseSalary: base,
+          deductions: calc.attendanceDeduction,
+          netSalary,
+          attendanceSummary: {
+            monthKey: calc.monthKey,
+            daysInMonth: calc.daysInMonth,
+            presentDays: calc.presentDays,
+            lateDays: calc.lateDays,
+            halfDays: calc.halfDays,
+            leaveDays: calc.leaveDays,
+            absentDays: calc.absentDays,
+            holidayDays: calc.holidayDays,
+            payableDays: calc.payableDays,
+            totalHours: calc.totalHours,
+            calculationMode: calc.calculationMode,
+          },
+          existingSalaryId: existing ? String(existing._id) : null,
+          existingStatus: existing?.status || null,
+        };
+      });
+
+      return NextResponse.json({
+        success: true,
+        month: targetMonth,
+        year: targetYear,
+        monthKey,
+        mode,
+        preview,
+      });
+    }
 
     const query: Record<string, unknown> = {};
     if (employeeId) query.employeeId = employeeId;
     if (country && country !== "All") query.country = country;
     if (university && university !== "All") query.university = university;
     if (month && month !== "All") query.month = month;
+    if (yearParam && yearParam !== "All") query.year = Number(yearParam);
     if (status && status !== "All") query.status = status;
     if (search) {
       query.$or = [
@@ -217,8 +136,9 @@ export async function GET(req: NextRequest) {
 
     const salaries = await StaffSalary.find(query).sort({ createdAt: -1 });
 
-    // Aggregate statistics efficiently using MongoDB aggregation
+    // Aggregate statistics efficiently using MongoDB aggregation matching current filters
     const [statsResult] = await StaffSalary.aggregate([
+      ...(Object.keys(query).length > 0 ? [{ $match: query }] : []),
       {
         $group: {
           _id: null,
@@ -261,10 +181,232 @@ export async function POST(req: NextRequest) {
     await dbConnect();
     const body = await req.json();
 
+    // Batch generate / sync salary records from employee Attendance
+    if (body.action === "generate_from_attendance") {
+      const targetMonth = String(body.month || "December").trim();
+      const targetYear = Number(body.year) || new Date().getFullYear();
+      const mode: PayrollCalculationMode =
+        body.mode === "absence_deduction" ? "absence_deduction" : "pro_rata";
+      const overwritePending = body.overwritePending !== false;
+      const monthKey = getMonthKeyFromNameYear(targetMonth, targetYear);
+
+      interface SyncItemInput {
+        employeeId: string;
+        staffName: string;
+        role?: string;
+        country?: string;
+        university?: string;
+        email?: string;
+        phone?: string;
+        baseSalary: number;
+        commission?: number;
+        deductions?: number;
+        netSalary?: number;
+        bankDetails?: {
+          bankName?: string;
+          accountNumber?: string;
+          ifscOrSwift?: string;
+          upiId?: string;
+        };
+        attendanceSummary?: Record<string, unknown>;
+        notes?: string;
+      }
+
+      let itemsToProcess: SyncItemInput[] = Array.isArray(body.items) ? body.items : [];
+
+      if (itemsToProcess.length === 0) {
+        const [employees, monthAttendance] = await Promise.all([
+          User.find({
+            isActive: { $ne: false },
+            accountType: { $ne: "partner" as const },
+          })
+            .select("-password")
+            .sort({ name: 1 })
+            .lean(),
+          Attendance.find({ month: monthKey }).lean(),
+        ]);
+
+        const attByUser = new Map<string, AttendanceRecordForPayroll[]>();
+        for (const rec of monthAttendance) {
+          const uid = String(rec.userId);
+          const list = attByUser.get(uid) || [];
+          list.push(rec);
+          attByUser.set(uid, list);
+        }
+
+        itemsToProcess = employees.map((emp) => {
+          const uid = String(emp._id);
+          const base = Number(emp.baseSalary || 0);
+          const calc = computeAttendancePayroll({
+            monthKey,
+            baseSalary: base,
+            records: attByUser.get(uid) || [],
+            mode,
+          });
+          return {
+            employeeId: uid,
+            staffName: emp.name,
+            role: emp.designation || "Local Coordinator",
+            country: emp.assignedCountry || "India",
+            university: emp.assignedUniversity || "All Campuses",
+            email: emp.email || "",
+            phone: emp.phone || "",
+            baseSalary: base,
+            deductions: calc.attendanceDeduction,
+            netSalary: Math.max(0, calc.earnedBaseSalary),
+            bankDetails: emp.bankDetails,
+            attendanceSummary: {
+              monthKey: calc.monthKey,
+              daysInMonth: calc.daysInMonth,
+              presentDays: calc.presentDays,
+              lateDays: calc.lateDays,
+              halfDays: calc.halfDays,
+              leaveDays: calc.leaveDays,
+              absentDays: calc.absentDays,
+              holidayDays: calc.holidayDays,
+              payableDays: calc.payableDays,
+              totalHours: calc.totalHours,
+              calculationMode: calc.calculationMode,
+            },
+          };
+        });
+      }
+
+      let createdCount = 0;
+      let updatedCount = 0;
+      let skippedPaidCount = 0;
+
+      for (const item of itemsToProcess) {
+        if (!item.employeeId || !item.staffName) continue;
+        const base = Math.max(0, Number(item.baseSalary) || 0);
+        const deductions = Math.max(0, Number(item.deductions) || 0);
+        const netSalary =
+          item.netSalary !== undefined
+            ? Math.max(0, Number(item.netSalary) || 0)
+            : Math.max(0, base - deductions);
+
+        const existing = await StaffSalary.findOne({
+          employeeId: item.employeeId,
+          month: targetMonth,
+          year: targetYear,
+        });
+
+        if (existing) {
+          if (existing.status === "Paid") {
+            skippedPaidCount += 1;
+            continue;
+          }
+          if (!overwritePending) continue;
+          existing.staffName = item.staffName;
+          existing.role = item.role || existing.role;
+          existing.country = item.country || existing.country;
+          existing.university = item.university || existing.university;
+          existing.baseSalary = base;
+          existing.commission = 0;
+          existing.deductions = deductions;
+          existing.netSalary = netSalary;
+          if (item.attendanceSummary) {
+            existing.set("attendanceSummary", item.attendanceSummary);
+          }
+          if (item.notes !== undefined) existing.notes = item.notes;
+          await existing.save();
+          updatedCount += 1;
+        } else {
+          await StaffSalary.create({
+            employeeId: item.employeeId,
+            staffName: item.staffName,
+            role: item.role || "Local Coordinator",
+            country: item.country || "India",
+            university: item.university || "All Campuses",
+            month: targetMonth,
+            year: targetYear,
+            baseSalary: base,
+            commission: 0,
+            deductions,
+            netSalary,
+            currency: "INR",
+            status: "Pending",
+            paymentMode: "Bank Transfer (NEFT/IMPS)",
+            phone: item.phone || "",
+            email: item.email || "",
+            bankDetails: {
+              bankName: item.bankDetails?.bankName || "State Bank of India",
+              accountNumber: item.bankDetails?.accountNumber || "",
+              ifscOrSwift: item.bankDetails?.ifscOrSwift || "",
+              upiId: item.bankDetails?.upiId || "",
+            },
+            attendanceSummary: item.attendanceSummary || {
+              monthKey,
+              daysInMonth: 0,
+              presentDays: 0,
+              lateDays: 0,
+              halfDays: 0,
+              leaveDays: 0,
+              absentDays: 0,
+              holidayDays: 0,
+              payableDays: 0,
+              totalHours: 0,
+              calculationMode: mode,
+            },
+            notes:
+              item.notes ||
+              `Auto-calculated from ${targetMonth} ${targetYear} attendance (${mode === "pro_rata" ? "Payable Days" : "Absence Deduction"})`,
+          });
+          createdCount += 1;
+        }
+      }
+
+      try {
+        await ActivityLog.create({
+          user_name: "Super Admin",
+          action: "attendance_payroll_synced",
+          module: "salaries",
+          description: `Generated attendance-based payroll for ${targetMonth} ${targetYear}: ${createdCount} created, ${updatedCount} updated, ${skippedPaidCount} paid skipped`,
+        });
+      } catch {}
+
+      return NextResponse.json({
+        success: true,
+        createdCount,
+        updatedCount,
+        skippedPaidCount,
+        message: `Payroll synced for ${targetMonth} ${targetYear}: ${createdCount} created, ${updatedCount} updated${skippedPaidCount > 0 ? `, ${skippedPaidCount} already paid skipped` : ""}.`,
+      });
+    }
+
     const baseSalary = Number(body.baseSalary) || 0;
-    const commission = Number(body.commission) || 0;
     const deductions = Number(body.deductions) || 0;
-    const netSalary = Math.max(0, baseSalary + commission - deductions);
+    const netSalary =
+      body.netSalary !== undefined
+        ? Math.max(0, Number(body.netSalary) || 0)
+        : Math.max(0, baseSalary - deductions);
+
+    let attendanceSummary = body.attendanceSummary;
+    if (!attendanceSummary && body.employeeId && body.month && body.year) {
+      const monthKey = getMonthKeyFromNameYear(body.month, Number(body.year));
+      const recs = await Attendance.find({ userId: body.employeeId, month: monthKey }).lean();
+      if (recs.length > 0) {
+        const calc = computeAttendancePayroll({
+          monthKey,
+          baseSalary,
+          records: recs,
+          mode: "pro_rata",
+        });
+        attendanceSummary = {
+          monthKey: calc.monthKey,
+          daysInMonth: calc.daysInMonth,
+          presentDays: calc.presentDays,
+          lateDays: calc.lateDays,
+          halfDays: calc.halfDays,
+          leaveDays: calc.leaveDays,
+          absentDays: calc.absentDays,
+          holidayDays: calc.holidayDays,
+          payableDays: calc.payableDays,
+          totalHours: calc.totalHours,
+          calculationMode: "manual",
+        };
+      }
+    }
 
     const newSalary = await StaffSalary.create({
       employeeId: body.employeeId || null,
@@ -275,7 +417,7 @@ export async function POST(req: NextRequest) {
       month: body.month || "November",
       year: Number(body.year) || 2026,
       baseSalary,
-      commission,
+      commission: 0,
       deductions,
       netSalary,
       currency: body.currency || "INR",
@@ -291,6 +433,7 @@ export async function POST(req: NextRequest) {
         ifscOrSwift: "SBIN0001234",
         upiId: "",
       },
+      ...(attendanceSummary ? { attendanceSummary } : {}),
       notes: body.notes || "",
     });
 
@@ -325,6 +468,15 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Salary record not found" }, { status: 404 });
     }
 
+    if (body.staffName !== undefined) salary.staffName = String(body.staffName).trim();
+    if (body.role !== undefined) salary.role = String(body.role).trim();
+    if (body.country !== undefined) salary.country = String(body.country).trim();
+    if (body.university !== undefined) salary.university = String(body.university).trim();
+    if (body.month !== undefined) salary.month = String(body.month).trim();
+    if (body.year !== undefined) salary.year = Number(body.year) || salary.year;
+    if (body.phone !== undefined) salary.phone = String(body.phone || "").trim();
+    if (body.email !== undefined) salary.email = String(body.email || "").trim();
+
     if (body.status !== undefined) {
       salary.status = body.status;
       if (body.status === "Paid" && !salary.paymentDate) {
@@ -335,19 +487,22 @@ export async function PUT(req: NextRequest) {
     if (body.paymentMode !== undefined) salary.paymentMode = body.paymentMode;
     if (body.referenceNo !== undefined) salary.referenceNo = body.referenceNo;
     if (body.baseSalary !== undefined) salary.baseSalary = Number(body.baseSalary);
-    if (body.commission !== undefined) salary.commission = Number(body.commission);
+    salary.commission = 0;
     if (body.deductions !== undefined) salary.deductions = Number(body.deductions);
     if (body.notes !== undefined) salary.notes = body.notes;
     if (body.bankDetails) {
       salary.bankDetails = {
-        bankName: body.bankDetails.bankName || salary.bankDetails?.bankName || "",
-        accountNumber: body.bankDetails.accountNumber || salary.bankDetails?.accountNumber || "",
-        ifscOrSwift: body.bankDetails.ifscOrSwift || salary.bankDetails?.ifscOrSwift || "",
-        upiId: body.bankDetails.upiId || salary.bankDetails?.upiId || "",
+        bankName: body.bankDetails.bankName ?? salary.bankDetails?.bankName ?? "",
+        accountNumber: body.bankDetails.accountNumber ?? salary.bankDetails?.accountNumber ?? "",
+        ifscOrSwift: body.bankDetails.ifscOrSwift ?? salary.bankDetails?.ifscOrSwift ?? "",
+        upiId: body.bankDetails.upiId ?? salary.bankDetails?.upiId ?? "",
       };
     }
 
-    salary.netSalary = Math.max(0, (salary.baseSalary || 0) + (salary.commission || 0) - (salary.deductions || 0));
+    salary.netSalary =
+      body.netSalary !== undefined && body.netSalary !== ""
+        ? Math.max(0, Number(body.netSalary) || 0)
+        : Math.max(0, (salary.baseSalary || 0) - (salary.deductions || 0));
 
     await salary.save();
 
