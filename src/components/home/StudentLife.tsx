@@ -270,7 +270,7 @@ export default function StudentLife({
                 className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 space-y-3 group flex flex-col justify-between"
               >
                 <div>
-                  <div className="relative h-56 w-full overflow-hidden bg-slate-100 shadow-xs">
+                  <div className="relative h-56 w-full overflow-hidden bg-slate-100 shadow-xs rounded-t-[35px]">
                     <Image
                       src={item.image || "/images/campus.webp"}
                       alt={item.title}
@@ -283,7 +283,7 @@ export default function StudentLife({
                         item.image?.startsWith("http") || item.image?.startsWith("/uploads")
                       )}
                       draggable={false}
-                      className="object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none"
+                      className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     />
                   </div>

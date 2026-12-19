@@ -274,10 +274,10 @@ export default function ClinicalTraining({
             {displayItems.map((item, idx) => (
               <div
                 key={idx}
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 border border-slate-200 bg-white overflow-hidden shadow-xs flex flex-col justify-between group"
+                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 border border-slate-200 bg-white rounded-t-[35px] overflow-hidden shadow-xs flex flex-col justify-between group"
               >
                 <div>
-                  <div className="relative h-44 w-full overflow-hidden bg-slate-100">
+                  <div className="relative h-44 w-full overflow-hidden bg-slate-100 rounded-t-[35px]">
                     <Image
                       src={item.image}
                       alt={item.title}
@@ -287,11 +287,11 @@ export default function ClinicalTraining({
                       placeholder="blur"
                       blurDataURL={IMAGE_BLUR_DATA_URL}
                       draggable={false}
-                      className="object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none"
+                      className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                     />
                     {item.tag && (
-                      <span className="absolute top-3 left-3 bg-[#ffdf00] text-slate-950 font-bold text-[10px] tracking-wider uppercase px-2 py-0.5 font-dm-sans pointer-events-none">
+                      <span className="absolute top-4 left-5 bg-[#ffdf00] text-slate-950 font-bold text-[10px] tracking-wider uppercase px-2 py-0.5 font-dm-sans pointer-events-none">
                         {item.tag}
                       </span>
                     )}

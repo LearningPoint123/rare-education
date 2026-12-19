@@ -279,17 +279,25 @@ h3.heading-tiempos-card-white,
   font-weight: 400;
 }
 
-/* Headings default to crisp dark, while allowing explicit typography/light colors to win */
+/* Apply Apple SF Pro Display font style to all headings across the admin panel (keeping existing size & weight) */
+.admin-font-clear h1,
+.admin-font-clear h2,
+.admin-font-clear h3,
+.admin-font-clear h4,
+.admin-font-clear h5,
+.admin-font-clear h6 {
+  font-family: "SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  letter-spacing: -0.02em;
+}
+
+/* Headings default to crisp Apple dark (#1d1d1f), while allowing explicit typography/light colors to win */
 .admin-font-clear h1:not(.heading-tiempos-h2):not(.heading-tiempos-h3):not([class*="text-"]),
 .admin-font-clear h2:not(.heading-tiempos-h2):not(.heading-tiempos-h3):not([class*="text-"]),
 .admin-font-clear h3:not(.heading-tiempos-h2):not(.heading-tiempos-h3):not([class*="text-"]),
 .admin-font-clear h4:not([class*="text-"]),
 .admin-font-clear h5:not([class*="text-"]),
 .admin-font-clear h6:not([class*="text-"]) {
-  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif !important;
-  letter-spacing: -0.02em;
-  font-weight: 600 !important;
-  color: #0d2139;
+  color: rgb(29, 29, 31);
 }
 
 /* Eliminate chunky blocky bolding across entire admin panel - map to clean modern SaaS weights */
@@ -299,17 +307,20 @@ h3.heading-tiempos-card-white,
 }
 
 .admin-font-clear .font-bold {
-  font-weight: 500 !important;
+  font-weight: 600 !important;
 }
 
 .admin-font-clear .font-semibold {
-  font-weight: 500 !important;
+  font-weight: 600 !important;
 }
 
 /* Headings and primary KPI metrics retain crisp 600 */
 .admin-font-clear h1,
 .admin-font-clear h2,
 .admin-font-clear h3,
+.admin-font-clear h4,
+.admin-font-clear h5,
+.admin-font-clear h6,
 .admin-font-clear .kpi-val {
   font-weight: 600 !important;
 }

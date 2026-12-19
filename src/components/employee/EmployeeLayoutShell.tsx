@@ -63,7 +63,7 @@ export default function EmployeeLayoutShell({
   const isPartner = user?.accountType === "partner";
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-slate-900 antialiased flex flex-col selection:bg-[#ffdf00] selection:text-slate-950">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-900 admin-font-clear antialiased flex flex-col selection:bg-[#ffdf00] selection:text-slate-950">
       {/* Left Fixed Dark Sidebar (Matching Student & Super Admin Design) */}
       <EmployeeSidebar user={user} onLogout={handleLogout} />
 
