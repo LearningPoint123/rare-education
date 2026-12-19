@@ -6,6 +6,8 @@ export interface IUser extends Document {
   password?: string;
   adminViewPasswordEnc?: string;
   role: "admin" | "user";
+  accountType?: "staff" | "partner";
+  agencyName?: string;
   permissions?: string[];
   phone?: string;
   designation?: string;
@@ -60,6 +62,17 @@ const UserSchema = new Schema<IUser>(
       type: String,
       enum: ["admin", "user"],
       default: "admin",
+    },
+    accountType: {
+      type: String,
+      enum: ["staff", "partner"],
+      default: "staff",
+      index: true,
+    },
+    agencyName: {
+      type: String,
+      default: "",
+      trim: true,
     },
     permissions: {
       type: [String],

@@ -175,9 +175,9 @@ export const ADMIN_PERMISSIONS: PermissionDefinition[] = [
   {
     key: "employees",
     group: "HR, Staff & Attendance",
-    label: "Employees & Permissions",
-    description: "Create/edit staff accounts, compensation & portal permissions",
-    routes: ["/admin/employees", "/admin/register"],
+    label: "Employees, Partners & Permissions",
+    description: "Create/edit staff & official partner accounts, compensation & portal permissions",
+    routes: ["/admin/employees", "/admin/partners", "/admin/register"],
     colorClass: "bg-rose-50 text-rose-700 border-rose-200",
   },
   {
@@ -369,6 +369,18 @@ export const PERMISSION_PRESETS: { name: string; keys: string[] }[] = [
       "complaints_mongolia",
       "notifications",
       "self_attendance",
+    ],
+  },
+  {
+    name: "Official Partner (Admissions & Fees)",
+    keys: [
+      "dashboard",
+      "students_directory",
+      "students_register",
+      "fee_structures",
+      "university_fees",
+      "letters",
+      "notifications",
     ],
   },
   {

@@ -7,6 +7,7 @@ import Image from "next/image";
 import {
   User,
   Lock,
+  Mail,
   Eye,
   EyeOff,
   AlertCircle,
@@ -16,6 +17,7 @@ import {
   GraduationCap,
   Headphones,
   Globe,
+  Handshake,
   ArrowLeft,
   ArrowRight,
   ExternalLink,
@@ -24,6 +26,7 @@ import {
 type PortalKey =
   | "super_admin"
   | "employee"
+  | "official_partner"
   | "student"
   | "india_support"
   | "country_uni";
@@ -79,6 +82,23 @@ const PORTAL_OPTIONS: PortalConfig[] = [
     buttonClass: "bg-indigo-600 hover:bg-indigo-700",
     badgeText: "Admissions & HR Staff",
     icon: Briefcase,
+  },
+  {
+    key: "official_partner",
+    title: "Official Partner",
+    shortLabel: "Authorized Partners",
+    route: "/employee",
+    loginHeading: "Official Partner Sign In",
+    loginSubheading:
+      "Access your admissions CRM, student onboarding, salary slips, and assigned HR modules.",
+    identifierLabel: "Official Partner Email Address",
+    placeholder: "partner@rareeducation.com",
+    accentBg: "bg-indigo-50",
+    accentText: "text-indigo-600",
+    accentRing: "border-indigo-200",
+    buttonClass: "bg-indigo-600 hover:bg-indigo-700",
+    badgeText: "Official Partner Access",
+    icon: Handshake,
   },
   {
     key: "student",
@@ -137,8 +157,12 @@ function AdminLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const fromPath = searchParams.get("from") || "";
+  const portalParam = searchParams.get("portal") as PortalKey | null;
+  const isValidPortalParam = PORTAL_OPTIONS.some((p) => p.key === portalParam);
 
-  const initialPortal: PortalKey | null = fromPath.startsWith("/admin/complaints/assigned")
+  const initialPortal: PortalKey | null = isValidPortalParam
+    ? portalParam
+    : fromPath.startsWith("/admin/complaints/assigned")
     ? "country_uni"
     : fromPath.startsWith("/admin/complaints")
     ? "india_support"
@@ -157,6 +181,11 @@ function AdminLoginContent() {
   const [error, setError] = useState("");
   const [seedSuccess, setSeedSuccess] = useState("");
   const [logoUrl, setLogoUrl] = useState(DEFAULT_LOGO);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotIdentifier, setForgotIdentifier] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState("");
+  const [forgotSuccess, setForgotSuccess] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -186,6 +215,10 @@ function AdminLoginContent() {
     setError("");
     setSeedSuccess("");
     setShowPassword(false);
+    setForgotMode(false);
+    setForgotIdentifier("");
+    setForgotError("");
+    setForgotSuccess("");
     if (key === "super_admin") {
       setIdentifier("admin@rareeducation.com");
       setPassword("Admin@12345");
@@ -201,6 +234,41 @@ function AdminLoginContent() {
     setSeedSuccess("");
     setIdentifier("");
     setPassword("");
+    setForgotMode(false);
+    setForgotIdentifier("");
+    setForgotError("");
+    setForgotSuccess("");
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePortal) return;
+    setForgotError("");
+    setForgotSuccess("");
+    setForgotLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: forgotIdentifier.trim(),
+          portal: activePortal.key,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Unable to send password reset link");
+      }
+      setForgotSuccess(
+        data.message || "Password reset link sent to your email address."
+      );
+    } catch (err) {
+      setForgotError(
+        err instanceof Error ? err.message : "Failed to send reset link"
+      );
+    } finally {
+      setForgotLoading(false);
+    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -245,6 +313,7 @@ function AdminLoginContent() {
 
       const loggedRole = data.user?.role;
       const staffSource = data.user?.staffSource;
+      const accountType = data.user?.accountType;
       const teamType = data.user?.teamType;
       const perms: string[] = Array.isArray(data.user?.permissions)
         ? data.user.permissions
@@ -262,6 +331,8 @@ function AdminLoginContent() {
           teamType === "overseas" ? "/admin/complaints/assigned" : "/admin/complaints";
       } else if (loggedRole === "admin") {
         targetPath = activePortal.route;
+      } else if (activePortal.key === "official_partner" || accountType === "partner") {
+        targetPath = "/employee";
       } else {
         if (hasComplaintsCountry && !hasComplaintsIndia && !hasAdmissionsWorkspace) {
           targetPath = "/admin/complaints/assigned";
@@ -370,10 +441,10 @@ function AdminLoginContent() {
         </div>
       </nav>
 
-      {/* VIEW 1: Apple Support–Style Portal Picker (5 Separate Portal Boxes) */}
+      {/* VIEW 1: Apple Support–Style Portal Picker (6 Separate Portal Boxes) */}
       {!activePortal ? (
         <main className="flex-1 px-4 sm:px-6 pt-7 pb-14 sm:pt-10 sm:pb-20 flex flex-col items-center justify-start">
-          <div className="w-full max-w-4xl mx-auto text-center space-y-5">
+          <div className="w-full max-w-5xl mx-auto text-center space-y-5">
             {/* Centered Official Rare Education Logo */}
             <div className="flex items-center justify-center mx-auto">
               <Image
@@ -400,8 +471,8 @@ function AdminLoginContent() {
               </p>
             </div>
 
-            {/* 5 Separate Portal Boxes */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 pt-6 sm:pt-10">
+            {/* 6 Separate Portal Boxes */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 pt-6 sm:pt-10">
               {PORTAL_OPTIONS.map((portal) => {
                 const Icon = portal.icon;
                 return (
@@ -493,6 +564,84 @@ function AdminLoginContent() {
                 </span>
               </div>
 
+              {forgotMode ? (
+                <div className="space-y-4">
+                  <div className="text-left space-y-1">
+                    <h2 className="text-sm font-semibold text-[#1d1d1f]">
+                      Reset Your Password via Email
+                    </h2>
+                    <p className="text-xs text-[#6e6e73] leading-relaxed">
+                      Enter your registered{" "}
+                      {activePortal.key === "student"
+                        ? "email, Student ID, or phone number"
+                        : "email address"}{" "}
+                      for <strong>{activePortal.title}</strong> and we&apos;ll send a reset link.
+                    </p>
+                  </div>
+
+                  {forgotError && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 text-left">
+                      <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                      <span>{forgotError}</span>
+                    </div>
+                  )}
+
+                  {forgotSuccess && (
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 text-left">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                      <span>{forgotSuccess}</span>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleForgotPassword} className="space-y-4">
+                    <div className="text-left">
+                      <label className="block text-xs font-medium text-[#1d1d1f] mb-1.5">
+                        {activePortal.key === "student"
+                          ? "Registered Email / Student ID / Phone"
+                          : activePortal.identifierLabel}
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#6e6e73]">
+                          <Mail className="w-4 h-4" />
+                        </div>
+                        <input
+                          type={activePortal.key === "student" ? "text" : "email"}
+                          required
+                          value={forgotIdentifier}
+                          onChange={(e) => setForgotIdentifier(e.target.value)}
+                          placeholder={activePortal.placeholder}
+                          className="w-full pl-10 pr-4 py-2.5 bg-[#fbfbfd] border border-slate-300 rounded-xl text-sm text-[#1d1d1f] focus:outline-none focus:bg-white focus:border-[#0071e3] focus:ring-2 focus:ring-[#0071e3]/20 transition-all placeholder:text-slate-400"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={forgotLoading}
+                      className={`w-full py-3 px-4 rounded-xl ${activePortal.buttonClass} text-white font-medium text-sm transition-colors disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2`}
+                    >
+                      <span>
+                        {forgotLoading ? "Sending Reset Link..." : "Send Reset Link to Email"}
+                      </span>
+                      {!forgotLoading && <ArrowRight className="w-4 h-4" />}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotMode(false);
+                        setForgotError("");
+                        setForgotSuccess("");
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-[#6e6e73] hover:text-[#1d1d1f] py-1 cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Back to Sign In</span>
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <>
               {error && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
@@ -592,26 +741,18 @@ function AdminLoginContent() {
                     <span>Keep me signed in</span>
                   </label>
 
-                  {activePortal.key === "super_admin" ? (
-                    <button
-                      type="button"
-                      onClick={handleSeed}
-                      className="font-medium text-[#0071e3] hover:underline cursor-pointer"
-                    >
-                      Reset Admin Access?
-                    </button>
-                  ) : activePortal.key === "student" ? (
-                    <Link
-                      href="/student/login"
-                      className="font-medium text-[#0071e3] hover:underline"
-                    >
-                      Full Student Login &rarr;
-                    </Link>
-                  ) : (
-                    <span className="text-[11px] text-[#6e6e73]">
-                      Staff account required
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotMode(true);
+                      setForgotIdentifier(identifier);
+                      setForgotError("");
+                      setForgotSuccess("");
+                    }}
+                    className="font-medium text-[#0071e3] hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
                 </div>
 
                 <button
@@ -626,16 +767,36 @@ function AdminLoginContent() {
                 </button>
 
                 {activePortal.key === "super_admin" && (
-                  <div className="text-center pt-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-center pt-1">
                     <Link
                       href="/admin/register"
                       className="text-xs font-medium text-[#0071e3] hover:underline"
                     >
-                      Register New Super Admin Account &rarr;
+                      Register Super Admin &rarr;
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={handleSeed}
+                      className="text-xs font-medium text-[#6e6e73] hover:text-[#1d1d1f] hover:underline cursor-pointer"
+                    >
+                      Seed Default Admin
+                    </button>
+                  </div>
+                )}
+
+                {activePortal.key === "student" && (
+                  <div className="text-center pt-1">
+                    <Link
+                      href="/student/login"
+                      className="text-xs font-medium text-[#0071e3] hover:underline"
+                    >
+                      Open Full Student Login &rarr;
                     </Link>
                   </div>
                 )}
               </form>
+                </>
+              )}
             </div>
           </div>
         </main>

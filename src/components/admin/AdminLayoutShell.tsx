@@ -18,6 +18,7 @@ export default function AdminLayoutShell({
   const [adminName, setAdminName] = useState("Rare Admin");
   const [userRole, setUserRole] = useState("admin");
   const [staffSource, setStaffSource] = useState<"user" | "complaint_staff">("user");
+  const [accountType, setAccountType] = useState<"staff" | "partner">("staff");
   const [teamType, setTeamType] = useState<"india" | "overseas" | "">("");
   const [permissions, setPermissions] = useState<string[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
@@ -33,6 +34,7 @@ export default function AdminLayoutShell({
             if (data.user?.name) setAdminName(data.user.name);
             if (data.user?.role) setUserRole(data.user.role);
             if (data.user?.staffSource) setStaffSource(data.user.staffSource);
+            if (data.user?.accountType) setAccountType(data.user.accountType);
             if (data.user?.teamType) setTeamType(data.user.teamType);
             if (Array.isArray(data.user?.permissions)) {
               setPermissions(data.user.permissions);
@@ -151,6 +153,7 @@ export default function AdminLayoutShell({
     if (pathname === "/admin/attendance") return "Daily Attendance & Leave Hub";
     if (pathname === "/admin/activity-logs") return "User Activity & Audit Logs";
     if (pathname === "/admin/employees") return "Employees & Roles Management";
+    if (pathname === "/admin/partners") return "Official Partners & Agents Management";
     if (pathname === "/admin/notifications") return "In-App Notifications Center";
 
     // CMS & Overseas
@@ -198,6 +201,8 @@ export default function AdminLayoutShell({
                 ? teamType === "india"
                   ? "India Support Desk"
                   : "University Support Desk"
+                : accountType === "partner"
+                ? "Official Partner Portal"
                 : "Rare Overseas ERP"}
             </span>
             <span className="text-slate-300 hidden sm:inline text-xs">/</span>

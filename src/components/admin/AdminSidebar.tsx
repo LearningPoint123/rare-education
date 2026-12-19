@@ -61,6 +61,7 @@ export default function AdminSidebar() {
   const [adminName, setAdminName] = useState("Rare Admin");
   const [role, setRole] = useState("admin");
   const [staffSource, setStaffSource] = useState<"user" | "complaint_staff">("user");
+  const [accountType, setAccountType] = useState<"staff" | "partner">("staff");
   const [teamType, setTeamType] = useState<"india" | "overseas" | "">("");
   const [permissions, setPermissions] = useState<string[]>([]);
 
@@ -98,6 +99,7 @@ export default function AdminSidebar() {
           if (meData.user?.name) setAdminName(meData.user.name);
           if (meData.user?.role) setRole(meData.user.role);
           if (meData.user?.staffSource) setStaffSource(meData.user.staffSource);
+          if (meData.user?.accountType) setAccountType(meData.user.accountType);
           if (meData.user?.teamType) setTeamType(meData.user.teamType);
           if (Array.isArray(meData.user?.permissions)) {
             setPermissions(meData.user.permissions);
@@ -1084,6 +1086,30 @@ export default function AdminSidebar() {
             )}
 
             {/* ========================================== */}
+            {/* SECTION 5B: OFFICIAL PARTNERS / AGENTS (DIRECT LINK) */}
+            {/* ========================================== */}
+            {can("employees") && (
+            <div>
+              <Link
+                href="/admin/partners"
+                onClick={() => setMobileOpen(false)}
+                className={`w-full px-3 py-2 flex items-center justify-between group cursor-pointer rounded-xl transition-all ${
+                  pathname.startsWith("/admin/partners")
+                    ? "bg-[#2563eb] text-white shadow-xs"
+                    : "hover:bg-[#18181b] text-slate-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <Handshake className="w-4 h-4 text-indigo-400 shrink-0" />
+                  <span className="text-xs font-medium tracking-tight">
+                    Official Partners / Agents
+                  </span>
+                </div>
+              </Link>
+            </div>
+            )}
+
+            {/* ========================================== */}
             {/* SECTION 3: MANAGEMENT */}
             {/* ========================================== */}
             {(can("invoices") || can("notifications")) && (
@@ -1423,10 +1449,28 @@ export default function AdminSidebar() {
                   className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-200 hover:text-white hover:bg-[#18181b]/70 transition-all border border-amber-500/20 bg-amber-500/5"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Briefcase className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span className="text-amber-300 font-bold">Employee Dashboard</span>
+                    {accountType === "partner" ? (
+                      <Handshake className="w-4 h-4 text-indigo-400 shrink-0" />
+                    ) : (
+                      <Briefcase className="w-4 h-4 text-amber-400 shrink-0" />
+                    )}
+                    <span className="text-amber-300 font-bold">
+                      {accountType === "partner" ? "Partner Portal" : "Employee Dashboard"}
+                    </span>
                   </div>
                   <ExternalLink className="w-3 h-3 text-amber-400" />
+                </Link>
+
+                <Link
+                  href="/admin/partners"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-normal text-slate-200 hover:text-white hover:bg-[#18181b]/70 transition-all border border-indigo-500/20 bg-indigo-500/5"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Handshake className="w-4 h-4 text-indigo-400 shrink-0" />
+                    <span className="text-indigo-300 font-bold">Official Partners</span>
+                  </div>
+                  <ExternalLink className="w-3 h-3 text-indigo-400" />
                 </Link>
 
                 <Link
@@ -1464,6 +1508,8 @@ export default function AdminSidebar() {
                     ? teamType === "india"
                       ? "India Support"
                       : "University Support"
+                    : accountType === "partner"
+                    ? "Official Partner"
                     : "Employee"}
                 </span>
               </div>

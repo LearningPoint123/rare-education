@@ -13,6 +13,8 @@ export interface StaffSession {
   role: "admin" | "employee";
   isSuperAdmin: boolean;
   staffSource: "user" | "complaint_staff";
+  accountType?: "staff" | "partner";
+  agencyName?: string;
   teamType?: "india" | "overseas";
   permittedUniversities?: string[];
   permissions: string[];
@@ -100,7 +102,7 @@ export async function getStaffSession(req: NextRequest): Promise<StaffSession | 
   }
 
   const user = await User.findById(payload.id)
-    .select("name email phone role permissions isActive")
+    .select("name email phone role permissions isActive accountType agencyName")
     .lean();
   if (!user || user.isActive === false) return null;
 
@@ -113,6 +115,8 @@ export async function getStaffSession(req: NextRequest): Promise<StaffSession | 
     role,
     isSuperAdmin: role === "admin",
     staffSource: "user",
+    accountType: user.accountType === "partner" ? "partner" : "staff",
+    agencyName: user.agencyName || "",
     permissions: Array.isArray(user.permissions) ? user.permissions : [],
   };
 }

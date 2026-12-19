@@ -73,6 +73,8 @@ export async function GET(request: NextRequest) {
         name: liveUser.name,
         role: liveUser.role,
         staffSource: "user",
+        accountType: liveUser.accountType === "partner" ? "partner" : "staff",
+        agencyName: liveUser.agencyName || "",
         designation: liveUser.designation || "",
         permissions,
       },

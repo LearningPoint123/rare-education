@@ -200,12 +200,12 @@ export default function HomeFooter({
 
   return (
     <>
-      <footer className="bg-[#FFFFFF] border-t border-slate-200 pt-16 pb-12 font-dm-sans">
+      <footer className="bg-[#00152e] border-t border-white/10 pt-16 font-dm-sans text-white">
         <div className="max-w-[1360px] mx-auto px-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-slate-200">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-white/15">
             {/* Rare Education Logo & Head Office Column */}
             <div className="space-y-4">
-              <div className="relative h-14 w-auto flex items-center">
+              <div className="inline-flex items-center bg-white px-3 py-1.5 rounded-lg">
                 <Image
                   src={logoUrl || "/images/logo/main-logo.webp"}
                   alt="Rare Education Logo"
@@ -213,31 +213,31 @@ export default function HomeFooter({
                   height={55}
                   loading="lazy"
                   decoding="async"
-                  className="h-12 w-auto object-contain"
+                  className="h-11 w-auto object-contain"
                   unoptimized={logoUrl?.startsWith("http")}
                 />
               </div>
-              <h3 className="heading-tiempos-card">
+              <h3 className="heading-tiempos-card !text-white">
                 {dynamicTitle}
               </h3>
-              <p className="text-sm text-slate-600 leading-relaxed font-dm-sans whitespace-pre-line">
+              <p className="text-sm text-white/85 leading-relaxed font-dm-sans whitespace-pre-line">
                 {dynamicAddress}
               </p>
-              <div className="text-sm text-slate-600 space-y-1 font-dm-sans">
+              <div className="text-sm text-white/90 space-y-1 font-dm-sans">
                 <p>
-                  <span className="font-semibold text-[#002147]">Phone:</span>{" "}
+                  <span className="font-semibold text-white">Phone:</span>{" "}
                   <a
                     href={`tel:${dynamicPhone.replace(/[^0-9+]/g, "")}`}
-                    className="hover:text-[#002147] transition-colors"
+                    className="text-white/90 hover:text-white transition-colors"
                   >
                     {dynamicPhone}
                   </a>
                 </p>
                 <p>
-                  <span className="font-semibold text-[#002147]">Email:</span>{" "}
+                  <span className="font-semibold text-white">Email:</span>{" "}
                   <a
                     href={`mailto:${dynamicEmail}`}
-                    className="hover:text-[#002147] transition-colors"
+                    className="text-white/90 hover:text-white transition-colors"
                   >
                     {dynamicEmail}
                   </a>
@@ -247,7 +247,7 @@ export default function HomeFooter({
 
             {/* Column 1: Top Destinations (Dynamic) */}
             <div>
-              <h4 className="heading-tiempos-card mb-4">
+              <h4 className="heading-tiempos-card !text-white mb-4">
                 Top Destinations
               </h4>
               <ul className="space-y-3">
@@ -258,7 +258,7 @@ export default function HomeFooter({
                     : `MBBS in ${d.country}`;
                   return (
                     <li key={d._id || d.slug}>
-                      <Link href={href} className="footer-link-dm-sans animated-underline">
+                      <Link href={href} className="footer-link-dm-sans-white animated-underline">
                         <span>{label}</span>
                       </Link>
                     </li>
@@ -269,7 +269,7 @@ export default function HomeFooter({
 
             {/* Column 2: Partner Universities (Dynamic) */}
             <div>
-              <h4 className="heading-tiempos-card mb-4">
+              <h4 className="heading-tiempos-card !text-white mb-4">
                 Partner Universities
               </h4>
               <ul className="space-y-3">
@@ -277,7 +277,7 @@ export default function HomeFooter({
                   const href = getUniLink(uni);
                   return (
                     <li key={uni._id || uni.name}>
-                      <Link href={href} className="footer-link-dm-sans animated-underline">
+                      <Link href={href} className="footer-link-dm-sans-white animated-underline">
                         <span>{uni.name}</span>
                       </Link>
                     </li>
@@ -288,57 +288,57 @@ export default function HomeFooter({
 
             {/* Column 3: Quick Links */}
             <div>
-              <h4 className="heading-tiempos-card mb-4">
+              <h4 className="heading-tiempos-card !text-white mb-4">
                 Quick Links
               </h4>
               <ul className="space-y-3">
                 <li>
-                  <Link href="/why-choose-us" className="footer-link-dm-sans animated-underline">
+                  <Link href="/why-choose-us" className="footer-link-dm-sans-white animated-underline">
                     <span>Why Choose Rare Education</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/our-partners" className="footer-link-dm-sans animated-underline">
+                  <Link href="/our-partners" className="footer-link-dm-sans-white animated-underline">
                     <span>Our Partner Medical Universities</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/admission-process" className="footer-link-dm-sans animated-underline">
+                  <Link href="/admission-process" className="footer-link-dm-sans-white animated-underline">
                     <span>Step-by-Step Admission Process</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/nmc-guidelines" className="footer-link-dm-sans animated-underline">
+                  <Link href="/nmc-guidelines" className="footer-link-dm-sans-white animated-underline">
                     <span>NMC 2021 Gazette Guidelines</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" className="footer-link-dm-sans animated-underline">
+                  <Link href="/about" className="footer-link-dm-sans-white animated-underline">
                     <span>About Rare Education</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="footer-link-dm-sans animated-underline">
+                  <Link href="/contact" className="footer-link-dm-sans-white animated-underline">
                     <span>Contact Admissions Desk</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/mbbs-fee-structures" className="footer-link-dm-sans animated-underline">
+                  <Link href="/mbbs-fee-structures" className="footer-link-dm-sans-white animated-underline">
                     <span>MBBS Fee Structures</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/indian-hostels-mess" className="footer-link-dm-sans animated-underline">
+                  <Link href="/indian-hostels-mess" className="footer-link-dm-sans-white animated-underline">
                     <span>Indian Hostels &amp; Homely Mess</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/blog" className="footer-link-dm-sans animated-underline">
+                  <Link href="/blog" className="footer-link-dm-sans-white animated-underline">
                     <span>Educational Blogs &amp; Guides</span>
                   </Link>
                 </li>
                 <li>
-                  <Link href="/admin/login" rel="nofollow" className="footer-link-dm-sans text-amber-600 font-bold hover:text-amber-800 animated-underline">
+                  <Link href="/admin/login" rel="nofollow" className="footer-link-dm-sans-white font-semibold animated-underline">
                     <span>Admin Portal Login</span>
                   </Link>
                 </li>

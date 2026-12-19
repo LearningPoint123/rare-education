@@ -25,14 +25,18 @@ import {
   ClipboardCheck,
   PlusCircle,
   UserCheck,
+  Handshake,
+  Layers,
 } from "lucide-react";
-import { hasPermission } from "@/lib/permissions";
+import { ADMIN_PERMISSIONS, hasPermission } from "@/lib/permissions";
 
 export interface EmployeeSidebarUser {
   id?: string;
   name: string;
   email: string;
   role: string;
+  accountType?: "staff" | "partner";
+  agencyName?: string;
   permissions?: string[];
 }
 
@@ -51,10 +55,35 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
 
   const empName = user?.name || "Employee";
   const isAdmin = user?.role === "admin";
+  const isPartner = user?.accountType === "partner";
   const perms = user?.permissions || [];
-  const canComplaintsIndia = hasPermission(user?.role, perms, "complaints_india");
-  const canComplaintsCountry = hasPermission(user?.role, perms, "complaints_mongolia");
+  const can = (key: string) => hasPermission(user?.role, perms, key);
+  const canComplaintsIndia = can("complaints_india");
+  const canComplaintsCountry = can("complaints_mongolia");
   const canAnyComplaints = isAdmin || canComplaintsIndia || canComplaintsCountry;
+
+  // Keys already represented in the dedicated Employee/Partner sidebar sections
+  const SIDEBAR_CORE_KEYS = new Set([
+    "students_register",
+    "students_directory",
+    "university_fees",
+    "fee_structures",
+    "complaints_india",
+    "complaints_mongolia",
+    "self_attendance",
+    "notifications",
+  ]);
+
+  const showStudentsSection =
+    !isPartner || isAdmin || can("students_register") || can("students_directory");
+  const showFeesSection =
+    !isPartner || isAdmin || can("university_fees") || can("fee_structures");
+  const showWorkSection =
+    !isPartner || isAdmin || can("self_attendance") || can("notifications");
+
+  const extraPermittedModules = ADMIN_PERMISSIONS.filter(
+    (p) => !SIDEBAR_CORE_KEYS.has(p.key) && can(p.key) && p.routes.length > 0
+  );
 
   return (
     <>
@@ -133,14 +162,21 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <LayoutDashboard className="w-4 h-4 text-sky-300 shrink-0" />
-                  <span className="text-xs font-medium tracking-tight">Employee Dashboard</span>
+                  {isPartner ? (
+                    <Handshake className="w-4 h-4 text-indigo-300 shrink-0" />
+                  ) : (
+                    <LayoutDashboard className="w-4 h-4 text-sky-300 shrink-0" />
+                  )}
+                  <span className="text-xs font-medium tracking-tight">
+                    {isPartner ? "Partner Dashboard" : "Employee Dashboard"}
+                  </span>
                 </div>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               </Link>
             </div>
 
             {/* Section 1: Students & Admissions */}
+            {showStudentsSection && (
             <div>
               <button
                 type="button"
@@ -160,37 +196,31 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
 
               {studentsOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
-                  <Link
-                    href="/admin/students/register"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-emerald-600/90 hover:bg-emerald-600 transition-colors my-1"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                    <span>Register New Student</span>
-                  </Link>
-
-                  <Link
-                    href="/admin/students"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                  >
-                    <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                    <span>Assigned Students</span>
-                  </Link>
-
-                  {false && (
+                  {(!isPartner || isAdmin || can("students_register")) && (
                     <Link
-                      href="/admin/letters"
+                      href="/admin/students/register"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-emerald-600/90 hover:bg-emerald-600 transition-colors my-1"
+                    >
+                      <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                      <span>Register New Student</span>
+                    </Link>
+                  )}
+
+                  {(!isPartner || isAdmin || can("students_directory")) && (
+                    <Link
+                      href="/admin/students"
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
                     >
-                      <FileText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span>Admission Letters</span>
+                      <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>Assigned Students</span>
                     </Link>
                   )}
                 </nav>
               )}
             </div>
+            )}
 
             {/* Section 1B: Student Complaints */}
             {canAnyComplaints && (
@@ -249,6 +279,7 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
             )}
 
             {/* Section 2: University Fee Management */}
+            {showFeesSection && (
             <div>
               <button
                 type="button"
@@ -268,37 +299,45 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
 
               {feesOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
-                  <Link
-                    href="/admin/university-fees"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                  >
-                    <Send className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Add Fee Update &amp; Receipt</span>
-                  </Link>
+                  {(!isPartner || isAdmin || can("university_fees")) && (
+                    <>
+                      <Link
+                        href="/admin/university-fees"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                      >
+                        <Send className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>Add Fee Update &amp; Receipt</span>
+                      </Link>
 
-                  <Link
-                    href="/admin/university-fees"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                  >
-                    <BookOpen className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                    <span>My Submitted Requests</span>
-                  </Link>
+                      <Link
+                        href="/admin/university-fees"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                        <span>My Submitted Requests</span>
+                      </Link>
+                    </>
+                  )}
 
-                  <Link
-                    href="/admin/fee-structures"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                  >
-                    <Briefcase className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span>View Fee Structures</span>
-                  </Link>
+                  {(!isPartner || isAdmin || can("fee_structures")) && (
+                    <Link
+                      href="/admin/fee-structures"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                    >
+                      <Briefcase className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span>View Fee Structures</span>
+                    </Link>
+                  )}
                 </nav>
               )}
             </div>
+            )}
 
             {/* Section 3: Attendance & Alerts */}
+            {showWorkSection && (
             <div>
               <button
                 type="button"
@@ -318,31 +357,59 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
 
               {workOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
-                  <Link
-                    href="/admin/attendance"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span>My Attendance</span>
-                    </div>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">
-                      Punch
-                    </span>
-                  </Link>
+                  {(!isPartner || isAdmin || can("self_attendance")) && (
+                    <Link
+                      href="/admin/attendance"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        <span>My Attendance</span>
+                      </div>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">
+                        Punch
+                      </span>
+                    </Link>
+                  )}
 
-                  <Link
-                    href="/admin/notifications"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                  >
-                    <Bell className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    <span>Notifications</span>
-                  </Link>
+                  {(!isPartner || isAdmin || can("notifications")) && (
+                    <Link
+                      href="/admin/notifications"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                    >
+                      <Bell className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span>Notifications</span>
+                    </Link>
+                  )}
                 </nav>
               )}
             </div>
+            )}
+
+            {/* Section 4: Other Permitted Modules (Dynamic based on assigned permissions) */}
+            {extraPermittedModules.length > 0 && (
+              <div className="pt-2 mt-2 border-t border-[#27272a] space-y-1">
+                <p className="px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 mb-1">
+                  <Layers className="w-3 h-3 text-indigo-400" />
+                  <span>Assigned Modules</span>
+                </p>
+                <nav className="space-y-1 px-1">
+                  {extraPermittedModules.map((mod) => (
+                    <Link
+                      key={mod.key}
+                      href={mod.routes[0]}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      <span className="truncate">{mod.label}</span>
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+            )}
 
             {/* Quick Role Portals */}
             <div className="pt-2 mt-2 border-t border-[#27272a] space-y-1.5">
@@ -379,7 +446,7 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
                   {empName}
                 </p>
                 <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-400 text-slate-950 mt-0.5 uppercase tracking-wider">
-                  {isAdmin ? "Super Admin" : "Employee"}
+                  {isAdmin ? "Super Admin" : isPartner ? "Official Partner" : "Employee"}
                 </span>
               </div>
             </div>

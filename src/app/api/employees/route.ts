@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import StaffSalary from "@/models/StaffSalary";
@@ -7,44 +6,7 @@ import ActivityLog from "@/models/ActivityLog";
 import bcrypt from "bcryptjs";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
 import { requireSuperAdmin } from "@/lib/guards/authGuard";
-
-function getVaultKey(): Buffer {
-  const secret =
-    process.env.JWT_SECRET ||
-    process.env.NEXTAUTH_SECRET ||
-    "rare-education-super-admin-vault-key";
-  return crypto.createHash("sha256").update(secret).digest();
-}
-
-function encryptForSuperAdmin(plain: string): string {
-  if (!plain) return "";
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", getVaultKey(), iv);
-  const enc = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
-  const tag = cipher.getAuthTag();
-  return `${iv.toString("hex")}:${tag.toString("hex")}:${enc.toString("hex")}`;
-}
-
-function decryptForSuperAdmin(payload?: string): string {
-  if (!payload || !payload.includes(":")) return "";
-  try {
-    const [ivHex, tagHex, encHex] = payload.split(":");
-    if (!ivHex || !tagHex || !encHex) return "";
-    const decipher = crypto.createDecipheriv(
-      "aes-256-gcm",
-      getVaultKey(),
-      Buffer.from(ivHex, "hex")
-    );
-    decipher.setAuthTag(Buffer.from(tagHex, "hex"));
-    const dec = Buffer.concat([
-      decipher.update(Buffer.from(encHex, "hex")),
-      decipher.final(),
-    ]);
-    return dec.toString("utf8");
-  } catch {
-    return "";
-  }
-}
+import { encryptForSuperAdmin, decryptForSuperAdmin } from "@/lib/crypto/vault";
 
 export async function GET(request: NextRequest) {
   try {
@@ -53,9 +15,15 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const roleFilter = searchParams.get("role");
     const statusFilter = searchParams.get("status");
+    const accountTypeFilter = searchParams.get("accountType");
     const search = searchParams.get("search");
 
     const query: Record<string, unknown> = {};
+    if (accountTypeFilter === "partner") {
+      query.accountType = "partner";
+    } else if (accountTypeFilter !== "all") {
+      query.accountType = { $ne: "partner" };
+    }
     if (roleFilter && roleFilter !== "All") query.role = roleFilter;
     if (statusFilter && statusFilter !== "All") {
       query.isActive = statusFilter === "Active";
@@ -63,6 +31,7 @@ export async function GET(request: NextRequest) {
     if (search) {
       query.$or = [
         { name: { $regex: search, $options: "i" } },
+        { agencyName: { $regex: search, $options: "i" } },
         { email: { $regex: search, $options: "i" } },
         { phone: { $regex: search, $options: "i" } },
         { designation: { $regex: search, $options: "i" } },
@@ -104,18 +73,25 @@ export async function GET(request: NextRequest) {
     }
 
     // Attach payout stats (and decrypted portalPassword ONLY for Super Admin)
-    const enrichedEmployees = employees.map((emp: any) => {
-      const stats = payoutMap.get((emp.name || "").toLowerCase()) || {
+    const enrichedEmployees = employees.map((emp) => {
+      const empRecord = emp as unknown as Record<string, unknown> & {
+        name?: string;
+        adminViewPasswordEnc?: string;
+        isActive?: boolean;
+        baseSalary?: number;
+      };
+      const stats = payoutMap.get((empRecord.name || "").toLowerCase()) || {
         totalPaid: 0,
         totalPending: 0,
         payoutCount: 0,
         lastPaymentDate: "",
       };
       const portalPassword =
-        isSuperAdmin && emp.adminViewPasswordEnc
-          ? decryptForSuperAdmin(emp.adminViewPasswordEnc)
+        isSuperAdmin && empRecord.adminViewPasswordEnc
+          ? decryptForSuperAdmin(empRecord.adminViewPasswordEnc)
           : "";
-      const { adminViewPasswordEnc: _hiddenEnc, ...cleanEmp } = emp;
+      const cleanEmp = { ...empRecord };
+      delete cleanEmp.adminViewPasswordEnc;
       return {
         ...cleanEmp,
         ...(isSuperAdmin ? { portalPassword } : {}),
@@ -125,9 +101,14 @@ export async function GET(request: NextRequest) {
 
     // Overview metrics
     const totalEmployees = enrichedEmployees.length;
-    const activeEmployees = enrichedEmployees.filter((e) => e.isActive !== false).length;
+    const activeEmployees = enrichedEmployees.filter(
+      (e) => (e as { isActive?: boolean }).isActive !== false
+    ).length;
     const totalMonthlyPayroll = enrichedEmployees.reduce(
-      (sum, e) => sum + (e.isActive !== false ? Number(e.baseSalary || 0) : 0),
+      (sum, e) => {
+        const item = e as { isActive?: boolean; baseSalary?: number };
+        return sum + (item.isActive !== false ? Number(item.baseSalary || 0) : 0);
+      },
       0
     );
 
@@ -140,8 +121,9 @@ export async function GET(request: NextRequest) {
       },
       employees: enrichedEmployees,
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to load employees";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
 
@@ -166,8 +148,11 @@ export async function POST(request: NextRequest) {
     }
 
     const rawPassword = String(body.password || "Rare@12345").trim() || "Rare@12345";
+    const accountType: "staff" | "partner" =
+      body.accountType === "partner" ? "partner" : "staff";
     const hashedPassword = await bcrypt.hash(rawPassword, 10);
-    const assignedRole = body.role === "admin" ? "admin" : "user";
+    const assignedRole =
+      accountType === "partner" ? "user" : body.role === "admin" ? "admin" : "user";
     const assignedPermissions =
       assignedRole === "admin"
         ? ALL_PERMISSION_KEYS
@@ -200,9 +185,13 @@ export async function POST(request: NextRequest) {
       password: hashedPassword,
       adminViewPasswordEnc: encryptForSuperAdmin(rawPassword),
       role: assignedRole,
+      accountType,
+      agencyName: typeof body.agencyName === "string" ? body.agencyName.trim() : "",
       permissions: assignedPermissions,
       phone: body.phone || "",
-      designation: body.designation || "Staff Consultant",
+      designation:
+        body.designation ||
+        (accountType === "partner" ? "Official Partner / Agent" : "Staff Consultant"),
       isActive: body.isActive !== undefined ? body.isActive : true,
       baseSalary: Number(body.baseSalary) || 0,
       feeType: body.feeType || "Monthly Fixed",
@@ -223,12 +212,13 @@ export async function POST(request: NextRequest) {
     });
 
     try {
+      const entityLabel = accountType === "partner" ? "Official Partner / Agent" : "employee";
       await ActivityLog.create({
         user_name: "Super Admin",
         action: "created",
-        module: "employees",
+        module: accountType === "partner" ? "partners" : "employees",
         record_id: user._id.toString(),
-        description: `Created new employee ${user.name} (${user.email}) - Base Fee: ₹${user.baseSalary || 0}`,
+        description: `Created new ${entityLabel} ${user.name} (${user.email})`,
       });
     } catch {}
 
@@ -237,11 +227,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Employee ${user.name} created successfully!`,
+      message: `${accountType === "partner" ? "Official Partner" : "Employee"} ${user.name} created successfully!`,
       employee: safeUser,
     }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to create employee";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
 
@@ -268,6 +259,10 @@ export async function PUT(request: NextRequest) {
       }
     } else {
       if (body.name) user.name = body.name.trim();
+      if (body.agencyName !== undefined) user.agencyName = String(body.agencyName || "").trim();
+      if (body.accountType === "partner" || body.accountType === "staff") {
+        user.accountType = body.accountType;
+      }
       if (body.phone !== undefined) user.phone = body.phone;
       if (body.designation !== undefined) user.designation = body.designation;
       if (body.role) user.role = body.role;
@@ -346,8 +341,9 @@ export async function PUT(request: NextRequest) {
       message: `Employee ${user.name} updated successfully!`,
       employee: safeUser,
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to update employee";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }
 
@@ -383,7 +379,8 @@ export async function DELETE(request: NextRequest) {
       success: true,
       message: `Employee ${userName} removed successfully!`,
     });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to remove employee";
+    return NextResponse.json({ success: false, error: msg }, { status: 500 });
   }
 }

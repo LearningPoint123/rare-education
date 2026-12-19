@@ -54,12 +54,16 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const accountType: "staff" | "partner" =
+        user.accountType === "partner" ? "partner" : "staff";
+
       const token = await signToken({
         id: user._id.toString(),
         email: user.email,
         name: user.name,
         role: user.role,
         staffSource: "user",
+        accountType,
         permissions: userPermissions,
       });
 
@@ -72,6 +76,8 @@ export async function POST(request: NextRequest) {
           email: user.email,
           role: user.role,
           staffSource: "user",
+          accountType,
+          agencyName: user.agencyName || "",
           permissions: userPermissions,
         },
       });

@@ -7,13 +7,12 @@ import Link from "next/link";
 import {
   GraduationCap,
   ShieldCheck,
-  Lock,
   ArrowRight,
   Loader2,
   AlertCircle,
   Sparkles,
-  HelpCircle,
-  FileCheck2,
+  CheckCircle2,
+  Mail,
 } from "lucide-react";
 
 const DEMO_ACCOUNTS = [
@@ -48,6 +47,38 @@ export default function StudentLoginPage() {
   const [usePassword, setUsePassword] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotInput, setForgotInput] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState("");
+  const [forgotErr, setForgotErr] = useState("");
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotErr("");
+    setForgotMsg("");
+    setForgotLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: forgotInput.trim(),
+          portal: "student",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setForgotErr(data.error || "Unable to send reset link.");
+      } else {
+        setForgotMsg(data.message || "Reset link sent to your registered email.");
+      }
+    } catch {
+      setForgotErr("Network error while sending reset link.");
+    } finally {
+      setForgotLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,7 +250,60 @@ export default function StudentLoginPage() {
                 </>
               )}
             </button>
+
+            <div className="flex items-center justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotOpen((prev) => !prev);
+                  setForgotInput(identifier);
+                  setForgotErr("");
+                  setForgotMsg("");
+                }}
+                className="text-[11px] font-bold text-[#002147] hover:underline cursor-pointer"
+              >
+                {forgotOpen ? "Hide Password Reset" : "Forgot Password? Reset via Email"}
+              </button>
+            </div>
           </form>
+
+          {forgotOpen && (
+            <form
+              onSubmit={handleForgotPassword}
+              className="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3 text-xs"
+            >
+              <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-[#002147]" />
+                <span>Send Student Password Reset Link</span>
+              </div>
+              {forgotErr && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-semibold">
+                  {forgotErr}
+                </div>
+              )}
+              {forgotMsg && (
+                <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{forgotMsg}</span>
+                </div>
+              )}
+              <input
+                type="text"
+                required
+                value={forgotInput}
+                onChange={(e) => setForgotInput(e.target.value)}
+                placeholder="Registered Email, Student ID, or Phone"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900"
+              />
+              <button
+                type="submit"
+                disabled={forgotLoading}
+                className="w-full py-2.5 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-bold cursor-pointer disabled:opacity-50"
+              >
+                {forgotLoading ? "Sending Link..." : "Email Reset Link"}
+              </button>
+            </form>
+          )}
 
           {/* Quick 1-Click Demo Login Pills */}
           <div className="mt-6 pt-5 border-t border-slate-100">
