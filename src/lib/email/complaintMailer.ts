@@ -1,4 +1,5 @@
 import { EmailSendResult, escapeHtml, sendMailSafely } from "./smtp";
+import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
 export type { EmailSendResult };
 
 interface ComplaintEmailContext {
@@ -141,7 +142,7 @@ export async function sendMongoliaEmployeeAssignedEmail(
     complaintMongoId: string;
   }
 ): Promise<EmailSendResult> {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+  const baseUrl = await getDynamicSiteUrl("");
   const portalLink = baseUrl
     ? `${baseUrl}/admin/complaints/${ctx.complaintMongoId}`
     : `/admin/complaints/${ctx.complaintMongoId}`;

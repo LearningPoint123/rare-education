@@ -7,6 +7,7 @@ import StudentPortalAccount from "@/models/StudentPortalAccount";
 import PasswordResetToken, { ResetAccountSource } from "@/models/PasswordResetToken";
 import { checkRateLimit, getClientIp } from "@/lib/guards/authGuard";
 import { sendPasswordResetEmail } from "@/lib/email/passwordResetMailer";
+import { getDynamicRuntimeConfig } from "@/lib/runtimeConfig";
 
 const PORTAL_TITLES: Record<string, string> = {
   super_admin: "Super Admin Panel",
@@ -24,7 +25,11 @@ function maskEmail(email: string): string {
   return `${visible}***@${domain}`;
 }
 
-function resolveOrigin(req: NextRequest): string {
+async function resolveOrigin(req: NextRequest): Promise<string> {
+  const cfg = await getDynamicRuntimeConfig();
+  if (cfg.siteUrlSource === "database" && cfg.siteUrl) {
+    return cfg.siteUrl;
+  }
   const forwardedHost = req.headers.get("x-forwarded-host");
   const forwardedProto = req.headers.get("x-forwarded-proto") || "http";
   if (forwardedHost) {
@@ -35,7 +40,7 @@ function resolveOrigin(req: NextRequest): string {
     const proto = req.nextUrl.protocol.replace(":", "") || "http";
     return `${proto}://${host}`;
   }
-  return process.env.NEXT_PUBLIC_SITE_URL || req.nextUrl.origin;
+  return cfg.siteUrlSource === "environment" ? cfg.siteUrl : req.nextUrl.origin;
 }
 
 export async function POST(req: NextRequest) {
@@ -235,7 +240,7 @@ export async function POST(req: NextRequest) {
       usedAt: null,
     });
 
-    const origin = resolveOrigin(req);
+    const origin = (await resolveOrigin(req)).replace(/\/+$/, "");
     const resetUrl = `${origin}/reset-password?token=${encodeURIComponent(
       rawToken
     )}&portal=${encodeURIComponent(portalKey)}`;

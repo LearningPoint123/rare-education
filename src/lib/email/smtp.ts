@@ -113,19 +113,28 @@ export function getEnvSmtpStatus() {
 async function getDbSmtpConfig(): Promise<ResolvedSmtpConfig | null> {
   try {
     await dbConnect();
-    const setting = await CompanySetting.findOne().select("smtpConfig").lean();
-    const sc = setting?.smtpConfig;
+    const setting = await CompanySetting.collection.findOne(
+      {},
+      { projection: { smtpConfig: 1 } }
+    );
+    const sc = setting?.smtpConfig as Record<string, unknown> | undefined;
     if (!sc || !sc.enabled) return null;
 
     const mode: "gmail_app_password" | "custom_smtp" =
       sc.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password";
     const host =
-      mode === "gmail_app_password" ? "smtp.gmail.com" : (sc.host || "").trim();
+      mode === "gmail_app_password"
+        ? "smtp.gmail.com"
+        : typeof sc.host === "string"
+        ? sc.host.trim()
+        : "";
     const parsedPort = Number(sc.port) || 587;
     const port = parsedPort > 0 ? parsedPort : 587;
     const secure = Boolean(sc.secure) || port === 465;
-    const user = (sc.user || "").trim();
-    const decryptedPass = decryptForSuperAdmin(sc.passEncrypted);
+    const user = typeof sc.user === "string" ? sc.user.trim() : "";
+    const decryptedPass = decryptForSuperAdmin(
+      typeof sc.passEncrypted === "string" ? sc.passEncrypted : undefined
+    );
     const pass = normalizeSmtpPass(decryptedPass, mode, host);
 
     if (!host || !user || !pass) return null;
@@ -138,8 +147,15 @@ async function getDbSmtpConfig(): Promise<ResolvedSmtpConfig | null> {
       secure,
       user,
       pass,
-      from: formatFromHeader(sc.fromName || "Rare Global Support", sc.fromEmail || "", user),
-      replyTo: (sc.replyTo || "").trim() || undefined,
+      from: formatFromHeader(
+        typeof sc.fromName === "string" && sc.fromName
+          ? sc.fromName
+          : "Rare Global Support",
+        typeof sc.fromEmail === "string" ? sc.fromEmail : "",
+        user
+      ),
+      replyTo:
+        typeof sc.replyTo === "string" ? sc.replyTo.trim() || undefined : undefined,
     };
   } catch (err) {
     console.warn("[Mailer] Failed to read DB SMTP config, checking env fallback:", err);

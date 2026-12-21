@@ -46,6 +46,18 @@ export interface ICompanySetting extends Document {
     lastTestStatus?: "success" | "failed" | "";
     lastTestMessage?: string;
   };
+  runtimeEnvConfig?: {
+    siteUrl?: string;
+    googleSiteVerification?: string;
+    cloudinaryEnabled?: boolean;
+    cloudinaryCloudName?: string;
+    cloudinaryApiKey?: string;
+    cloudinaryApiSecretEncrypted?: string;
+    masterAdminSecretEncrypted?: string;
+    lastCloudinaryTestAt?: Date | null;
+    lastCloudinaryTestStatus?: "success" | "failed" | "";
+    lastCloudinaryTestMessage?: string;
+  };
   updatedAt: Date;
 }
 
@@ -191,13 +203,30 @@ const CompanySettingSchema: Schema = new Schema(
       lastTestStatus: { type: String, enum: ["success", "failed", ""], default: "" },
       lastTestMessage: { type: String, default: "" },
     },
+    runtimeEnvConfig: {
+      siteUrl: { type: String, default: "" },
+      googleSiteVerification: { type: String, default: "" },
+      cloudinaryEnabled: { type: Boolean, default: false },
+      cloudinaryCloudName: { type: String, default: "" },
+      cloudinaryApiKey: { type: String, default: "" },
+      cloudinaryApiSecretEncrypted: { type: String, default: "" },
+      masterAdminSecretEncrypted: { type: String, default: "" },
+      lastCloudinaryTestAt: { type: Date, default: null },
+      lastCloudinaryTestStatus: {
+        type: String,
+        enum: ["success", "failed", ""],
+        default: "",
+      },
+      lastCloudinaryTestMessage: { type: String, default: "" },
+    },
   },
   { timestamps: true }
 );
 
 if (
   mongoose.models.CompanySetting &&
-  !mongoose.models.CompanySetting.schema.path("smtpConfig.host")
+  (!mongoose.models.CompanySetting.schema.path("smtpConfig.host") ||
+    !mongoose.models.CompanySetting.schema.path("runtimeEnvConfig.siteUrl"))
 ) {
   delete mongoose.models.CompanySetting;
 }

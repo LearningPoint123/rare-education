@@ -44,7 +44,10 @@ export async function GET(req: NextRequest) {
     }
 
     await dbConnect();
-    let setting = await CompanySetting.findOne().select("smtpConfig email companyName").lean();
+    let setting = await CompanySetting.collection.findOne(
+      {},
+      { projection: { smtpConfig: 1, email: 1, companyName: 1 } }
+    );
     if (!setting) {
       const created = await CompanySetting.create({});
       setting = created.toObject();
@@ -56,7 +59,8 @@ export async function GET(req: NextRequest) {
         setting.smtpConfig as unknown as Record<string, unknown> | undefined
       ),
       envStatus: getEnvSmtpStatus(),
-      defaultTestRecipient: session.email || setting.email || "",
+      defaultTestRecipient:
+        session.email || (typeof setting.email === "string" ? setting.email : ""),
     });
   } catch (err: unknown) {
     return NextResponse.json(
@@ -123,12 +127,18 @@ export async function POST(req: NextRequest) {
     }
 
     await dbConnect();
-    let setting = await CompanySetting.findOne();
-    if (!setting) {
-      setting = await CompanySetting.create({});
+    let existingDoc = await CompanySetting.collection.findOne(
+      {},
+      { projection: { _id: 1, smtpConfig: 1 } }
+    );
+    if (!existingDoc) {
+      const created = await CompanySetting.create({});
+      existingDoc = created.toObject();
     }
 
-    const existingEncrypted = setting.smtpConfig?.passEncrypted || "";
+    const prevSmtp = (existingDoc.smtpConfig || {}) as Record<string, unknown>;
+    const existingEncrypted =
+      typeof prevSmtp.passEncrypted === "string" ? prevSmtp.passEncrypted : "";
     let nextEncrypted = existingEncrypted;
 
     if (clearPassword) {
@@ -154,7 +164,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    setting.smtpConfig = {
+    const nextSmtpConfig = {
       enabled,
       mode,
       host,
@@ -165,12 +175,15 @@ export async function POST(req: NextRequest) {
       fromName,
       fromEmail,
       replyTo,
-      lastTestedAt: setting.smtpConfig?.lastTestedAt || null,
-      lastTestStatus: setting.smtpConfig?.lastTestStatus || "",
-      lastTestMessage: setting.smtpConfig?.lastTestMessage || "",
+      lastTestedAt: prevSmtp.lastTestedAt || null,
+      lastTestStatus: prevSmtp.lastTestStatus || "",
+      lastTestMessage: prevSmtp.lastTestMessage || "",
     };
 
-    await setting.save();
+    await CompanySetting.collection.updateOne(
+      { _id: existingDoc._id },
+      { $set: { smtpConfig: nextSmtpConfig, updatedAt: new Date() } }
+    );
 
     try {
       await ActivityLog.create({
@@ -178,7 +191,7 @@ export async function POST(req: NextRequest) {
         user_email: session.email,
         action: "smtp_settings_updated",
         module: "settings",
-        record_id: String(setting._id),
+        record_id: String(existingDoc._id),
         description: `${session.name} updated email SMTP settings (${mode === "gmail_app_password" ? "Gmail App Password" : "Server Email SMTP"}: ${host}:${port}, enabled=${enabled})`,
         ip_address: getClientIp(req),
       });
@@ -190,7 +203,7 @@ export async function POST(req: NextRequest) {
         ? "SMTP configuration saved & activated for all live portal emails."
         : "SMTP configuration saved (disabled — environment fallback will be used).",
       smtpConfig: sanitizeSmtpResponse(
-        setting.smtpConfig as unknown as Record<string, unknown>
+        nextSmtpConfig as unknown as Record<string, unknown>
       ),
     });
   } catch (err: unknown) {
@@ -325,7 +338,7 @@ export async function PUT(req: NextRequest) {
     });
 
     await dbConnect();
-    await CompanySetting.findOneAndUpdate(
+    await CompanySetting.collection.updateOne(
       {},
       {
         $set: {

@@ -1163,7 +1163,7 @@ export default function AdminSidebar() {
                   }`}
                 >
                   <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>SMTP &amp; Email Testing</span>
+                  <span>SMTP &amp; Env Settings</span>
                 </Link>
                 )}
 

@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
+import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
 
-export default function robots(): MetadataRoute.Robots {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const baseUrl = await getDynamicSiteUrl();
 
   return {
     rules: [

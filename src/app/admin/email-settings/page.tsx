@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Mail, ShieldCheck, ArrowRight, Bell, KeyRound, MessageSquareWarning } from "lucide-react";
 import SmtpSettingsPanel from "@/components/admin/SmtpSettingsPanel";
+import RuntimeEnvPanel from "@/components/admin/RuntimeEnvPanel";
 
 export default function AdminEmailSettingsPage() {
   return (
@@ -16,10 +17,10 @@ export default function AdminEmailSettingsPage() {
             </div>
             <div>
               <h1 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">
-                SMTP Mail Server &amp; Live Email Testing
+                SMTP Mail Server, Live Email Testing &amp; Dynamic Env Settings
               </h1>
               <p className="text-xs text-slate-500">
-                Super Admin email configuration for Server SMTP &amp; Gmail App Password with real-time delivery diagnostics.
+                Super Admin configuration for Server SMTP, Gmail App Password, Public Site URL, Cloudinary CDN, and environment overrides.
               </p>
             </div>
           </div>
@@ -75,6 +76,9 @@ export default function AdminEmailSettingsPage() {
 
       {/* Main Dual-Mode SMTP Config + Live Email Tester */}
       <SmtpSettingsPanel />
+
+      {/* Dynamic Runtime Environment Settings (Site URL, Cloudinary, Google Verification, Master Key) */}
+      <RuntimeEnvPanel />
 
       <div className="bg-white rounded-xl border border-slate-200 p-4 flex items-start gap-2.5 text-xs text-slate-600">
         <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />

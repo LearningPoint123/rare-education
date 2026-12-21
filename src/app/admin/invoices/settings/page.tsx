@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import SmtpSettingsPanel from "@/components/admin/SmtpSettingsPanel";
+import RuntimeEnvPanel from "@/components/admin/RuntimeEnvPanel";
 
 export default function InvoiceSettingsPage() {
   const [loading, setLoading] = useState(true);
@@ -807,6 +808,11 @@ export default function InvoiceSettingsPage() {
       {/* Section 4: Super Admin SMTP & Live Email Testing (Server / App Password) */}
       {/* ================================================================ */}
       <SmtpSettingsPanel embedded />
+
+      {/* ================================================================ */}
+      {/* Section 5: Super Admin Dynamic Environment & Integrations */}
+      {/* ================================================================ */}
+      <RuntimeEnvPanel embedded />
     </div>
   );
 }

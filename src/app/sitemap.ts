@@ -2,9 +2,10 @@ import type { MetadataRoute } from "next";
 import dbConnect from "@/lib/dbConnect";
 import BlogPost from "@/models/BlogPost";
 import University from "@/models/University";
+import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
+  const baseUrl = await getDynamicSiteUrl();
   const now = new Date();
 
   // Static high-authority Rare Education pages (canonical non-redirect URLs only)

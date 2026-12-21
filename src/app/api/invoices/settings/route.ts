@@ -15,6 +15,7 @@ function sanitizeCompanySetting(
   const copy = { ...setting };
   const rawSmtp = copy.smtpConfig as Record<string, unknown> | undefined;
   delete copy.smtpConfig;
+  delete copy.runtimeEnvConfig;
 
   if (includeSmtpMeta && rawSmtp) {
     copy.smtpConfig = {
@@ -88,8 +89,9 @@ export async function POST(req: NextRequest) {
     await dbConnect();
     const body = (await req.json()) as Record<string, unknown>;
     const sanitizedBody = { ...body };
-    // Dedicated /api/admin/smtp handles encrypted SMTP credential updates safely
+    // Dedicated /api/admin/smtp and /api/admin/env-settings handle encrypted credential updates safely
     delete sanitizedBody.smtpConfig;
+    delete sanitizedBody.runtimeEnvConfig;
 
     let setting = await CompanySetting.findOne();
     if (!setting) {

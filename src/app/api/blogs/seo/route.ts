@@ -8,9 +8,9 @@ import {
   buildBlogSchemaJson,
   generateBlogSeoSuggestions,
   getInternalLinkAnalysis,
-  getSiteBaseUrl,
   slugifyText,
 } from "@/lib/seo/blogSeoEngine";
+import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
 
 async function checkBlogPermission(req: NextRequest): Promise<NextResponse | null> {
   const session = await getStaffSession(req);
@@ -188,7 +188,7 @@ export async function GET(req: NextRequest) {
         lowScoreCount,
       },
       rows: filteredRows,
-      siteBaseUrl: getSiteBaseUrl(),
+      siteBaseUrl: await getDynamicSiteUrl(),
     });
   } catch (err) {
     return NextResponse.json(
@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
     await dbConnect();
     const body = await req.json();
     const action = String(body.action || "").trim();
-    const baseUrl = getSiteBaseUrl();
+    const baseUrl = await getDynamicSiteUrl();
 
     if (action === "suggest") {
       const suggestions = generateBlogSeoSuggestions({

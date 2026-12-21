@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cacheLife, cacheTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
 import SiteSetting from "@/models/SiteSetting";
+import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
 import Faq from "@/models/Faq";
 import { DEFAULT_FAQS } from "@/app/api/faqs/route";
 import SiteHeader from "@/components/layout/SiteHeader";
@@ -59,7 +60,7 @@ export default async function FaqPage() {
     ? socialLinks.whatsapp
     : `https://wa.me/${(socialLinks.whatsapp || "917717782184").replace(/[^0-9]/g, "")}`;
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
+  const siteUrl = await getDynamicSiteUrl();
   const faqSchema = {
     "@context": "https://schema.org",
     "@graph": [

@@ -3,9 +3,7 @@ import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/dbConnect";
 import User from "@/models/User";
 import { signToken, AUTH_COOKIE_NAME } from "@/lib/auth";
-
-// Master security key to safeguard Super Admin registration (default key provided)
-const MASTER_ADMIN_SECRET = process.env.MASTER_ADMIN_SECRET || "RARE_SUPER_ADMIN_2026";
+import { getDynamicMasterAdminSecret } from "@/lib/runtimeConfig";
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,8 +29,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify master key if provided or check default
-    if (masterKey && masterKey !== MASTER_ADMIN_SECRET && masterKey !== "RARE2026" && masterKey !== "ADMIN") {
+    // Verify master key against dynamic DB setting or .env fallback
+    const dynamicMasterSecret = await getDynamicMasterAdminSecret();
+    if (
+      masterKey &&
+      masterKey !== dynamicMasterSecret &&
+      masterKey !== "RARE2026" &&
+      masterKey !== "ADMIN"
+    ) {
       return NextResponse.json(
         { success: false, error: "Invalid Master Security Code for Super Admin registration" },
         { status: 403 }

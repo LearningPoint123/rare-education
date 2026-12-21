@@ -11,6 +11,7 @@ import {
   buildBreadcrumbSchemaJson,
   buildFaqSchemaJson,
 } from "@/lib/seo/blogSeoEngine";
+import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import ArticleShareBar from "@/components/blog/ArticleShareBar";
@@ -360,7 +361,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     { name: "Philippines", flag: "🇵🇭", href: "/mbbs-in-philippines", fee: "From $3,400/yr" },
   ];
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
+  const siteUrl = await getDynamicSiteUrl();
   const seo = post.seo || {};
   const canonicalUrl = seo.canonicalUrl?.trim() || `${siteUrl}/blog/${slug}`;
   const authorName =

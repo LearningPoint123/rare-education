@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Newsreader } from "next/font/google";
 import JsonLd from "@/components/JsonLd";
+import { getDynamicRuntimeConfig } from "@/lib/runtimeConfig";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -17,10 +18,14 @@ const tiemposFallback = Newsreader({
   display: "swap",
 });
 
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
+export async function generateMetadata(): Promise<Metadata> {
+  const runtime = await getDynamicRuntimeConfig();
+  const siteUrl = runtime.siteUrl.startsWith("http")
+    ? runtime.siteUrl
+    : `https://${runtime.siteUrl}`;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  return {
+    metadataBase: new URL(siteUrl),
   applicationName: "Rare Education",
   category: "Education",
   title: {
@@ -73,10 +78,10 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+  ...(runtime.googleSiteVerification
     ? {
         verification: {
-          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+          google: runtime.googleSiteVerification,
         },
       }
     : {}),
@@ -113,7 +118,8 @@ export const metadata: Metadata = {
       "Direct NMC & WHO recognized MBBS admissions in Uzbekistan, Mongolia & the Philippines with transparent fees and Indian hostel support.",
     images: ["/images/mbbs-abroad-consultancy-in-india-best.webp"],
   },
-};
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#002147",

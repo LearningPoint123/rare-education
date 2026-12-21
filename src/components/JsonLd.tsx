@@ -1,8 +1,7 @@
 import dbConnect from "@/lib/dbConnect";
 import SiteSetting from "@/models/SiteSetting";
+import CompanySetting from "@/models/CompanySetting";
 import { cacheLife, cacheTag } from "next/cache";
-
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
 
 async function getDynamicSiteSettings() {
   "use cache";
@@ -10,15 +9,31 @@ async function getDynamicSiteSettings() {
   cacheTag("site-settings");
   try {
     await dbConnect();
-    const s = await SiteSetting.findOne().lean();
-    return s ? JSON.parse(JSON.stringify(s)) : null;
+    const [s, doc] = await Promise.all([
+      SiteSetting.findOne().lean(),
+      CompanySetting.collection.findOne(
+        {},
+        { projection: { "runtimeEnvConfig.siteUrl": 1 } }
+      ),
+    ]);
+    const dbSiteUrl =
+      typeof doc?.runtimeEnvConfig?.siteUrl === "string"
+        ? doc.runtimeEnvConfig.siteUrl.trim()
+        : "";
+    return {
+      settings: s ? JSON.parse(JSON.stringify(s)) : null,
+      dynamicSiteUrl: dbSiteUrl.replace(/\/+$/, ""),
+    };
   } catch {
-    return null;
+    return { settings: null, dynamicSiteUrl: "" };
   }
 }
 
 export default async function JsonLd() {
-  const settings = await getDynamicSiteSettings();
+  const { settings, dynamicSiteUrl } = await getDynamicSiteSettings();
+  const siteUrl =
+    dynamicSiteUrl ||
+    (process.env.NEXT_PUBLIC_SITE_URL || "https://rareeducation.com").replace(/\/+$/, "");
   const officeAddress =
     settings?.address ||
     "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309";

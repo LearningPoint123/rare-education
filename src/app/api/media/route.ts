@@ -6,7 +6,7 @@ import sharp from "sharp";
 import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import { requireStaff } from "@/lib/guards/authGuard";
-import { uploadToCloudinary } from "@/lib/cloudinary";
+import { uploadToCloudinary, hasActiveCloudinary } from "@/lib/cloudinary";
 
 function extToMime(ext: string): string {
   switch (ext.toLowerCase()) {
@@ -426,11 +426,7 @@ export async function POST(request: NextRequest) {
     const maxWidth = Math.max(0, Number(formData.get("maxWidth") || 0));
     const persistInDb =
       formData.get("persistInDb") === "true" || cleanSubfolder === "university_logos";
-    const hasCloudinary = Boolean(
-      process.env.CLOUDINARY_CLOUD_NAME &&
-        process.env.CLOUDINARY_API_KEY &&
-        process.env.CLOUDINARY_API_SECRET
-    );
+    const hasCloudinary = await hasActiveCloudinary();
 
     const targetDir = path.join(UPLOADS_ROOT, cleanSubfolder);
     await fs.mkdir(targetDir, { recursive: true });
