@@ -2,7 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import dbConnect from "@/lib/dbConnect";
 import CompanySetting from "@/models/CompanySetting";
 import { decryptForSuperAdmin } from "@/lib/crypto/vault";
-import { getDynamicRuntimeConfig } from "@/lib/runtimeConfig";
+import { getFreshDynamicRuntimeConfig } from "@/lib/runtimeConfig";
 
 export interface CloudinaryUploadResult {
   secure_url: string;
@@ -14,12 +14,12 @@ export interface CloudinaryUploadResult {
 }
 
 export async function hasActiveCloudinary(): Promise<boolean> {
-  const cfg = await getDynamicRuntimeConfig();
+  const cfg = await getFreshDynamicRuntimeConfig();
   return cfg.cloudinary.configured;
 }
 
 async function configureCloudinaryClient() {
-  const cfg = await getDynamicRuntimeConfig();
+  const cfg = await getFreshDynamicRuntimeConfig();
   if (!cfg.cloudinary.configured) {
     throw new Error(
       "Cloudinary is not configured (set credentials in Super Admin Env Settings or .env)"
@@ -139,7 +139,7 @@ export async function testCloudinaryConnection(override?: {
     }
     source = "test_override";
   } else {
-    const cfg = await getDynamicRuntimeConfig();
+    const cfg = await getFreshDynamicRuntimeConfig();
     cloudName = cfg.cloudinary.cloudName;
     apiKey = cfg.cloudinary.apiKey;
     apiSecret = cfg.cloudinary.apiSecret;

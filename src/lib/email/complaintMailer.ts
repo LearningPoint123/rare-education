@@ -266,3 +266,82 @@ export async function sendStudentComplaintAcceptedEmail(
     html,
   });
 }
+
+/**
+ * Notification 4: Student - Complaint Status / Progress Updated (Contacted / In Progress / Resolved)
+ */
+export async function sendStudentComplaintStatusUpdatedEmail(
+  ctx: ComplaintEmailContext & {
+    newStatus: "Contacted" | "In Progress" | "Resolved";
+    updateNote: string;
+    updatedByName: string;
+    updatedByPhone?: string;
+    updatedAt: Date;
+    universityName?: string;
+  }
+): Promise<EmailSendResult> {
+  const updatedDate = formatReadableDate(ctx.updatedAt);
+  const isResolved = ctx.newStatus === "Resolved";
+  const subject = `[${ctx.complaintId}] Complaint ${isResolved ? "Resolved" : `Status Updated to ${ctx.newStatus}`} – Rare Global`;
+
+  const text = [
+    `Dear ${ctx.studentName},`,
+    "",
+    `Your complaint (${ctx.complaintId}) has been updated by ${ctx.updatedByName}${ctx.universityName ? ` (${ctx.universityName} Support Desk)` : " (University Support Desk)"}.`,
+    "",
+    `Complaint ID: ${ctx.complaintId}`,
+    `Subject: ${ctx.subject}`,
+    `New Status: ${ctx.newStatus}`,
+    `Updated By: ${ctx.updatedByName}${ctx.updatedByPhone ? ` (${ctx.updatedByPhone})` : ""}`,
+    `Updated On: ${updatedDate}`,
+    "",
+    "Update Note:",
+    ctx.updateNote,
+    "",
+    isResolved
+      ? "If you still need any further assistance regarding this matter, please contact the Rare Global Support Team."
+      : "Our team continues to work on resolving your concern and will keep you informed.",
+    "",
+    "Regards,",
+    "Rare Global Student Support Team",
+  ].join("\n");
+
+  const accentBg = isResolved ? "#ecfdf5" : "#eff6ff";
+  const accentBorder = isResolved ? "#a7f3d0" : "#bfdbfe";
+  const leftBorderColor = isResolved ? "#10b981" : "#2563eb";
+
+  const html = buildEmailShell(
+    isResolved ? "Your Complaint Has Been Resolved" : `Complaint Status: ${ctx.newStatus}`,
+    `Complaint Reference: ${ctx.complaintId}`,
+    `
+      <p style="margin-top:0;">Dear <strong>${escapeHtml(ctx.studentName)}</strong>,</p>
+      <p>There is an update on your complaint from <strong>${escapeHtml(ctx.updatedByName)}</strong>${ctx.universityName ? ` (${escapeHtml(ctx.universityName)} Support Desk)` : " (University Support Desk)"}.</p>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:18px 0;background:${accentBg};border:1px solid ${accentBorder};border-radius:10px;">
+        <tr>
+          <td style="padding:14px 18px;">
+            <p style="margin:4px 0;"><strong>Complaint ID:</strong> <span style="color:#002147;font-family:monospace;font-size:15px;">${escapeHtml(ctx.complaintId)}</span></p>
+            <p style="margin:4px 0;"><strong>Subject:</strong> ${escapeHtml(ctx.subject)}</p>
+            <p style="margin:4px 0;"><strong>New Status:</strong> <strong>${escapeHtml(ctx.newStatus)}</strong></p>
+            <p style="margin:4px 0;"><strong>Updated By:</strong> ${escapeHtml(ctx.updatedByName)}${ctx.updatedByPhone ? ` (${escapeHtml(ctx.updatedByPhone)})` : ""}</p>
+            <p style="margin:4px 0;"><strong>Updated On:</strong> ${escapeHtml(updatedDate)}</p>
+          </td>
+        </tr>
+      </table>
+      <p style="margin-bottom:6px;"><strong>Progress / Resolution Update:</strong></p>
+      <div style="padding:12px 16px;background:#ffffff;border-left:4px solid ${leftBorderColor};border-radius:4px;border:1px solid #e2e8f0;white-space:pre-wrap;">${escapeHtml(ctx.updateNote)}</div>
+      <p style="margin-top:18px;margin-bottom:0;">${
+        isResolved
+          ? "Thank you for your patience. Please reach out to Rare Global Support anytime if you need anything else."
+          : "Our university support team will continue assisting you until this is completely resolved."
+      }</p>
+      <p style="margin-bottom:0;">Warm regards,<br/><strong>Rare Global Student Support Team</strong></p>
+    `
+  );
+
+  return sendMailSafely({
+    to: ctx.studentEmail,
+    subject,
+    text,
+    html,
+  });
+}

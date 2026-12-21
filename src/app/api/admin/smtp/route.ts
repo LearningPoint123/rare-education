@@ -7,15 +7,30 @@ import { encryptForSuperAdmin } from "@/lib/crypto/vault";
 import {
   escapeHtml,
   getEnvSmtpStatus,
+  HttpsEmailProvider,
   sendMailSafely,
+  SmtpMode,
   SmtpRuntimeOverride,
 } from "@/lib/email/smtp";
+
+function parseMode(raw: unknown): SmtpMode {
+  if (raw === "custom_smtp") return "custom_smtp";
+  if (raw === "https_api") return "https_api";
+  return "gmail_app_password";
+}
+
+function parseProvider(raw: unknown): HttpsEmailProvider {
+  if (raw === "brevo_api") return "brevo_api";
+  if (raw === "resend_api") return "resend_api";
+  return "google_apps_script";
+}
 
 function sanitizeSmtpResponse(rawSmtp: Record<string, unknown> | undefined | null) {
   const sc = rawSmtp || {};
   return {
     enabled: Boolean(sc.enabled),
-    mode: sc.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password",
+    mode: parseMode(sc.mode),
+    apiProvider: parseProvider(sc.apiProvider),
     host: typeof sc.host === "string" && sc.host ? sc.host : "smtp.gmail.com",
     port: Number(sc.port) || 587,
     secure: Boolean(sc.secure),
@@ -84,14 +99,28 @@ export async function POST(req: NextRequest) {
     }
 
     const body = (await req.json()) as Record<string, unknown>;
-    const mode: "gmail_app_password" | "custom_smtp" =
-      body.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password";
+    const mode = parseMode(body.mode);
+    const apiProvider = parseProvider(body.apiProvider);
     const enabled = body.enabled !== false;
     const rawHost = typeof body.host === "string" ? body.host.trim() : "";
-    const host = mode === "gmail_app_password" ? "smtp.gmail.com" : rawHost;
-    const parsedPort = Number(body.port) || 587;
-    const port = parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 587;
-    const secure = Boolean(body.secure) || port === 465;
+    const host =
+      mode === "gmail_app_password"
+        ? "smtp.gmail.com"
+        : mode === "https_api"
+        ? apiProvider === "google_apps_script"
+          ? rawHost
+          : apiProvider === "brevo_api"
+          ? "https://api.brevo.com"
+          : "https://api.resend.com"
+        : rawHost;
+    const parsedPort = Number(body.port) || (mode === "https_api" ? 443 : 587);
+    const port =
+      mode === "https_api"
+        ? 443
+        : parsedPort > 0 && parsedPort <= 65535
+        ? parsedPort
+        : 587;
+    const secure = mode === "https_api" ? true : Boolean(body.secure) || port === 465;
     const user = typeof body.user === "string" ? body.user.trim() : "";
     const rawPass = typeof body.pass === "string" ? body.pass : "";
     const clearPassword = Boolean(body.clearPassword);
@@ -106,23 +135,43 @@ export async function POST(req: NextRequest) {
     const replyTo = typeof body.replyTo === "string" ? body.replyTo.trim() : "";
 
     if (enabled) {
-      if (!host) {
-        return NextResponse.json(
-          { success: false, error: "SMTP Server Host is required." },
-          { status: 400 }
-        );
-      }
-      if (!user) {
-        return NextResponse.json(
-          {
-            success: false,
-            error:
-              mode === "gmail_app_password"
-                ? "Gmail email address is required."
-                : "SMTP Username / Email is required.",
-          },
-          { status: 400 }
-        );
+      if (mode === "https_api") {
+        if (apiProvider === "google_apps_script") {
+          if (!host || !/^https:\/\/script\.google\.com\//i.test(host)) {
+            return NextResponse.json(
+              {
+                success: false,
+                error:
+                  "Please enter a valid Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec).",
+              },
+              { status: 400 }
+            );
+          }
+        } else if (!fromEmail) {
+          return NextResponse.json(
+            { success: false, error: "Verified From Email address is required." },
+            { status: 400 }
+          );
+        }
+      } else {
+        if (!host) {
+          return NextResponse.json(
+            { success: false, error: "SMTP Server Host is required." },
+            { status: 400 }
+          );
+        }
+        if (!user) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                mode === "gmail_app_password"
+                  ? "Gmail email address is required."
+                  : "SMTP Username / Email is required.",
+            },
+            { status: 400 }
+          );
+        }
       }
     }
 
@@ -147,16 +196,20 @@ export async function POST(req: NextRequest) {
       const normalized =
         mode === "gmail_app_password" || host.toLowerCase() === "smtp.gmail.com"
           ? rawPass.replace(/\s+/g, "")
-          : rawPass;
+          : rawPass.trim();
       nextEncrypted = encryptForSuperAdmin(normalized);
     }
 
-    if (enabled && !nextEncrypted) {
+    const passwordRequired =
+      enabled && !(mode === "https_api" && apiProvider === "google_apps_script");
+    if (passwordRequired && !nextEncrypted) {
       return NextResponse.json(
         {
           success: false,
           error:
-            mode === "gmail_app_password"
+            mode === "https_api"
+              ? "Please enter your Email API Key."
+              : mode === "gmail_app_password"
               ? "Please enter your 16-digit Gmail App Password."
               : "Please enter the SMTP Email Password.",
         },
@@ -167,10 +220,11 @@ export async function POST(req: NextRequest) {
     const nextSmtpConfig = {
       enabled,
       mode,
+      apiProvider,
       host,
       port,
       secure,
-      user,
+      user: user || fromEmail,
       passEncrypted: nextEncrypted,
       fromName,
       fromEmail,
@@ -192,7 +246,7 @@ export async function POST(req: NextRequest) {
         action: "smtp_settings_updated",
         module: "settings",
         record_id: String(existingDoc._id),
-        description: `${session.name} updated email SMTP settings (${mode === "gmail_app_password" ? "Gmail App Password" : "Server Email SMTP"}: ${host}:${port}, enabled=${enabled})`,
+        description: `${session.name} updated email configuration (${mode}${mode === "https_api" ? `/${apiProvider}` : ""}: ${host}:${port}, enabled=${enabled})`,
         ip_address: getClientIp(req),
       });
     } catch {}
@@ -200,8 +254,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       message: enabled
-        ? "SMTP configuration saved & activated for all live portal emails."
-        : "SMTP configuration saved (disabled — environment fallback will be used).",
+        ? "Email configuration saved & activated for all live portal emails."
+        : "Email configuration saved (disabled — environment fallback will be used).",
       smtpConfig: sanitizeSmtpResponse(
         nextSmtpConfig as unknown as Record<string, unknown>
       ),
@@ -210,7 +264,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: err instanceof Error ? err.message : "Failed to save SMTP settings",
+        error: err instanceof Error ? err.message : "Failed to save email settings",
       },
       { status: 500 }
     );
@@ -240,24 +294,24 @@ export async function PUT(req: NextRequest) {
     const subject =
       typeof body.subject === "string" && body.subject.trim()
         ? body.subject.trim()
-        : "Rare Education SMTP Live Test Email";
+        : "Rare Education Live Email Delivery Test";
     const customNote =
       typeof body.message === "string" && body.message.trim()
         ? body.message.trim()
-        : "This is a live SMTP verification email sent from the Rare Education Super Admin Email Testing Desk.";
+        : "This is a live verification email sent from the Rare Education Super Admin Email Testing Desk.";
 
     let overrideConfig: SmtpRuntimeOverride | undefined;
     if (!useSavedActive) {
-      const mode: "gmail_app_password" | "custom_smtp" =
-        body.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password";
+      const mode = parseMode(body.mode);
+      const apiProvider = parseProvider(body.apiProvider);
       const host =
         mode === "gmail_app_password"
           ? "smtp.gmail.com"
           : typeof body.host === "string"
           ? body.host.trim()
           : "";
-      const port = Number(body.port) || 587;
-      const secure = Boolean(body.secure) || port === 465;
+      const port = Number(body.port) || (mode === "https_api" ? 443 : 587);
+      const secure = mode === "https_api" ? true : Boolean(body.secure) || port === 465;
       const user = typeof body.user === "string" ? body.user.trim() : "";
       const pass = typeof body.pass === "string" ? body.pass : "";
       const fromName =
@@ -270,7 +324,20 @@ export async function PUT(req: NextRequest) {
           : user;
       const replyTo = typeof body.replyTo === "string" ? body.replyTo.trim() : "";
 
-      if (!host || !user) {
+      if (mode === "https_api") {
+        if (apiProvider === "google_apps_script" && !host) {
+          return NextResponse.json(
+            { success: false, error: "Please paste the Google Apps Script Web App URL." },
+            { status: 400 }
+          );
+        }
+        if (apiProvider !== "google_apps_script" && !fromEmail) {
+          return NextResponse.json(
+            { success: false, error: "Please enter the From Email address." },
+            { status: 400 }
+          );
+        }
+      } else if (!host || !user) {
         return NextResponse.json(
           {
             success: false,
@@ -282,10 +349,11 @@ export async function PUT(req: NextRequest) {
 
       overrideConfig = {
         mode,
+        apiProvider,
         host,
         port,
         secure,
-        user,
+        user: user || fromEmail,
         pass,
         fromName,
         fromEmail,
@@ -295,7 +363,7 @@ export async function PUT(req: NextRequest) {
 
     const testedAt = new Date();
     const text = [
-      "Rare Education — SMTP Configuration Test",
+      "Rare Education — Email Configuration Test",
       "",
       customNote,
       "",
@@ -311,7 +379,7 @@ export async function PUT(req: NextRequest) {
           <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
             <div style="background:#002147;padding:20px 24px;color:#ffffff;">
               <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#ffdf00;text-transform:uppercase;margin-bottom:4px;">
-                RARE EDUCATION • SMTP TEST
+                RARE EDUCATION • EMAIL TEST
               </div>
               <h2 style="margin:0;font-size:18px;font-weight:700;">Email Delivery Verified</h2>
             </div>
@@ -360,8 +428,8 @@ export async function PUT(req: NextRequest) {
         module: "settings",
         record_id: to,
         description: result.sent
-          ? `SMTP test email delivered to ${to} via ${result.diagnostics?.host}:${result.diagnostics?.port}`
-          : `SMTP test email failed for ${to}: ${result.error}`,
+          ? `Test email delivered to ${to} via ${result.diagnostics?.host}:${result.diagnostics?.port}`
+          : `Test email failed for ${to}: ${result.error}`,
         ip_address: getClientIp(req),
       });
     } catch {}
@@ -377,7 +445,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: err instanceof Error ? err.message : "Failed to run SMTP test",
+        error: err instanceof Error ? err.message : "Failed to run email test",
       },
       { status: 500 }
     );

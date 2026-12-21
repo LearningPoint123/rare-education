@@ -62,7 +62,11 @@ export async function requireComplaintAccess(req: NextRequest): Promise<
 }
 
 export function toEmailLogEntry(
-  event: "student_registered" | "employee_assigned" | "student_accepted",
+  event:
+    | "student_registered"
+    | "employee_assigned"
+    | "student_accepted"
+    | "student_status_updated",
   to: string,
   result: EmailSendResult
 ) {

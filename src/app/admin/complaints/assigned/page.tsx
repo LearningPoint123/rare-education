@@ -175,9 +175,17 @@ export default function CountryAssignedComplaintsPanel() {
       if (!res.ok || !data.success) {
         setBanner({ type: "error", text: data.error || "Failed to update progress." });
       } else {
+        const emailInfo = data.emailNotification;
+        const emailSuffix = emailInfo?.sent
+          ? " Student notified via email."
+          : emailInfo?.skipped
+          ? " (Student email skipped — SMTP not configured)"
+          : emailInfo?.error
+          ? ` (Student email failed: ${emailInfo.error})`
+          : "";
         setBanner({
           type: "success",
-          text: `${progressTarget.complaintId} updated to "${nextStatus}".`,
+          text: `${progressTarget.complaintId} updated to "${nextStatus}".${emailSuffix}`,
         });
         setProgressTarget(null);
         window.dispatchEvent(new Event("rare:complaints-updated"));

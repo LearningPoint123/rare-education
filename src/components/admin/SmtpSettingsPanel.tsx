@@ -15,13 +15,18 @@ import {
   Loader2,
   Sparkles,
   Lock,
+  CloudLightning,
+  Copy,
+  Check,
 } from "lucide-react";
 
-type SmtpMode = "gmail_app_password" | "custom_smtp";
+type SmtpMode = "gmail_app_password" | "custom_smtp" | "https_api";
+type HttpsEmailProvider = "google_apps_script" | "brevo_api" | "resend_api";
 
 interface SmtpFormState {
   enabled: boolean;
   mode: SmtpMode;
+  apiProvider: HttpsEmailProvider;
   host: string;
   port: number;
   secure: boolean;
@@ -86,6 +91,7 @@ export default function SmtpSettingsPanel({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [showPass, setShowPass] = useState(false);
+  const [copiedGas, setCopiedGas] = useState(false);
 
   const [envStatus, setEnvStatus] = useState<EnvStatus | null>(null);
   const [banner, setBanner] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -94,6 +100,7 @@ export default function SmtpSettingsPanel({
   const [form, setForm] = useState<SmtpFormState>({
     enabled: true,
     mode: "gmail_app_password",
+    apiProvider: "google_apps_script",
     host: "smtp.gmail.com",
     port: 587,
     secure: false,
@@ -136,7 +143,18 @@ export default function SmtpSettingsPanel({
               : typeof sc.enabled === "boolean"
               ? sc.enabled
               : true,
-            mode: sc.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password",
+            mode:
+              sc.mode === "custom_smtp"
+                ? "custom_smtp"
+                : sc.mode === "https_api"
+                ? "https_api"
+                : "gmail_app_password",
+            apiProvider:
+              sc.apiProvider === "brevo_api"
+                ? "brevo_api"
+                : sc.apiProvider === "resend_api"
+                ? "resend_api"
+                : "google_apps_script",
             host: sc.host || "smtp.gmail.com",
             port: Number(sc.port) || 587,
             secure: Boolean(sc.secure),
@@ -205,11 +223,27 @@ export default function SmtpSettingsPanel({
           secure: prev.port === 465,
         };
       }
+      if (nextMode === "https_api") {
+        return {
+          ...prev,
+          mode: "https_api",
+          host:
+            prev.apiProvider === "google_apps_script" &&
+            prev.host.startsWith("https://script.google.com/")
+              ? prev.host
+              : "",
+          port: 443,
+          secure: true,
+        };
+      }
       return {
         ...prev,
         mode: "custom_smtp",
-        host: prev.host === "smtp.gmail.com" ? "" : prev.host,
-        port: prev.port || 465,
+        host:
+          prev.host === "smtp.gmail.com" || prev.host.startsWith("https://")
+            ? ""
+            : prev.host,
+        port: prev.port === 443 ? 465 : prev.port || 465,
         secure: prev.port ? prev.secure : true,
       };
     });
@@ -226,9 +260,10 @@ export default function SmtpSettingsPanel({
         body: JSON.stringify({
           enabled: form.enabled,
           mode: form.mode,
+          apiProvider: form.apiProvider,
           host: form.mode === "gmail_app_password" ? "smtp.gmail.com" : form.host,
-          port: Number(form.port) || 587,
-          secure: form.secure || Number(form.port) === 465,
+          port: form.mode === "https_api" ? 443 : Number(form.port) || 587,
+          secure: form.mode === "https_api" ? true : form.secure || Number(form.port) === 465,
           user: form.user,
           pass: form.pass,
           fromName: form.fromName,
@@ -277,9 +312,10 @@ export default function SmtpSettingsPanel({
           subject: testSubject.trim(),
           message: testMessage.trim(),
           mode: form.mode,
+          apiProvider: form.apiProvider,
           host: form.mode === "gmail_app_password" ? "smtp.gmail.com" : form.host,
-          port: Number(form.port) || 587,
-          secure: form.secure || Number(form.port) === 465,
+          port: form.mode === "https_api" ? 443 : Number(form.port) || 587,
+          secure: form.mode === "https_api" ? true : form.secure || Number(form.port) === 465,
           user: form.user,
           pass: form.pass,
           fromName: form.fromName,
@@ -331,14 +367,16 @@ export default function SmtpSettingsPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {form.enabled && form.user ? (
+          {form.enabled && (form.user || form.fromEmail || (form.mode === "https_api" && form.host)) ? (
             <>
               <span className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
                 Active (Settings): {form.fromName || "Rare Global Support"} &lt;
-                {form.fromEmail || form.user}&gt;
+                {form.fromEmail || form.user || "HTTPS Mailer"}&gt;
               </span>
               <span className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 font-mono">
-                {form.mode === "gmail_app_password" ? "smtp.gmail.com" : form.host}:{form.port}
+                {form.mode === "https_api"
+                  ? `HTTPS 443 (${form.apiProvider})`
+                  : `${form.mode === "gmail_app_password" ? "smtp.gmail.com" : form.host}:${form.port}`}
               </span>
             </>
           ) : (
@@ -378,7 +416,48 @@ export default function SmtpSettingsPanel({
         <label className="block text-xs font-semibold text-slate-700">
           Choose Email Method (Select one to view its inputs)
         </label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button
+            type="button"
+            onClick={() => handleModeSelect("https_api")}
+            className={`text-left p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+              form.mode === "https_api"
+                ? "border-slate-900 bg-slate-900 text-white shadow-xs"
+                : "border-emerald-200 bg-emerald-50/40 hover:bg-white hover:border-emerald-300 text-slate-800"
+            }`}
+          >
+            <div
+              className={`p-2 rounded-lg shrink-0 ${
+                form.mode === "https_api"
+                  ? "bg-white/15 text-emerald-300"
+                  : "bg-white border border-emerald-200 text-emerald-700"
+              }`}
+            >
+              <CloudLightning className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <p className="text-xs font-semibold">HTTPS API (Render Free)</p>
+                <span
+                  className={`text-[9.5px] px-1.5 py-0.5 rounded font-medium ${
+                    form.mode === "https_api"
+                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+                      : "bg-emerald-100 text-emerald-800"
+                  }`}
+                >
+                  Port 443 • No Timeout
+                </span>
+              </div>
+              <p
+                className={`text-[11px] mt-0.5 ${
+                  form.mode === "https_api" ? "text-slate-300" : "text-slate-500"
+                }`}
+              >
+                Works on Render Free Tier where SMTP 465/587 is blocked. Supports Free Gmail Bridge, Brevo &amp; Resend.
+              </p>
+            </div>
+          </button>
+
           <button
             type="button"
             onClick={() => handleModeSelect("custom_smtp")}
@@ -475,7 +554,281 @@ export default function SmtpSettingsPanel({
           />
         </label>
 
-        {form.mode === "custom_smtp" ? (
+        {form.mode === "https_api" ? (
+          /* ================= HTTPS EMAIL API (RENDER FREE TIER PORT 443) ================= */
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/25 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-emerald-200/70">
+              <h3 className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
+                <CloudLightning className="w-3.5 h-3.5 text-emerald-700" />
+                <span>HTTPS Email Delivery (Works on Render Free Tier — Port 443)</span>
+              </h3>
+              <span className="text-[10.5px] font-medium text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
+                Bypasses SMTP 465/587 Block
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {(
+                [
+                  {
+                    id: "google_apps_script" as const,
+                    title: "Gmail Apps Script (Free)",
+                    sub: "Sends directly from your Gmail",
+                  },
+                  {
+                    id: "brevo_api" as const,
+                    title: "Brevo API (300/day Free)",
+                    sub: "Any Gmail or domain From email",
+                  },
+                  {
+                    id: "resend_api" as const,
+                    title: "Resend API",
+                    sub: "Verified domain HTTP API",
+                  },
+                ] as const
+              ).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      apiProvider: p.id,
+                      host:
+                        p.id === "google_apps_script"
+                          ? prev.host.startsWith("https://script.google.com/")
+                            ? prev.host
+                            : ""
+                          : p.id === "brevo_api"
+                          ? "https://api.brevo.com"
+                          : "https://api.resend.com",
+                    }))
+                  }
+                  className={`p-2.5 rounded-lg border text-left cursor-pointer transition-colors ${
+                    form.apiProvider === p.id
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <p className="text-xs font-semibold">{p.title}</p>
+                  <p
+                    className={`text-[10.5px] ${
+                      form.apiProvider === p.id ? "text-slate-300" : "text-slate-500"
+                    }`}
+                  >
+                    {p.sub}
+                  </p>
+                </button>
+              ))}
+            </div>
+
+            {form.apiProvider === "google_apps_script" ? (
+              <div className="space-y-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Google Apps Script Web App URL *
+                    </label>
+                    <input
+                      type="url"
+                      required={form.enabled}
+                      value={form.host}
+                      onChange={(e) => setForm((p) => ({ ...p, host: e.target.value }))}
+                      placeholder="https://script.google.com/macros/s/.../exec"
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Bridge Secret Key {form.hasPassword ? "(Saved)" : "(Optional)"}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPass ? "text" : "password"}
+                        value={form.pass}
+                        onChange={(e) => setForm((p) => ({ ...p, pass: e.target.value }))}
+                        placeholder="Optional secret matching script"
+                        className="w-full pl-3 pr-9 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Sender Display Name
+                    </label>
+                    <input
+                      type="text"
+                      value={form.fromName}
+                      onChange={(e) => setForm((p) => ({ ...p, fromName: e.target.value }))}
+                      placeholder="Rare Global Support"
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Your Gmail Address (Display)
+                    </label>
+                    <input
+                      type="email"
+                      value={form.fromEmail}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          fromEmail: e.target.value,
+                          user: e.target.value,
+                        }))
+                      }
+                      placeholder="e.g. yourname@gmail.com"
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-slate-700">
+                      Reply-To Email (Optional)
+                    </label>
+                    <input
+                      type="email"
+                      value={form.replyTo}
+                      onChange={(e) => setForm((p) => ({ ...p, replyTo: e.target.value }))}
+                      placeholder="info@rareeducation.in"
+                      className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-lg bg-white border border-slate-200 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold text-slate-800">
+                      1-Minute Setup: Open{" "}
+                      <a
+                        href="https://script.google.com/home/start"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline"
+                      >
+                        script.google.com
+                      </a>{" "}
+                      → Paste code below → Deploy → Web app (Execute as: <strong>Me</strong>, Who has access: <strong>Anyone</strong>) → Paste URL above.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const code = `function doPost(e) {\n  var d = JSON.parse(e.postData.contents);\n  GmailApp.sendEmail(d.to, d.subject, d.text || "", {\n    htmlBody: d.html || "",\n    name: d.fromName || "Rare Global Support",\n    replyTo: d.replyTo || undefined\n  });\n  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);\n}`;
+                        navigator.clipboard.writeText(code);
+                        setCopiedGas(true);
+                        setTimeout(() => setCopiedGas(false), 2000);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900 text-white text-[10.5px] font-medium cursor-pointer"
+                    >
+                      {copiedGas ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedGas ? "Copied!" : "Copy Script"}</span>
+                    </button>
+                  </div>
+                  <pre className="text-[10px] font-mono bg-slate-950 text-slate-200 p-2.5 rounded overflow-x-auto leading-relaxed">
+{`function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  GmailApp.sendEmail(d.to, d.subject, d.text || "", {
+    htmlBody: d.html || "",
+    name: d.fromName || "Rare Global Support",
+    replyTo: d.replyTo || undefined
+  });
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}`}
+                  </pre>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-700">
+                    {form.apiProvider === "brevo_api" ? "Brevo API Key" : "Resend API Key"}{" "}
+                    {form.hasPassword ? "(Saved)" : "*"}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPass ? "text" : "password"}
+                      required={form.enabled && !form.hasPassword}
+                      value={form.pass}
+                      onChange={(e) => setForm((p) => ({ ...p, pass: e.target.value }))}
+                      placeholder={
+                        form.hasPassword
+                          ? "Saved (enter new only to change)"
+                          : form.apiProvider === "brevo_api"
+                          ? "xkeysib-..."
+                          : "re_..."
+                      }
+                      className="w-full pl-3 pr-9 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-700">
+                    Verified From Email *
+                  </label>
+                  <input
+                    type="email"
+                    required={form.enabled}
+                    value={form.fromEmail}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        fromEmail: e.target.value,
+                        user: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g. yourname@gmail.com or info@rareeducation.in"
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-700">
+                    Sender Display Name
+                  </label>
+                  <input
+                    type="text"
+                    value={form.fromName}
+                    onChange={(e) => setForm((p) => ({ ...p, fromName: e.target.value }))}
+                    placeholder="Rare Global Support"
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-slate-700">
+                    Reply-To Email (Optional)
+                  </label>
+                  <input
+                    type="email"
+                    value={form.replyTo}
+                    onChange={(e) => setForm((p) => ({ ...p, replyTo: e.target.value }))}
+                    placeholder="info@rareeducation.in"
+                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        ) : form.mode === "custom_smtp" ? (
           /* ================= CUSTOM / SERVER EMAIL SMTP INPUTS ================= */
           <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/70">

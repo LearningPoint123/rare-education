@@ -6,7 +6,7 @@ import ActivityLog from "@/models/ActivityLog";
 import { getClientIp, getStaffSession } from "@/lib/guards/authGuard";
 import { encryptForSuperAdmin } from "@/lib/crypto/vault";
 import { testCloudinaryConnection } from "@/lib/cloudinary";
-import { getDynamicRuntimeConfig } from "@/lib/runtimeConfig";
+import { getFreshDynamicRuntimeConfig } from "@/lib/runtimeConfig";
 
 function maskMongoUriHost(uri: string): string {
   if (!uri) return "";
@@ -60,7 +60,7 @@ export async function GET(req: NextRequest) {
       setting = created.toObject();
     }
 
-    const active = await getDynamicRuntimeConfig();
+    const active = await getFreshDynamicRuntimeConfig();
 
     return NextResponse.json({
       success: true,
@@ -223,7 +223,7 @@ export async function POST(req: NextRequest) {
       });
     } catch {}
 
-    const active = await getDynamicRuntimeConfig();
+    const active = await getFreshDynamicRuntimeConfig();
 
     return NextResponse.json({
       success: true,

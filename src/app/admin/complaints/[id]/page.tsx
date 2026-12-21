@@ -287,9 +287,17 @@ function ComplaintDetailContent() {
         window.dispatchEvent(new Event("rare:complaints-updated"));
         if (nextStatus === "Contacted") setNextStatus("In Progress");
         else if (nextStatus === "In Progress") setNextStatus("Resolved");
+        const emailInfo = data.emailNotification;
+        const emailSuffix = emailInfo?.sent
+          ? " Student notified via email."
+          : emailInfo?.skipped
+          ? " (Student email skipped — SMTP not configured)"
+          : emailInfo?.error
+          ? ` (Student email failed: ${emailInfo.error})`
+          : "";
         setFeedback({
           type: "success",
-          text: `Complaint status updated to "${nextStatus}".`,
+          text: `Complaint status updated to "${nextStatus}".${emailSuffix}`,
         });
       }
     } catch {
@@ -948,7 +956,9 @@ function ComplaintDetailContent() {
                       ? "1. Student Registration Email"
                       : log.event === "employee_assigned"
                       ? "2. Mongolia Employee Assignment Email"
-                      : "3. Student Accepted Email";
+                      : log.event === "student_accepted"
+                      ? "3. Student Accepted Email"
+                      : "4. Student Status Update Email";
                   return (
                     <div
                       key={log._id || `${log.event}-${idx}`}

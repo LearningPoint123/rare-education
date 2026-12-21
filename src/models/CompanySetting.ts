@@ -33,7 +33,8 @@ export interface ICompanySetting extends Document {
   hostelActiveStudents?: number;
   smtpConfig?: {
     enabled: boolean;
-    mode: "gmail_app_password" | "custom_smtp";
+    mode: "gmail_app_password" | "custom_smtp" | "https_api";
+    apiProvider?: "google_apps_script" | "brevo_api" | "resend_api";
     host: string;
     port: number;
     secure: boolean;
@@ -188,8 +189,13 @@ const CompanySettingSchema: Schema = new Schema(
       enabled: { type: Boolean, default: false },
       mode: {
         type: String,
-        enum: ["gmail_app_password", "custom_smtp"],
+        enum: ["gmail_app_password", "custom_smtp", "https_api"],
         default: "gmail_app_password",
+      },
+      apiProvider: {
+        type: String,
+        enum: ["google_apps_script", "brevo_api", "resend_api"],
+        default: "google_apps_script",
       },
       host: { type: String, default: "smtp.gmail.com" },
       port: { type: Number, default: 587 },
@@ -225,7 +231,7 @@ const CompanySettingSchema: Schema = new Schema(
 
 if (
   mongoose.models.CompanySetting &&
-  (!mongoose.models.CompanySetting.schema.path("smtpConfig.host") ||
+  (!mongoose.models.CompanySetting.schema.path("smtpConfig.apiProvider") ||
     !mongoose.models.CompanySetting.schema.path("runtimeEnvConfig.siteUrl"))
 ) {
   delete mongoose.models.CompanySetting;

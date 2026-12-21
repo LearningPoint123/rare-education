@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
 import CompanySetting from "@/models/CompanySetting";
 import { decryptForSuperAdmin } from "@/lib/crypto/vault";
@@ -21,8 +22,8 @@ function normalizeSiteUrl(raw: string): string {
   return raw.trim().replace(/\/+$/, "");
 }
 
-export async function getDynamicRuntimeConfig(): Promise<DynamicRuntimeConfig> {
-  let dbEnv:
+function buildRuntimeConfig(
+  dbEnv:
     | {
         siteUrl?: string;
         googleSiteVerification?: string;
@@ -32,19 +33,8 @@ export async function getDynamicRuntimeConfig(): Promise<DynamicRuntimeConfig> {
         cloudinaryApiSecretEncrypted?: string;
         masterAdminSecretEncrypted?: string;
       }
-    | undefined;
-
-  try {
-    await dbConnect();
-    const doc = await CompanySetting.collection.findOne(
-      {},
-      { projection: { runtimeEnvConfig: 1 } }
-    );
-    dbEnv = doc?.runtimeEnvConfig as typeof dbEnv;
-  } catch {
-    // Fallback cleanly to environment variables if DB is temporarily unreachable (e.g. build time)
-  }
-
+    | undefined
+): DynamicRuntimeConfig {
   // 1. Site URL (NEXT_PUBLIC_SITE_URL override)
   const dbSiteUrl = normalizeSiteUrl(dbEnv?.siteUrl || "");
   const envSiteUrl = normalizeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL || "");
@@ -116,6 +106,37 @@ export async function getDynamicRuntimeConfig(): Promise<DynamicRuntimeConfig> {
   };
 }
 
+async function readDbRuntimeEnvRaw() {
+  try {
+    await dbConnect();
+    const doc = await CompanySetting.collection.findOne(
+      {},
+      { projection: { runtimeEnvConfig: 1 } }
+    );
+    const re = doc?.runtimeEnvConfig;
+    return re ? JSON.parse(JSON.stringify(re)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function getCachedDbRuntimeEnv() {
+  "use cache";
+  cacheLife({ revalidate: 60, expire: 3600 });
+  cacheTag("site-settings");
+  return readDbRuntimeEnvRaw();
+}
+
+export async function getDynamicRuntimeConfig(): Promise<DynamicRuntimeConfig> {
+  const dbEnv = await getCachedDbRuntimeEnv();
+  return buildRuntimeConfig(dbEnv);
+}
+
+export async function getFreshDynamicRuntimeConfig(): Promise<DynamicRuntimeConfig> {
+  const dbEnv = await readDbRuntimeEnvRaw();
+  return buildRuntimeConfig(dbEnv);
+}
+
 export async function getDynamicSiteUrl(defaultFallback = "https://rareeducation.com"): Promise<string> {
   const cfg = await getDynamicRuntimeConfig();
   if (cfg.siteUrlSource === "default" && defaultFallback !== "https://rareeducation.com") {
@@ -125,6 +146,6 @@ export async function getDynamicSiteUrl(defaultFallback = "https://rareeducation
 }
 
 export async function getDynamicMasterAdminSecret(): Promise<string> {
-  const cfg = await getDynamicRuntimeConfig();
+  const cfg = await getFreshDynamicRuntimeConfig();
   return cfg.masterAdminSecret;
 }

@@ -41,7 +41,11 @@ export interface IComplaintUpdate {
 }
 
 export interface IComplaintEmailLog {
-  event: "student_registered" | "employee_assigned" | "student_accepted";
+  event:
+    | "student_registered"
+    | "employee_assigned"
+    | "student_accepted"
+    | "student_status_updated";
   to: string;
   status: "sent" | "failed" | "skipped";
   messageId?: string;
@@ -146,7 +150,12 @@ const ComplaintEmailLogSchema = new Schema<IComplaintEmailLog>(
   {
     event: {
       type: String,
-      enum: ["student_registered", "employee_assigned", "student_accepted"],
+      enum: [
+        "student_registered",
+        "employee_assigned",
+        "student_accepted",
+        "student_status_updated",
+      ],
       required: true,
     },
     to: {

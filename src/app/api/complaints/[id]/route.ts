@@ -14,6 +14,7 @@ import { requireComplaintAccess, toEmailLogEntry } from "@/lib/complaints/access
 import {
   sendMongoliaEmployeeAssignedEmail,
   sendStudentComplaintAcceptedEmail,
+  sendStudentComplaintStatusUpdatedEmail,
 } from "@/lib/email/complaintMailer";
 import { getPermittedUniversities } from "@/lib/complaints/universityScope";
 import { recordAuditLog } from "@/lib/audit";
@@ -439,6 +440,28 @@ export async function PATCH(
         createdAt: now,
       });
 
+      // Automatic Email #4: Student - Status / Progress / Resolution Update (University Portal)
+      const emailRes = await sendStudentComplaintStatusUpdatedEmail({
+        complaintId: complaint.complaintId,
+        studentName: complaint.studentName,
+        studentEmail: complaint.studentEmail,
+        studentPhone: complaint.studentPhone,
+        subject: complaint.subject,
+        category: complaint.category,
+        description: complaint.description,
+        registeredAt: complaint.createdAt || now,
+        newStatus: typedStatus as "Contacted" | "In Progress" | "Resolved",
+        updateNote: note,
+        updatedByName: complaint.assignedTo?.name || session.name,
+        updatedByPhone: complaint.assignedTo?.phone || session.phone || "",
+        updatedAt: now,
+        universityName:
+          complaint.studentUniversity || complaint.assignedTo?.assignedUniversity || "",
+      });
+
+      complaint.emailLogs.push(
+        toEmailLogEntry("student_status_updated", complaint.studentEmail, emailRes)
+      );
       await complaint.save();
 
       try {
@@ -478,6 +501,7 @@ export async function PATCH(
         success: true,
         message: `Complaint updated to "${typedStatus}".`,
         complaint,
+        emailNotification: emailRes,
       });
     }
 
