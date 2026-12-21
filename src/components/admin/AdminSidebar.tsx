@@ -51,6 +51,7 @@ import {
   Receipt,
   MessageSquareWarning,
   UserCheck,
+  Mail,
 } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 
@@ -1147,6 +1148,22 @@ export default function AdminSidebar() {
                 >
                   <Sliders className="w-4 h-4 text-slate-300 shrink-0" />
                   <span>Company Settings</span>
+                </Link>
+                )}
+
+                {/* Super Admin SMTP & Email Testing */}
+                {role === "admin" && (
+                <Link
+                  href="/admin/email-settings"
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-normal transition-all ${
+                    pathname === "/admin/email-settings"
+                      ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
+                      : "text-slate-300 hover:text-white hover:bg-[#18181b]/70"
+                  }`}
+                >
+                  <Mail className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>SMTP &amp; Email Testing</span>
                 </Link>
                 )}
 

@@ -31,6 +31,21 @@ export interface ICompanySetting extends Document {
   feeReceiptPrefix: string;
   financialYear: string;
   hostelActiveStudents?: number;
+  smtpConfig?: {
+    enabled: boolean;
+    mode: "gmail_app_password" | "custom_smtp";
+    host: string;
+    port: number;
+    secure: boolean;
+    user: string;
+    passEncrypted: string;
+    fromName: string;
+    fromEmail: string;
+    replyTo?: string;
+    lastTestedAt?: Date | null;
+    lastTestStatus?: "success" | "failed" | "";
+    lastTestMessage?: string;
+  };
   updatedAt: Date;
 }
 
@@ -157,9 +172,35 @@ const CompanySettingSchema: Schema = new Schema(
       type: Number,
       default: 80,
     },
+    smtpConfig: {
+      enabled: { type: Boolean, default: false },
+      mode: {
+        type: String,
+        enum: ["gmail_app_password", "custom_smtp"],
+        default: "gmail_app_password",
+      },
+      host: { type: String, default: "smtp.gmail.com" },
+      port: { type: Number, default: 587 },
+      secure: { type: Boolean, default: false },
+      user: { type: String, default: "" },
+      passEncrypted: { type: String, default: "" },
+      fromName: { type: String, default: "Rare Global Support" },
+      fromEmail: { type: String, default: "" },
+      replyTo: { type: String, default: "" },
+      lastTestedAt: { type: Date, default: null },
+      lastTestStatus: { type: String, enum: ["success", "failed", ""], default: "" },
+      lastTestMessage: { type: String, default: "" },
+    },
   },
   { timestamps: true }
 );
+
+if (
+  mongoose.models.CompanySetting &&
+  !mongoose.models.CompanySetting.schema.path("smtpConfig.host")
+) {
+  delete mongoose.models.CompanySetting;
+}
 
 const CompanySetting: Model<ICompanySetting> =
   mongoose.models.CompanySetting ||

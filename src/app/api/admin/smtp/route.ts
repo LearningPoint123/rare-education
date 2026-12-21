@@ -1,0 +1,372 @@
+import { NextRequest, NextResponse } from "next/server";
+import dbConnect from "@/lib/dbConnect";
+import CompanySetting from "@/models/CompanySetting";
+import ActivityLog from "@/models/ActivityLog";
+import { getClientIp, getStaffSession } from "@/lib/guards/authGuard";
+import { encryptForSuperAdmin } from "@/lib/crypto/vault";
+import {
+  escapeHtml,
+  getEnvSmtpStatus,
+  sendMailSafely,
+  SmtpRuntimeOverride,
+} from "@/lib/email/smtp";
+
+function sanitizeSmtpResponse(rawSmtp: Record<string, unknown> | undefined | null) {
+  const sc = rawSmtp || {};
+  return {
+    enabled: Boolean(sc.enabled),
+    mode: sc.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password",
+    host: typeof sc.host === "string" && sc.host ? sc.host : "smtp.gmail.com",
+    port: Number(sc.port) || 587,
+    secure: Boolean(sc.secure),
+    user: typeof sc.user === "string" ? sc.user : "",
+    hasPassword: Boolean(sc.passEncrypted),
+    fromName:
+      typeof sc.fromName === "string" && sc.fromName
+        ? sc.fromName
+        : "Rare Global Support",
+    fromEmail: typeof sc.fromEmail === "string" ? sc.fromEmail : "",
+    replyTo: typeof sc.replyTo === "string" ? sc.replyTo : "",
+    lastTestedAt: sc.lastTestedAt || null,
+    lastTestStatus: sc.lastTestStatus || "",
+    lastTestMessage: typeof sc.lastTestMessage === "string" ? sc.lastTestMessage : "",
+  };
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const session = await getStaffSession(req);
+    if (!session || !session.isSuperAdmin) {
+      return NextResponse.json(
+        { success: false, error: "Super Admin access required." },
+        { status: session ? 403 : 401 }
+      );
+    }
+
+    await dbConnect();
+    let setting = await CompanySetting.findOne().select("smtpConfig email companyName").lean();
+    if (!setting) {
+      const created = await CompanySetting.create({});
+      setting = created.toObject();
+    }
+
+    return NextResponse.json({
+      success: true,
+      smtpConfig: sanitizeSmtpResponse(
+        setting.smtpConfig as unknown as Record<string, unknown> | undefined
+      ),
+      envStatus: getEnvSmtpStatus(),
+      defaultTestRecipient: session.email || setting.email || "",
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to load SMTP settings",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getStaffSession(req);
+    if (!session || !session.isSuperAdmin) {
+      return NextResponse.json(
+        { success: false, error: "Super Admin access required." },
+        { status: session ? 403 : 401 }
+      );
+    }
+
+    const body = (await req.json()) as Record<string, unknown>;
+    const mode: "gmail_app_password" | "custom_smtp" =
+      body.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password";
+    const enabled = body.enabled !== false;
+    const rawHost = typeof body.host === "string" ? body.host.trim() : "";
+    const host = mode === "gmail_app_password" ? "smtp.gmail.com" : rawHost;
+    const parsedPort = Number(body.port) || 587;
+    const port = parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 587;
+    const secure = Boolean(body.secure) || port === 465;
+    const user = typeof body.user === "string" ? body.user.trim() : "";
+    const rawPass = typeof body.pass === "string" ? body.pass : "";
+    const clearPassword = Boolean(body.clearPassword);
+    const fromName =
+      typeof body.fromName === "string" && body.fromName.trim()
+        ? body.fromName.trim()
+        : "Rare Global Support";
+    const fromEmail =
+      typeof body.fromEmail === "string" && body.fromEmail.trim()
+        ? body.fromEmail.trim()
+        : user;
+    const replyTo = typeof body.replyTo === "string" ? body.replyTo.trim() : "";
+
+    if (enabled) {
+      if (!host) {
+        return NextResponse.json(
+          { success: false, error: "SMTP Server Host is required." },
+          { status: 400 }
+        );
+      }
+      if (!user) {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              mode === "gmail_app_password"
+                ? "Gmail email address is required."
+                : "SMTP Username / Email is required.",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    await dbConnect();
+    let setting = await CompanySetting.findOne();
+    if (!setting) {
+      setting = await CompanySetting.create({});
+    }
+
+    const existingEncrypted = setting.smtpConfig?.passEncrypted || "";
+    let nextEncrypted = existingEncrypted;
+
+    if (clearPassword) {
+      nextEncrypted = "";
+    } else if (rawPass.trim()) {
+      const normalized =
+        mode === "gmail_app_password" || host.toLowerCase() === "smtp.gmail.com"
+          ? rawPass.replace(/\s+/g, "")
+          : rawPass;
+      nextEncrypted = encryptForSuperAdmin(normalized);
+    }
+
+    if (enabled && !nextEncrypted) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            mode === "gmail_app_password"
+              ? "Please enter your 16-digit Gmail App Password."
+              : "Please enter the SMTP Email Password.",
+        },
+        { status: 400 }
+      );
+    }
+
+    setting.smtpConfig = {
+      enabled,
+      mode,
+      host,
+      port,
+      secure,
+      user,
+      passEncrypted: nextEncrypted,
+      fromName,
+      fromEmail,
+      replyTo,
+      lastTestedAt: setting.smtpConfig?.lastTestedAt || null,
+      lastTestStatus: setting.smtpConfig?.lastTestStatus || "",
+      lastTestMessage: setting.smtpConfig?.lastTestMessage || "",
+    };
+
+    await setting.save();
+
+    try {
+      await ActivityLog.create({
+        user_name: session.name,
+        user_email: session.email,
+        action: "smtp_settings_updated",
+        module: "settings",
+        record_id: String(setting._id),
+        description: `${session.name} updated email SMTP settings (${mode === "gmail_app_password" ? "Gmail App Password" : "Server Email SMTP"}: ${host}:${port}, enabled=${enabled})`,
+        ip_address: getClientIp(req),
+      });
+    } catch {}
+
+    return NextResponse.json({
+      success: true,
+      message: enabled
+        ? "SMTP configuration saved & activated for all live portal emails."
+        : "SMTP configuration saved (disabled — environment fallback will be used).",
+      smtpConfig: sanitizeSmtpResponse(
+        setting.smtpConfig as unknown as Record<string, unknown>
+      ),
+    });
+  } catch (err: unknown) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to save SMTP settings",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const session = await getStaffSession(req);
+    if (!session || !session.isSuperAdmin) {
+      return NextResponse.json(
+        { success: false, error: "Super Admin access required." },
+        { status: session ? 403 : 401 }
+      );
+    }
+
+    const body = (await req.json()) as Record<string, unknown>;
+    const to = typeof body.to === "string" ? body.to.trim() : "";
+    if (!to || !to.includes("@")) {
+      return NextResponse.json(
+        { success: false, error: "Please enter a valid recipient email address for testing." },
+        { status: 400 }
+      );
+    }
+
+    const useSavedActive = Boolean(body.useSavedActive);
+    const subject =
+      typeof body.subject === "string" && body.subject.trim()
+        ? body.subject.trim()
+        : "Rare Education SMTP Live Test Email";
+    const customNote =
+      typeof body.message === "string" && body.message.trim()
+        ? body.message.trim()
+        : "This is a live SMTP verification email sent from the Rare Education Super Admin Email Testing Desk.";
+
+    let overrideConfig: SmtpRuntimeOverride | undefined;
+    if (!useSavedActive) {
+      const mode: "gmail_app_password" | "custom_smtp" =
+        body.mode === "custom_smtp" ? "custom_smtp" : "gmail_app_password";
+      const host =
+        mode === "gmail_app_password"
+          ? "smtp.gmail.com"
+          : typeof body.host === "string"
+          ? body.host.trim()
+          : "";
+      const port = Number(body.port) || 587;
+      const secure = Boolean(body.secure) || port === 465;
+      const user = typeof body.user === "string" ? body.user.trim() : "";
+      const pass = typeof body.pass === "string" ? body.pass : "";
+      const fromName =
+        typeof body.fromName === "string" && body.fromName.trim()
+          ? body.fromName.trim()
+          : "Rare Global Support";
+      const fromEmail =
+        typeof body.fromEmail === "string" && body.fromEmail.trim()
+          ? body.fromEmail.trim()
+          : user;
+      const replyTo = typeof body.replyTo === "string" ? body.replyTo.trim() : "";
+
+      if (!host || !user) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Please fill SMTP Host and Email/Username before running test.",
+          },
+          { status: 400 }
+        );
+      }
+
+      overrideConfig = {
+        mode,
+        host,
+        port,
+        secure,
+        user,
+        pass,
+        fromName,
+        fromEmail,
+        replyTo,
+      };
+    }
+
+    const testedAt = new Date();
+    const text = [
+      "Rare Education — SMTP Configuration Test",
+      "",
+      customNote,
+      "",
+      `Tested By: ${session.name} (${session.email})`,
+      `Recipient: ${to}`,
+      `Timestamp (UTC): ${testedAt.toISOString()}`,
+    ].join("\n");
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+        <body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+          <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+            <div style="background:#002147;padding:20px 24px;color:#ffffff;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#ffdf00;text-transform:uppercase;margin-bottom:4px;">
+                RARE EDUCATION • SMTP TEST
+              </div>
+              <h2 style="margin:0;font-size:18px;font-weight:700;">Email Delivery Verified</h2>
+            </div>
+            <div style="padding:22px 24px;font-size:14px;line-height:1.6;color:#334155;">
+              <p style="margin-top:0;">${escapeHtml(customNote)}</p>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:12px;">
+                <p style="margin:3px 0;"><strong>Tested By:</strong> ${escapeHtml(session.name)} (${escapeHtml(session.email)})</p>
+                <p style="margin:3px 0;"><strong>Recipient:</strong> ${escapeHtml(to)}</p>
+                <p style="margin:3px 0;"><strong>Sent At:</strong> ${escapeHtml(testedAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }))} IST</p>
+              </div>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const result = await sendMailSafely({
+      to,
+      subject,
+      text,
+      html,
+      overrideConfig,
+      verifyFirst: true,
+    });
+
+    await dbConnect();
+    await CompanySetting.findOneAndUpdate(
+      {},
+      {
+        $set: {
+          "smtpConfig.lastTestedAt": testedAt,
+          "smtpConfig.lastTestStatus": result.sent ? "success" : "failed",
+          "smtpConfig.lastTestMessage": result.sent
+            ? `Delivered to ${to} (${result.diagnostics?.host}:${result.diagnostics?.port})`
+            : result.error || "Email test failed",
+        },
+      },
+      { upsert: true }
+    );
+
+    try {
+      await ActivityLog.create({
+        user_name: session.name,
+        user_email: session.email,
+        action: result.sent ? "smtp_test_passed" : "smtp_test_failed",
+        module: "settings",
+        record_id: to,
+        description: result.sent
+          ? `SMTP test email delivered to ${to} via ${result.diagnostics?.host}:${result.diagnostics?.port}`
+          : `SMTP test email failed for ${to}: ${result.error}`,
+        ip_address: getClientIp(req),
+      });
+    } catch {}
+
+    return NextResponse.json(
+      {
+        success: result.sent,
+        result,
+      },
+      { status: result.sent ? 200 : 400 }
+    );
+  } catch (err: unknown) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: err instanceof Error ? err.message : "Failed to run SMTP test",
+      },
+      { status: 500 }
+    );
+  }
+}

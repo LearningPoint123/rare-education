@@ -450,7 +450,9 @@ export function canAccessPath(
   }
   if (
     pathname === "/admin/complaints/staff" ||
-    pathname.startsWith("/admin/complaints/staff/")
+    pathname.startsWith("/admin/complaints/staff/") ||
+    pathname === "/admin/email-settings" ||
+    pathname.startsWith("/admin/email-settings/")
   ) {
     return role === "admin";
   }

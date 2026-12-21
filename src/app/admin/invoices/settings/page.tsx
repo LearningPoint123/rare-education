@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Sparkles,
 } from "lucide-react";
+import SmtpSettingsPanel from "@/components/admin/SmtpSettingsPanel";
 
 export default function InvoiceSettingsPage() {
   const [loading, setLoading] = useState(true);
@@ -135,10 +136,10 @@ export default function InvoiceSettingsPage() {
           text: data.error || "File upload failed. Please try again.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err.message || "Failed to upload file.",
+        text: err instanceof Error ? err.message : "Failed to upload file.",
       });
     } finally {
       setUploadingField(null);
@@ -170,10 +171,10 @@ export default function InvoiceSettingsPage() {
           text: data.error || "Failed to update settings",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setMessage({
         type: "error",
-        text: err.message || "An unexpected error occurred",
+        text: err instanceof Error ? err.message : "An unexpected error occurred",
       });
     } finally {
       setSaving(false);
@@ -801,6 +802,11 @@ export default function InvoiceSettingsPage() {
           </button>
         </div>
       </form>
+
+      {/* ================================================================ */}
+      {/* Section 4: Super Admin SMTP & Live Email Testing (Server / App Password) */}
+      {/* ================================================================ */}
+      <SmtpSettingsPanel embedded />
     </div>
   );
 }
