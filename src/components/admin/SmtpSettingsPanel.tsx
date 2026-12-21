@@ -331,21 +331,28 @@ export default function SmtpSettingsPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {form.enabled && form.user && (
-            <span className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-blue-50 text-blue-800 border border-blue-200">
-              Active Sender: {form.fromName || "Rare Global Support"} &lt;
-              {form.fromEmail || form.user}&gt;
+          {form.enabled && form.user ? (
+            <>
+              <span className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                Active (Settings): {form.fromName || "Rare Global Support"} &lt;
+                {form.fromEmail || form.user}&gt;
+              </span>
+              <span className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-50 text-slate-700 border border-slate-200 font-mono">
+                {form.mode === "gmail_app_password" ? "smtp.gmail.com" : form.host}:{form.port}
+              </span>
+            </>
+          ) : (
+            <span
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
+                envStatus?.configured
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-amber-50 text-amber-800 border-amber-200"
+              }`}
+            >
+              Fallback .env SMTP:{" "}
+              {envStatus?.configured ? `${envStatus.user} (${envStatus.host})` : "Not Set"}
             </span>
           )}
-          <span
-            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border ${
-              envStatus?.configured
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                : "bg-amber-50 text-amber-800 border-amber-200"
-            }`}
-          >
-            Server .env SMTP: {envStatus?.configured ? `Set (${envStatus.host})` : "Not Set"}
-          </span>
         </div>
       </div>
 
@@ -679,7 +686,7 @@ export default function SmtpSettingsPanel({
                   required={form.enabled}
                   value={form.user}
                   onChange={(e) => setForm((p) => ({ ...p, user: e.target.value }))}
-                  placeholder="e.g. learningpoint0786@gmail.com"
+                  placeholder="e.g. yourname@gmail.com"
                   className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
                 />
               </div>
