@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -15,14 +15,22 @@ import {
   AlertTriangle,
   Building2,
   ArrowRight,
+  RefreshCw,
+  Eye,
+  Clock,
 } from "lucide-react";
 import {
   COMPLAINT_CATEGORIES,
   COMPLAINT_PRIORITIES,
+  COMPLAINT_STATUS_ORDER,
   ComplaintPriority,
+  ComplaintRecord,
   MongoliaEmployeeOption,
   StudentOption,
+  formatDateTime,
   formatEmployeeOptionLabel,
+  getPriorityBadgeClass,
+  getStatusBadgeClass,
 } from "@/lib/complaints/ui";
 import { employeeMatchesUniversity } from "@/lib/complaints/universityScope";
 
@@ -55,6 +63,10 @@ export default function RegisterComplaintPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [registeredComplaints, setRegisteredComplaints] = useState<ComplaintRecord[]>([]);
+  const [loadingComplaints, setLoadingComplaints] = useState(true);
+  const [listSearch, setListSearch] = useState("");
+  const [listStatus, setListStatus] = useState("All");
   const [createdResult, setCreatedResult] = useState<{
     _id: string;
     complaintId: string;
@@ -66,12 +78,34 @@ export default function RegisterComplaintPage() {
     };
   } | null>(null);
 
+  const loadRegisteredComplaints = useCallback(async () => {
+    setLoadingComplaints(true);
+    try {
+      const res = await fetch("/api/complaints", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setRegisteredComplaints(data.complaints || []);
+        }
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setLoadingComplaints(false);
+    }
+  }, []);
+
   useEffect(() => {
-    async function load() {
+    let active = true;
+    async function loadInitial() {
       try {
-        const res = await fetch("/api/complaints/helpers", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
+        const [helpersRes, listRes] = await Promise.all([
+          fetch("/api/complaints/helpers", { cache: "no-store" }),
+          fetch("/api/complaints", { cache: "no-store" }),
+        ]);
+        if (!active) return;
+        if (helpersRes.ok) {
+          const data = await helpersRes.json();
           if (data.success) {
             setStudents(data.students || []);
             setMongoliaEmployees(data.mongoliaEmployees || []);
@@ -80,14 +114,43 @@ export default function RegisterComplaintPage() {
             }
           }
         }
+        if (listRes.ok) {
+          const listData = await listRes.json();
+          if (listData.success) {
+            setRegisteredComplaints(listData.complaints || []);
+          }
+        }
       } catch {
         // Non-blocking
       } finally {
-        setLoadingHelpers(false);
+        if (active) {
+          setLoadingHelpers(false);
+          setLoadingComplaints(false);
+        }
       }
     }
-    load();
+    loadInitial();
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const filteredRegisteredComplaints = useMemo(() => {
+    const q = listSearch.trim().toLowerCase();
+    return registeredComplaints.filter((c) => {
+      if (listStatus !== "All" && c.status !== listStatus) return false;
+      if (!q) return true;
+      return (
+        c.complaintId.toLowerCase().includes(q) ||
+        c.studentName.toLowerCase().includes(q) ||
+        c.studentEmail.toLowerCase().includes(q) ||
+        c.studentPhone.toLowerCase().includes(q) ||
+        (c.studentUniversity || "").toLowerCase().includes(q) ||
+        c.subject.toLowerCase().includes(q) ||
+        (c.assignedTo?.name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [registeredComplaints, listSearch, listStatus]);
 
   const matchingEmployees = useMemo(() => {
     if (!studentUniversity.trim()) return mongoliaEmployees;
@@ -191,6 +254,7 @@ export default function RegisterComplaintPage() {
           emailNotifications: data.emailNotifications,
         });
         window.dispatchEvent(new Event("rare:complaints-updated"));
+        loadRegisteredComplaints();
       }
     } catch {
       setErrorMsg("Network error while registering complaint.");
@@ -673,6 +737,174 @@ export default function RegisterComplaintPage() {
           </button>
         </div>
       </form>
+
+      {/* ================================================================= */}
+      {/* All Registered Complaints List (Below Registration Form)          */}
+      {/* ================================================================= */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/50">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                All Registered Student Complaints
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-semibold tabular-nums">
+                {registeredComplaints.length}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Complete list of registered complaints, assigned overseas coordinators, and live resolution status.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[210px]">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={listSearch}
+                onChange={(e) => setListSearch(e.target.value)}
+                placeholder="Search ID, student, university..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-800"
+              />
+            </div>
+
+            <select
+              value={listStatus}
+              onChange={(e) => setListStatus(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800"
+            >
+              <option value="All">All Statuses</option>
+              {COMPLAINT_STATUS_ORDER.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={loadRegisteredComplaints}
+              disabled={loadingComplaints}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loadingComplaints ? "animate-spin" : ""}`}
+              />
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        {loadingComplaints ? (
+          <div className="p-10 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-slate-700" />
+            <span>Loading registered complaints...</span>
+          </div>
+        ) : filteredRegisteredComplaints.length === 0 ? (
+          <div className="p-10 text-center text-xs text-slate-500">
+            {registeredComplaints.length === 0
+              ? "No student complaints registered yet."
+              : "No complaints match your search or status filter."}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <tr>
+                  <th className="py-3 px-4">Complaint ID</th>
+                  <th className="py-3 px-4">Student &amp; University</th>
+                  <th className="py-3 px-4">Subject &amp; Category</th>
+                  <th className="py-3 px-4">Assigned Coordinator</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredRegisteredComplaints.map((c) => (
+                  <tr key={c._id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3.5 px-4 whitespace-nowrap align-top">
+                      <Link
+                        href={`/admin/complaints/${c._id}`}
+                        className="font-mono font-bold text-[#002147] hover:underline"
+                      >
+                        {c.complaintId}
+                      </Link>
+                      <div className="text-[10.5px] text-slate-400 flex items-center gap-1 mt-1">
+                        <Clock className="w-3 h-3" />
+                        <span>{formatDateTime(c.createdAt)}</span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 align-top">
+                      <div className="font-semibold text-slate-900">{c.studentName}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {c.studentEmail} • {c.studentPhone}
+                      </div>
+                      {(c.studentUniversity || c.studentCountry) && (
+                        <div className="text-[10.5px] text-slate-500 mt-0.5">
+                          {c.studentUniversity || "—"}
+                          {c.studentCountry ? ` (${c.studentCountry})` : ""}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 align-top max-w-[260px]">
+                      <div className="font-semibold text-slate-900 line-clamp-2">
+                        {c.subject}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-medium">
+                          {c.category}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded border text-[10px] font-semibold ${getPriorityBadgeClass(
+                            c.priority
+                          )}`}
+                        >
+                          {c.priority}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 align-top">
+                      {c.assignedTo ? (
+                        <div>
+                          <div className="font-semibold text-slate-800">
+                            {c.assignedTo.name}
+                          </div>
+                          <div className="text-[10.5px] text-slate-500">
+                            {c.assignedTo.email}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="inline-block px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10.5px] font-medium">
+                          Unassigned
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap align-top">
+                      <span
+                        className={`inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${getStatusBadgeClass(
+                          c.status
+                        )}`}
+                      >
+                        {c.status}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap text-right align-top">
+                      <Link
+                        href={`/admin/complaints/${c._id}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-slate-600" />
+                        <span>View</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

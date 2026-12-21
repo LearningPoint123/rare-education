@@ -27,7 +27,11 @@ export interface ComplaintUpdateItem {
 
 export interface ComplaintEmailLogItem {
   _id?: string;
-  event: "student_registered" | "employee_assigned" | "student_accepted";
+  event:
+    | "student_registered"
+    | "employee_assigned"
+    | "student_accepted"
+    | "student_status_updated";
   to: string;
   status: "sent" | "failed" | "skipped";
   messageId?: string;
