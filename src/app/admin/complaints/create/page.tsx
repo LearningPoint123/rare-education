@@ -18,6 +18,8 @@ import {
   RefreshCw,
   Eye,
   Clock,
+  Trash2,
+  X,
 } from "lucide-react";
 import {
   COMPLAINT_CATEGORIES,
@@ -67,6 +69,12 @@ export default function RegisterComplaintPage() {
   const [loadingComplaints, setLoadingComplaints] = useState(true);
   const [listSearch, setListSearch] = useState("");
   const [listStatus, setListStatus] = useState("All");
+  const [viewerRole, setViewerRole] = useState<string>("");
+  const [deleteTarget, setDeleteTarget] = useState<ComplaintRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [listNotice, setListNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
   const [createdResult, setCreatedResult] = useState<{
     _id: string;
     complaintId: string;
@@ -86,6 +94,7 @@ export default function RegisterComplaintPage() {
         const data = await res.json();
         if (data.success) {
           setRegisteredComplaints(data.complaints || []);
+          if (data.viewerRole) setViewerRole(data.viewerRole);
         }
       }
     } catch {
@@ -118,6 +127,7 @@ export default function RegisterComplaintPage() {
           const listData = await listRes.json();
           if (listData.success) {
             setRegisteredComplaints(listData.complaints || []);
+            if (listData.viewerRole) setViewerRole(listData.viewerRole);
           }
         }
       } catch {
@@ -260,6 +270,33 @@ export default function RegisterComplaintPage() {
       setErrorMsg("Network error while registering complaint.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDeleteComplaint = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setListNotice(null);
+    try {
+      const res = await fetch(`/api/complaints/${deleteTarget._id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setListNotice({ type: "err", text: data.error || "Failed to delete complaint." });
+      } else {
+        setListNotice({
+          type: "ok",
+          text: data.message || `Complaint ${deleteTarget.complaintId} deleted.`,
+        });
+        setDeleteTarget(null);
+        window.dispatchEvent(new Event("rare:complaints-updated"));
+        await loadRegisteredComplaints();
+      }
+    } catch {
+      setListNotice({ type: "err", text: "Network error deleting complaint." });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -796,6 +833,25 @@ export default function RegisterComplaintPage() {
           </div>
         </div>
 
+        {listNotice && (
+          <div
+            className={`mx-5 mt-4 p-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 ${
+              listNotice.type === "ok"
+                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                : "bg-rose-50 border-rose-200 text-rose-800"
+            }`}
+          >
+            <span>{listNotice.text}</span>
+            <button
+              type="button"
+              onClick={() => setListNotice(null)}
+              className="p-0.5 rounded hover:bg-black/5 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {loadingComplaints ? (
           <div className="p-10 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-slate-700" />
@@ -890,13 +946,25 @@ export default function RegisterComplaintPage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap text-right align-top">
-                      <Link
-                        href={`/admin/complaints/${c._id}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-slate-600" />
-                        <span>View</span>
-                      </Link>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <Link
+                          href={`/admin/complaints/${c._id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-800"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-slate-600" />
+                          <span>View</span>
+                        </Link>
+                        {viewerRole === "super_admin" && (
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(c)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -905,6 +973,72 @@ export default function RegisterComplaintPage() {
           </div>
         )}
       </div>
+
+      {/* Super Admin Delete Complaint Confirmation Modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-rose-600 text-white">
+              <div>
+                <h3 className="text-sm font-bold flex items-center gap-1.5">
+                  <Trash2 className="w-4 h-4" />
+                  <span>Delete Complaint</span>
+                </h3>
+                <p className="text-[11px] text-rose-100 font-mono">
+                  {deleteTarget.complaintId}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+                <p className="font-bold">
+                  Are you sure you want to permanently delete this complaint?
+                </p>
+                <p className="text-rose-800">
+                  Student: <span className="font-semibold">{deleteTarget.studentName}</span>
+                </p>
+                <p className="text-rose-800">Subject: {deleteTarget.subject}</p>
+                <p className="text-[11px] text-rose-700 pt-1">
+                  This will remove the complaint record, its progress history, and related notifications.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(null)}
+                  disabled={deleting}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={handleDeleteComplaint}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  {deleting ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>{deleting ? "Deleting..." : "Confirm Delete"}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
