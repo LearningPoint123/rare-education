@@ -115,6 +115,7 @@ export default function AdminLayoutShell({
     if (pathname === "/admin/letters/admission") return "Admission Letter Generation Engine";
     if (pathname === "/admin/letters/agreement") return "Partner Agreement & Authorization Letter Workflow";
     if (pathname === "/admin/letters") return "Letter Generation Workflows";
+    if (pathname === "/admin/medical-certificates") return "Medical Certificates & Lab Reports (6 Forms)";
     if (pathname === "/admin/reports") return "Reports & Document History";
     if (pathname === "/admin/complaints") return "India Support Desk Panel";
     if (pathname === "/admin/complaints/create") return "Register Student Complaint";
@@ -173,10 +174,10 @@ export default function AdminLayoutShell({
   return (
     <div className="min-h-screen bg-[#f8fafc] text-black admin-font-clear antialiased flex flex-col">
       <AdminSidebar />
-      <div className="md:pl-64 flex flex-col flex-1 min-h-screen bg-[#f8fafc]">
+      <div className="md:pl-64 flex flex-col flex-1 min-h-screen bg-[#f8fafc] print:pl-0 print:bg-white">
         {/* Warning banner if not authenticated in dev */}
         {isAuthenticated === false && (
-          <div className="bg-amber-400 text-slate-950 px-4 py-2 text-xs font-semibold flex items-center justify-between border-b border-amber-500 shadow-xs sticky top-0 z-30">
+          <div className="bg-amber-400 text-slate-950 px-4 py-2 text-xs font-semibold flex items-center justify-between border-b border-amber-500 shadow-xs sticky top-0 z-30 print:hidden">
             <div className="flex items-center space-x-2">
               <AlertTriangle className="w-4 h-4 text-slate-950 shrink-0" />
               <span>
@@ -194,7 +195,7 @@ export default function AdminLayoutShell({
         )}
 
         {/* Minimal Top Navbar */}
-        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between print:hidden">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="hidden sm:inline-flex items-center text-xs font-medium text-slate-400 shrink-0">
               {staffSource === "complaint_staff"
@@ -281,7 +282,7 @@ export default function AdminLayoutShell({
         </header>
 
         {/* Main Workspace Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 print:p-0 print:max-w-none print:space-y-0">
           {isAuthenticated === true && !canAccessPath(userRole, permissions, pathname) ? (
             <div className="bg-white rounded-3xl border border-rose-200 p-8 sm:p-12 text-center max-w-xl mx-auto my-8 shadow-sm space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">

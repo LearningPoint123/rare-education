@@ -80,15 +80,6 @@ const MENU_DATA: MenuItem[] = [
     ],
   },
   {
-    title: "Student Portal",
-    href: "/student/login",
-    children: [
-      { title: "Student Portal Login", href: "/student/login" },
-      { title: "University & Hostel Fees", href: "/student/fees" },
-      { title: "Download Admission Letters", href: "/student/letters" },
-    ],
-  },
-  {
     title: "Contact Us",
     href: "/contact",
   },
@@ -110,15 +101,17 @@ export default function OxfordMenuOverlay({
   // Navigation drilldown stack
   const [navHistory, setNavHistory] = useState<MenuItem[]>([]);
 
-  // Reset drilldown stack when menu opens or closes
+  // Reset drilldown stack asynchronously when menu opens or closes
   useEffect(() => {
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
     if (isOpen) {
-      setNavHistory([]);
+      resetTimer = setTimeout(() => setNavHistory([]), 0);
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "";
     }
     return () => {
+      if (resetTimer) clearTimeout(resetTimer);
       document.body.style.overflow = "";
     };
   }, [isOpen]);

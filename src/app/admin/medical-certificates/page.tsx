@@ -1,0 +1,1685 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FilePlus2,
+  Image as ImageIcon,
+  Loader2,
+  Printer,
+  RotateCcw,
+  Save,
+  Search,
+  Settings2,
+  Stethoscope,
+  Trash2,
+  Upload,
+  UserCheck,
+} from "lucide-react";
+import {
+  DEFAULT_CLINIC_CONFIG,
+  DEFAULT_FORMS_DATA,
+  DEFAULT_PATIENT_DATA,
+  MEDICAL_FORM_TABS,
+  MedicalClinicConfig,
+  MedicalFormKey,
+  MedicalFormsData,
+  MedicalPatientData,
+} from "@/lib/medicalCertificateDefaults";
+import { RenderSelectedMedicalForm } from "@/components/admin/medical/MedicalReportTemplates";
+
+interface StudentOption {
+  _id: string;
+  studentCode: string;
+  fullName: string;
+  fatherName: string;
+  dateOfBirth: string;
+  gender: string;
+  address: string;
+}
+
+interface SavedMedicalRecord {
+  _id: string;
+  packetCode: string;
+  studentId?: string;
+  patientName: string;
+  regNo?: string;
+  patient: MedicalPatientData;
+  formsData: MedicalFormsData;
+  createdBy?: string;
+  updatedAt?: string;
+}
+
+function computeAgeLabel(dobStr: string): string {
+  if (!dobStr) return "";
+  const parsed = new Date(dobStr);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const now = new Date();
+  let age = now.getFullYear() - parsed.getFullYear();
+  const m = now.getMonth() - parsed.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < parsed.getDate())) {
+    age -= 1;
+  }
+  return age >= 0 && age < 120 ? `${age} Years` : "";
+}
+
+function formatDobForDisplay(dobStr: string): string {
+  if (!dobStr) return "";
+  const isoMatch = dobStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoMatch) {
+    return `${isoMatch[3]}-${isoMatch[2]}-${isoMatch[1]}`;
+  }
+  return dobStr;
+}
+
+export default function AdminMedicalCertificatesPage() {
+  const [clinic, setClinic] = useState<MedicalClinicConfig>(DEFAULT_CLINIC_CONFIG);
+  const [patient, setPatient] = useState<MedicalPatientData>(DEFAULT_PATIENT_DATA);
+  const [formsData, setFormsData] = useState<MedicalFormsData>(DEFAULT_FORMS_DATA);
+  const [activeTab, setActiveTab] = useState<MedicalFormKey>("all");
+  const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
+  const [editingPacketCode, setEditingPacketCode] = useState<string>("");
+
+  const [records, setRecords] = useState<SavedMedicalRecord[]>([]);
+  const [students, setStudents] = useState<StudentOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [savingPacket, setSavingPacket] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [uploadingField, setUploadingField] = useState<"logo" | "stamp" | "signature" | null>(null);
+  const [showBrandingPanel, setShowBrandingPanel] = useState(true);
+  const [showFormResultsEditor, setShowFormResultsEditor] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const notify = useCallback((type: "success" | "error", text: string) => {
+    setToast({ type, text });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.text === text ? null : prev));
+    }, 4500);
+  }, []);
+
+  const fetchWorkspaceData = useCallback(async () => {
+    const res = await fetch("/api/admin/medical-certificates", { cache: "no-store" });
+    return res.json();
+  }, []);
+
+  const loadWorkspace = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await fetchWorkspaceData();
+      if (data.success) {
+        if (data.settings) setClinic({ ...DEFAULT_CLINIC_CONFIG, ...data.settings });
+        if (Array.isArray(data.records)) setRecords(data.records);
+        if (Array.isArray(data.students)) setStudents(data.students);
+      } else {
+        notify("error", data.error || "Failed to load medical certificates");
+      }
+    } catch {
+      notify("error", "Network error loading medical certificates workspace");
+    } finally {
+      setLoading(false);
+    }
+  }, [fetchWorkspaceData, notify]);
+
+  useEffect(() => {
+    let active = true;
+    fetchWorkspaceData()
+      .then((data) => {
+        if (!active) return;
+        if (data.success) {
+          if (data.settings) setClinic({ ...DEFAULT_CLINIC_CONFIG, ...data.settings });
+          if (Array.isArray(data.records)) {
+            setRecords(data.records);
+            if (data.records.length > 0) {
+              const latest = data.records[0] as SavedMedicalRecord;
+              setEditingRecordId(latest._id);
+              setEditingPacketCode(latest.packetCode || "");
+              setPatient({ ...DEFAULT_PATIENT_DATA, ...(latest.patient || {}) });
+              setFormsData({ ...DEFAULT_FORMS_DATA, ...(latest.formsData || {}) });
+            }
+          }
+          if (Array.isArray(data.students)) setStudents(data.students);
+        } else {
+          notify("error", data.error || "Failed to load medical certificates");
+        }
+      })
+      .catch(() => {
+        if (active) notify("error", "Network error loading medical certificates workspace");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchWorkspaceData, notify]);
+
+  const handleUploadAsset = async (
+    file: File,
+    target: "logo" | "stamp" | "signature"
+  ) => {
+    setUploadingField(target);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "medical_certificates");
+
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      const uploadedUrl = data.url || data.secure_url || data.imageUrl;
+
+      if (!res.ok || !uploadedUrl) {
+        throw new Error(data.error || "Upload failed");
+      }
+
+      setClinic((prev) => {
+        if (target === "logo") {
+          return { ...prev, logoUrl: uploadedUrl, logoMode: "custom" };
+        }
+        if (target === "stamp") {
+          return { ...prev, stampImageUrl: uploadedUrl };
+        }
+        return { ...prev, signatureImageUrl: uploadedUrl };
+      });
+      notify(
+        "success",
+        `${target === "logo" ? "Form Logo" : target === "stamp" ? "Lab Stamp" : "Doctor Signature"} uploaded — click "Save Branding" to persist across sessions.`
+      );
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Failed to upload image");
+    } finally {
+      setUploadingField(null);
+    }
+  };
+
+  const handleSaveClinicSettings = async () => {
+    setSavingSettings(true);
+    try {
+      const res = await fetch("/api/admin/medical-certificates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_settings",
+          settings: clinic,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to save shared branding");
+      }
+      if (data.settings) setClinic(data.settings);
+      notify("success", "Shared logo, clinic address, stamp & doctor details saved for all 6 forms!");
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Failed to save settings");
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleSavePacket = async (asNew = false): Promise<boolean> => {
+    if (!patient.patientName.trim()) {
+      notify("error", "Please enter Patient / Student Name first");
+      return false;
+    }
+    setSavingPacket(true);
+    try {
+      const res = await fetch("/api/admin/medical-certificates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          _id: asNew ? undefined : editingRecordId || undefined,
+          patient,
+          formsData,
+          clinicSnapshot: clinic,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to save medical certificate packet");
+      }
+      if (data.data?._id) {
+        setEditingRecordId(data.data._id);
+        setEditingPacketCode(data.data.packetCode || "");
+      }
+      notify("success", data.message || "6-Form Medical Certificate packet saved!");
+      await loadWorkspace();
+      return true;
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Save failed");
+      return false;
+    } finally {
+      setSavingPacket(false);
+    }
+  };
+
+  const handleLoadRecord = (rec: SavedMedicalRecord) => {
+    setEditingRecordId(rec._id);
+    setEditingPacketCode(rec.packetCode);
+    setPatient({ ...DEFAULT_PATIENT_DATA, ...(rec.patient || {}) });
+    setFormsData({ ...DEFAULT_FORMS_DATA, ...(rec.formsData || {}) });
+    notify("success", `Loaded ${rec.packetCode} (${rec.patientName}) into all 6 forms`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDeleteRecord = async (rec: SavedMedicalRecord) => {
+    if (!window.confirm(`Delete saved packet ${rec.packetCode} for ${rec.patientName}?`)) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/admin/medical-certificates/${rec._id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Delete failed");
+      }
+      if (editingRecordId === rec._id) {
+        setEditingRecordId(null);
+        setEditingPacketCode("");
+      }
+      notify("success", `Deleted ${rec.packetCode}`);
+      setRecords((prev) => prev.filter((r) => r._id !== rec._id));
+      setSelectedIds((prev) => prev.filter((id) => id !== rec._id));
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Delete failed");
+    }
+  };
+
+  const handleResetPatientAndForms = () => {
+    setEditingRecordId(null);
+    setEditingPacketCode("");
+    setPatient(DEFAULT_PATIENT_DATA);
+    setFormsData(DEFAULT_FORMS_DATA);
+    notify("success", "Reset patient & 6 form fields to default template values");
+  };
+
+  const handleSelectStudentAutofill = (studentId: string) => {
+    if (!studentId) return;
+    const stu = students.find((s) => s._id === studentId);
+    if (!stu) return;
+    const ageLabel = computeAgeLabel(stu.dateOfBirth);
+    const dobFormatted = formatDobForDisplay(stu.dateOfBirth);
+
+    setPatient((prev) => ({
+      ...prev,
+      studentId: stu._id,
+      patientName: stu.fullName.toUpperCase(),
+      fatherName: stu.fatherName ? stu.fatherName.toUpperCase() : prev.fatherName,
+      residentialAddress: stu.address || prev.residentialAddress,
+      dateOfBirth: dobFormatted || prev.dateOfBirth,
+      age: ageLabel || prev.age,
+      sex: stu.gender || prev.sex,
+      regNo: stu.studentCode || prev.regNo,
+      uhid: stu.studentCode ? `UHID-${stu.studentCode}` : prev.uhid,
+      ageAndDobOverride: "",
+    }));
+    notify("success", `Synced student "${stu.fullName}" across all 6 forms`);
+  };
+
+  const getPdfFilenameTitle = useCallback(
+    (targetTab: MedicalFormKey, nameOverride?: string) => {
+      const tabMeta = MEDICAL_FORM_TABS.find((t) => t.key === targetTab);
+      const baseReportName =
+        targetTab === "all"
+          ? "Medical Certificates (All 6 Reports)"
+          : tabMeta?.fullTitle || "Medical Certificate";
+      const safeName = (nameOverride ?? patient.patientName ?? "")
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, "-");
+      const rawTitle = safeName ? `${baseReportName} - ${safeName}` : baseReportName;
+      return rawTitle.replace(/[\\/:*?"<>|]+/g, "-");
+    },
+    [patient.patientName]
+  );
+
+  useEffect(() => {
+    let savedOriginalTitle = "";
+    const handleBeforePrint = () => {
+      savedOriginalTitle = document.title;
+      document.title = getPdfFilenameTitle(activeTab);
+    };
+    const handleAfterPrint = () => {
+      if (savedOriginalTitle) {
+        document.title = savedOriginalTitle;
+        savedOriginalTitle = "";
+      }
+    };
+    window.addEventListener("beforeprint", handleBeforePrint);
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", handleBeforePrint);
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [activeTab, getPdfFilenameTitle]);
+
+  const handlePrintTarget = useCallback(
+    (targetTab: MedicalFormKey) => {
+      const runPrint = () => {
+        const prevTitle = document.title;
+        document.title = getPdfFilenameTitle(targetTab);
+        window.print();
+        window.setTimeout(() => {
+          document.title = prevTitle;
+        }, 500);
+      };
+
+      if (activeTab !== targetTab) {
+        setActiveTab(targetTab);
+        window.setTimeout(runPrint, 150);
+      } else {
+        runPrint();
+      }
+    },
+    [activeTab, getPdfFilenameTitle]
+  );
+
+  const handlePrintAllSix = () => {
+    handlePrintTarget("all");
+  };
+
+  const filteredRecords = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    if (!q) return records;
+    return records.filter(
+      (r) =>
+        r.patientName?.toLowerCase().includes(q) ||
+        r.packetCode?.toLowerCase().includes(q) ||
+        r.regNo?.toLowerCase().includes(q)
+    );
+  }, [records, historySearch]);
+
+  const toggleSelectRecord = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const allFilteredSelected =
+    filteredRecords.length > 0 &&
+    filteredRecords.every((rec) => selectedIds.includes(rec._id));
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredRecords.map((r) => r._id));
+      setSelectedIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+    } else {
+      const merged = new Set([...selectedIds, ...filteredRecords.map((r) => r._id)]);
+      setSelectedIds(Array.from(merged));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (
+      !window.confirm(
+        `Delete ${selectedIds.length} selected medical certificate packet(s)? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    setBulkDeleting(true);
+    try {
+      const res = await fetch("/api/admin/medical-certificates", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Bulk delete failed");
+      }
+      const deletedSet = new Set(selectedIds);
+      setRecords((prev) => prev.filter((r) => !deletedSet.has(r._id)));
+      if (editingRecordId && deletedSet.has(editingRecordId)) {
+        setEditingRecordId(null);
+        setEditingPacketCode("");
+      }
+      setSelectedIds([]);
+      notify("success", data.message || `Deleted ${deletedSet.size} packet(s)`);
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Bulk delete failed");
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const updatePatientField = <K extends keyof MedicalPatientData>(
+    key: K,
+    value: MedicalPatientData[K]
+  ) => {
+    setPatient((prev) => ({
+      ...prev,
+      [key]: value,
+      ...(key === "age" || key === "dateOfBirth" ? { ageAndDobOverride: "" } : {}),
+    }));
+  };
+
+  return (
+    <div className="space-y-6 print:space-y-0">
+      {/* Global Print Rules for Crisp A4 Multi-Page Output */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 0;
+          }
+          body {
+            background: #ffffff !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+          .medical-sheet-container {
+            page-break-after: always;
+            break-after: page;
+          }
+          .medical-sheet-container:last-child {
+            page-break-after: auto;
+            break-after: auto;
+          }
+          .medical-a4-page {
+            width: 210mm !important;
+            min-height: 296mm !important;
+            margin: 0 auto !important;
+            box-shadow: none !important;
+            border: none !important;
+          }
+        }
+      `}</style>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 print:hidden ${
+            toast.type === "success"
+              ? "bg-emerald-950 text-emerald-100 border-emerald-700"
+              : "bg-rose-950 text-rose-100 border-rose-700"
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{toast.text}</span>
+        </div>
+      )}
+
+      {/* ============================================================
+          TOP HEADER BAR (Hidden in Print)
+          ============================================================ */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs print:hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-semibold">
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>6-Form Medical &amp; Serology Certificate Suite</span>
+              {editingPacketCode && (
+                <span className="ml-1 px-1.5 py-0.5 rounded bg-teal-700 text-white font-mono text-[10px]">
+                  {editingPacketCode}
+                </span>
+              )}
+            </div>
+            <h1 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">
+              Medical Certificates &amp; Laboratory Reports (6 Forms Sync)
+            </h1>
+            <p className="text-xs text-slate-500 max-w-2xl">
+              Edit patient details or clinic logo in <strong>one place</strong> — all 6 printable A4 forms (Medical Fitness Certificate, Hepatitis B, Hepatitis C, HIV 1 &amp; 2, Syphilis VDRL, Tuberculosis QFT) update automatically.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowBrandingPanel((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                showBrandingPanel
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+              }`}
+            >
+              <Settings2 className="w-3.5 h-3.5" />
+              <span>Logo &amp; Clinic Branding</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleResetPatientAndForms}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+              title="Start Fresh / Reset Fields"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>New / Reset</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSavePacket(false)}
+              disabled={savingPacket}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+            >
+              {savingPacket ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              <span>Save Details</span>
+            </button>
+
+            {activeTab !== "all" && (
+              <button
+                type="button"
+                onClick={() => handlePrintTarget(activeTab)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white shadow-xs transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print This Form</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handlePrintAllSix}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print All 6 Forms (PDF)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ============================================================
+          SHARED CLINIC LOGO, DOCTOR & STAMP SETTINGS PANEL
+          ============================================================ */}
+      {showBrandingPanel && (
+        <div className="bg-white rounded-2xl border border-blue-200 p-5 sm:p-6 shadow-xs space-y-5 print:hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
+                <Building2 className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Global Clinic Name, Address, Logo &amp; Doctor (Same Across All 6 Forms)
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Change Clinic Name, Address, Form Logo, Doctor or Stamp here — updates all 6 forms identically and saves permanently in database.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleSaveClinicSettings}
+              disabled={savingSettings}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white cursor-pointer shrink-0"
+            >
+              {savingSettings ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              <span>Save Branding to All 6 Forms</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Logo Controls */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
+                  Form Header Logo
+                </span>
+                <select
+                  value={clinic.logoMode}
+                  onChange={(e) =>
+                    setClinic((prev) => ({
+                      ...prev,
+                      logoMode: e.target.value === "custom" ? "custom" : "cross",
+                    }))
+                  }
+                  className="text-[11px] px-2 py-1 rounded-lg border border-slate-300 bg-white font-medium"
+                >
+                  <option value="cross">Default Cross Emblem</option>
+                  <option value="custom">Custom Uploaded Logo</option>
+                </select>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer">
+                  {uploadingField === "logo" ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  <span>Upload Logo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadAsset(f, "logo");
+                    }}
+                  />
+                </label>
+                {clinic.logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setClinic((prev) => ({ ...prev, logoUrl: "", logoMode: "cross" }))
+                    }
+                    className="text-[11px] text-rose-600 hover:underline font-medium cursor-pointer"
+                  >
+                    Remove Logo
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Or Logo Image URL
+                </label>
+                <input
+                  type="text"
+                  value={clinic.logoUrl}
+                  onChange={(e) =>
+                    setClinic((prev) => ({
+                      ...prev,
+                      logoUrl: e.target.value,
+                      logoMode: e.target.value.trim() ? "custom" : prev.logoMode,
+                    }))
+                  }
+                  placeholder="/uploads/medical_certificates/logo.png"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                />
+              </div>
+
+              {clinic.logoMode === "custom" && clinic.logoUrl && (
+                <div className="p-2 bg-white rounded-lg border border-slate-200 inline-flex items-center gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={clinic.logoUrl}
+                    alt="Preview"
+                    className="h-10 w-10 object-contain"
+                  />
+                  <span className="text-[11px] text-emerald-700 font-medium">
+                    Active on all 6 forms
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Clinic Name & Address */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-semibold text-slate-800">
+                  Clinic Name &amp; Address (All 6 Forms)
+                </div>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                  Global Sync
+                </span>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Clinic Name
+                </label>
+                <input
+                  type="text"
+                  value={clinic.clinicName}
+                  onChange={(e) => setClinic((prev) => ({ ...prev, clinicName: e.target.value }))}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Address Line 1
+                </label>
+                <input
+                  type="text"
+                  value={clinic.clinicAddressLine1}
+                  onChange={(e) =>
+                    setClinic((prev) => ({ ...prev, clinicAddressLine1: e.target.value }))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Address Line 2
+                </label>
+                <input
+                  type="text"
+                  value={clinic.clinicAddressLine2}
+                  onChange={(e) =>
+                    setClinic((prev) => ({ ...prev, clinicAddressLine2: e.target.value }))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                />
+              </div>
+            </div>
+
+            {/* Doctor, Stamp & Signature */}
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+              <div className="text-xs font-semibold text-slate-800">
+                Doctor Signatory &amp; Stamp
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Doctor Name
+                  </label>
+                  <input
+                    type="text"
+                    value={clinic.doctorName}
+                    onChange={(e) => setClinic((prev) => ({ ...prev, doctorName: e.target.value }))}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Qualification
+                  </label>
+                  <input
+                    type="text"
+                    value={clinic.doctorQualification}
+                    onChange={(e) =>
+                      setClinic((prev) => ({ ...prev, doctorQualification: e.target.value }))
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Circular Stamp Title
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={clinic.stampCircleTitle}
+                    onChange={(e) =>
+                      setClinic((prev) => ({ ...prev, stampCircleTitle: e.target.value }))
+                    }
+                    className="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Stamp Subtitle
+                  </label>
+                  <input
+                    type="text"
+                    value={clinic.stampCircleSubtitle}
+                    onChange={(e) =>
+                      setClinic((prev) => ({ ...prev, stampCircleSubtitle: e.target.value }))
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px]"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-medium cursor-pointer">
+                  {uploadingField === "stamp" ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Upload className="w-3 h-3" />
+                  )}
+                  <span>Stamp Image</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadAsset(f, "stamp");
+                    }}
+                  />
+                </label>
+                {clinic.stampImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setClinic((prev) => ({ ...prev, stampImageUrl: "" }))}
+                    className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Use CSS Stamp
+                  </button>
+                )}
+
+                <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-medium cursor-pointer">
+                  {uploadingField === "signature" ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <Upload className="w-3 h-3" />
+                  )}
+                  <span>Signature Image</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) handleUploadAsset(f, "signature");
+                    }}
+                  />
+                </label>
+                {clinic.signatureImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setClinic((prev) => ({ ...prev, signatureImageUrl: "" }))}
+                    className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Clear Sign
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================
+          1-PLACE SHARED PATIENT DETAILS EDITOR (Updates All 6 Forms)
+          ============================================================ */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4 print:hidden">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              1-Place Patient &amp; Report Header (Syncs Across All 6 Forms Live)
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Change Name, Reg. Date, Reg. No, Sample Type, Age / Sex, Print Date, or Centre once — all 6 reports update instantly.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 min-w-[260px]">
+            <UserCheck className="w-4 h-4 text-teal-600 shrink-0" />
+            <select
+              defaultValue=""
+              onChange={(e) => handleSelectStudentAutofill(e.target.value)}
+              className="w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-700"
+            >
+              <option value="">Auto-fill from Registered Student (Optional)...</option>
+              {students.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.fullName} {s.studentCode ? `(${s.studentCode})` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Name (All 6 Forms) *
+            </label>
+            <input
+              type="text"
+              value={patient.patientName}
+              onChange={(e) => updatePatientField("patientName", e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Reg. Date (5 Lab Forms)
+            </label>
+            <input
+              type="text"
+              value={patient.regDate}
+              onChange={(e) => updatePatientField("regDate", e.target.value)}
+              placeholder="25-9-2026"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Sample Collection Date
+            </label>
+            <input
+              type="text"
+              value={patient.sampleCollectionDate}
+              onChange={(e) => updatePatientField("sampleCollectionDate", e.target.value)}
+              placeholder="25-9-2026"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Print Date
+            </label>
+            <input
+              type="text"
+              value={patient.printDate}
+              onChange={(e) => updatePatientField("printDate", e.target.value)}
+              placeholder="10-10-2026 4:00"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Reg. No (5 Lab Forms)
+            </label>
+            <input
+              type="text"
+              value={patient.regNo}
+              onChange={(e) => updatePatientField("regNo", e.target.value)}
+              placeholder="1013176963"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Ref By
+            </label>
+            <input
+              type="text"
+              value={patient.refBy}
+              onChange={(e) => updatePatientField("refBy", e.target.value)}
+              placeholder="SELF"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Sample Type
+            </label>
+            <input
+              type="text"
+              value={patient.sampleType}
+              onChange={(e) => updatePatientField("sampleType", e.target.value)}
+              placeholder="Serum"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Reg. Centre
+            </label>
+            <input
+              type="text"
+              value={patient.regCentre}
+              onChange={(e) => updatePatientField("regCentre", e.target.value)}
+              placeholder="Thyagaraya Nagar"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Age
+            </label>
+            <input
+              type="text"
+              value={patient.age}
+              onChange={(e) => updatePatientField("age", e.target.value)}
+              placeholder="18 Years"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Sex
+            </label>
+            <select
+              value={patient.sex}
+              onChange={(e) => updatePatientField("sex", e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs"
+            >
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Date of Birth (Cert #1)
+            </label>
+            <input
+              type="text"
+              value={patient.dateOfBirth}
+              onChange={(e) => updatePatientField("dateOfBirth", e.target.value)}
+              placeholder="12-05-2008"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              UHID (Cert #1)
+            </label>
+            <input
+              type="text"
+              value={patient.uhid}
+              onChange={(e) => updatePatientField("uhid", e.target.value)}
+              placeholder="UHID-1013176963"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Father&apos;s Name (Medical Certificate #1)
+            </label>
+            <input
+              type="text"
+              value={patient.fatherName}
+              onChange={(e) => updatePatientField("fatherName", e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Residential Address (Medical Certificate #1)
+            </label>
+            <textarea
+              rows={2}
+              value={patient.residentialAddress}
+              onChange={(e) => updatePatientField("residentialAddress", e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              Vaccination Administered (Cert #1 — Row 6)
+            </label>
+            <textarea
+              rows={3}
+              value={formsData.medicalCertificate.vaccinationAdministered}
+              onChange={(e) =>
+                setFormsData((prev) => ({
+                  ...prev,
+                  medicalCertificate: {
+                    ...prev.medicalCertificate,
+                    vaccinationAdministered: e.target.value,
+                  },
+                }))
+              }
+              placeholder={"MMR\nCOVID 19\nCHICKEN POX"}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+              BP, Pulse Rate and SPO2 (Cert #1 — Row 7)
+            </label>
+            <textarea
+              rows={3}
+              value={formsData.medicalCertificate.vitals}
+              onChange={(e) =>
+                setFormsData((prev) => ({
+                  ...prev,
+                  medicalCertificate: {
+                    ...prev.medicalCertificate,
+                    vitals: e.target.value,
+                  },
+                }))
+              }
+              placeholder={"BP-100/70mmHg\nPULSE RATE - 80/mt\nSPO2-98%"}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+            />
+          </div>
+        </div>
+
+        {/* Direct Save Action Bar inside 1-Place Patient & Report Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div className="flex items-center gap-2 text-xs">
+            {editingPacketCode ? (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Saved Record: <span className="font-mono">{editingPacketCode}</span>
+              </span>
+            ) : (
+              <span className="text-slate-500">
+                Fill details above and click <strong>Save Details</strong> to store &amp; update across all 6 forms.
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSavePacket(false)}
+              disabled={savingPacket}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+            >
+              {savingPacket ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              <span>Save Details</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await handleSavePacket(false);
+                if (ok) handlePrintAllSix();
+              }}
+              disabled={savingPacket}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Save &amp; Print All 6</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Collapsible Individual Test Values Editor */}
+        <div className="pt-2 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => setShowFormResultsEditor((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-800 cursor-pointer"
+          >
+            {showFormResultsEditor ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+            <span>
+              Edit Individual Test Results &amp; Certificate Clauses (Optional)
+            </span>
+          </button>
+
+          {showFormResultsEditor && (
+            <>
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* 1. HIV 1 & 2 */}
+              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+                <div className="text-xs font-bold text-slate-800">1. HIV 1 &amp; 2</div>
+                {formsData.hivAids.rows.map((r, idx) => (
+                  <div key={idx} className="grid grid-cols-2 gap-1.5">
+                    <input
+                      type="text"
+                      value={r.test}
+                      onChange={(e) => {
+                        const nextRows = [...formsData.hivAids.rows];
+                        nextRows[idx] = { ...nextRows[idx], test: e.target.value };
+                        setFormsData((prev) => ({
+                          ...prev,
+                          hivAids: { ...prev.hivAids, rows: nextRows },
+                        }));
+                      }}
+                      className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      value={r.value}
+                      onChange={(e) => {
+                        const nextRows = [...formsData.hivAids.rows];
+                        nextRows[idx] = { ...nextRows[idx], value: e.target.value };
+                        setFormsData((prev) => ({
+                          ...prev,
+                          hivAids: { ...prev.hivAids, rows: nextRows },
+                        }));
+                      }}
+                      className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-medium"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* 2. Hepatitis B */}
+              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+                <div className="text-xs font-bold text-slate-800">2. Hepatitis B (HBSAG)</div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 mb-0.5">Result Value</label>
+                  <input
+                    type="text"
+                    value={formsData.hepatitisB.value}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        hepatitisB: { ...prev.hepatitisB, value: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Unit (optional)"
+                    value={formsData.hepatitisB.unit}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        hepatitisB: { ...prev.hepatitisB, unit: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Reference (optional)"
+                    value={formsData.hepatitisB.reference}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        hepatitisB: { ...prev.hepatitisB, reference: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* 3. Hepatitis C */}
+              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+                <div className="text-xs font-bold text-slate-800">3. Hepatitis C (HCV)</div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 mb-0.5">Result Value</label>
+                  <input
+                    type="text"
+                    value={formsData.hepatitisC.value}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        hepatitisC: { ...prev.hepatitisC, value: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Unit (optional)"
+                    value={formsData.hepatitisC.unit}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        hepatitisC: { ...prev.hepatitisC, unit: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Reference (optional)"
+                    value={formsData.hepatitisC.reference}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        hepatitisC: { ...prev.hepatitisC, reference: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* 4. Syphilis (VDRL) */}
+              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+                <div className="text-xs font-bold text-slate-800">4. Syphilis (VDRL)</div>
+                <div>
+                  <label className="block text-[11px] text-slate-600 mb-0.5">Result Value</label>
+                  <input
+                    type="text"
+                    value={formsData.syphilis.value}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        syphilis: { ...prev.syphilis, value: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Unit (optional)"
+                    value={formsData.syphilis.unit}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        syphilis: { ...prev.syphilis, unit: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Reference (optional)"
+                    value={formsData.syphilis.reference}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        syphilis: { ...prev.syphilis, reference: e.target.value },
+                      }))
+                    }
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* 5. Tuberculosis (QFT) */}
+              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+                <div className="text-xs font-bold text-slate-800">5. Tuberculosis (QFT)</div>
+                {formsData.tuberculosis.rows.map((r, idx) => (
+                  <div key={idx} className="grid grid-cols-3 gap-1.5">
+                    <input
+                      type="text"
+                      value={r.test}
+                      onChange={(e) => {
+                        const nextRows = [...formsData.tuberculosis.rows];
+                        nextRows[idx] = { ...nextRows[idx], test: e.target.value };
+                        setFormsData((prev) => ({
+                          ...prev,
+                          tuberculosis: { ...prev.tuberculosis, rows: nextRows },
+                        }));
+                      }}
+                      className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]"
+                    />
+                    <input
+                      type="text"
+                      value={r.value}
+                      onChange={(e) => {
+                        const nextRows = [...formsData.tuberculosis.rows];
+                        nextRows[idx] = { ...nextRows[idx], value: e.target.value };
+                        setFormsData((prev) => ({
+                          ...prev,
+                          tuberculosis: { ...prev.tuberculosis, rows: nextRows },
+                        }));
+                      }}
+                      className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-medium"
+                    />
+                    <input
+                      type="text"
+                      value={r.unit}
+                      placeholder="Unit"
+                      onChange={(e) => {
+                        const nextRows = [...formsData.tuberculosis.rows];
+                        nextRows[idx] = { ...nextRows[idx], unit: e.target.value };
+                        setFormsData((prev) => ({
+                          ...prev,
+                          tuberculosis: { ...prev.tuberculosis, rows: nextRows },
+                        }));
+                      }}
+                      className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* 6. Medical Fitness Certificate */}
+              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+                <div className="text-xs font-bold text-slate-800">
+                  6. Medical Fitness Certificate Clauses (1–6)
+                </div>
+                <textarea
+                  rows={6}
+                  value={formsData.medicalCertificate.clauses.join("\n")}
+                  onChange={(e) =>
+                    setFormsData((prev) => ({
+                      ...prev,
+                      medicalCertificate: {
+                        ...prev.medicalCertificate,
+                        clauses: e.target.value.split("\n"),
+                      },
+                    }))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] leading-relaxed"
+                />
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <span className="text-[11px] text-slate-500">
+                Changes above update the 6 forms live — click Save to store them with this packet.
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSavePacket(false)}
+                disabled={savingPacket}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+              >
+                {savingPacket ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>Save Details</span>
+              </button>
+            </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* ============================================================
+          6-FORM SWITCHER TABS (Hidden in Print)
+          ============================================================ */}
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
+        {MEDICAL_FORM_TABS.map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                isActive
+                  ? "bg-[#002147] text-white border-[#002147] shadow-xs"
+                  : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
+              }`}
+            >
+              {tab.shortLabel}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ============================================================
+          A4 PRINTABLE PREVIEW SHEET(S)
+          ============================================================ */}
+      <div className="bg-slate-200/75 rounded-2xl border border-slate-300 p-4 sm:p-8 overflow-x-auto print:bg-white print:border-0 print:p-0 print:rounded-none print:overflow-visible">
+        <div className="flex flex-col items-center gap-8 print:gap-0 print:block">
+          {MEDICAL_FORM_TABS.filter(
+            (tab): tab is { key: Exclude<MedicalFormKey, "all">; shortLabel: string; fullTitle: string } =>
+              tab.key !== "all" && (activeTab === "all" || activeTab === tab.key)
+          ).map((sheet, idx) => {
+            const pageNum =
+              MEDICAL_FORM_TABS.findIndex((t) => t.key === sheet.key);
+            return (
+              <div
+                key={sheet.key}
+                className="medical-sheet-container flex flex-col items-center gap-2 print:block"
+              >
+                {/* Separate External Report Title Header Above Each A4 Page (Hidden in Print) */}
+                <div className="w-[210mm] max-w-full flex items-center justify-between gap-3 px-4 py-2 rounded-xl bg-[#002147] text-white shadow-sm print:hidden">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="px-2 py-0.5 rounded-md bg-white/15 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                      Page {pageNum > 0 ? pageNum : idx + 1} / 6
+                    </span>
+                    <span className="text-xs sm:text-sm font-semibold truncate">
+                      {sheet.fullTitle}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="hidden sm:inline text-[11px] text-slate-300 truncate max-w-[180px]">
+                      {patient.patientName || "—"}
+                    </span>
+                    {activeTab === "all" ? (
+                      <button
+                        type="button"
+                        onClick={() => handlePrintTarget(sheet.key)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition-colors cursor-pointer"
+                      >
+                        <Printer className="w-3 h-3" />
+                        <span>Print Page</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handlePrintTarget(sheet.key)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition-colors cursor-pointer"
+                      >
+                        <Printer className="w-3 h-3" />
+                        <span>Print This Page</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Official A4 Sheet */}
+                <div className="shadow-xl ring-1 ring-black/10 print:shadow-none print:ring-0">
+                  <RenderSelectedMedicalForm
+                    formKey={sheet.key}
+                    clinic={clinic}
+                    patient={patient}
+                    formsData={formsData}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ============================================================
+          SAVED MEDICAL CERTIFICATE PACKETS HISTORY (Hidden in Print)
+          ============================================================ */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4 print:hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              Saved 6-Form Medical Certificate Packets ({records.length})
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Reload any previously saved student medical packet to edit, reprint all 6 pages, or remove.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedIds.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                disabled={bulkDeleting}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+              >
+                {bulkDeleting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5" />
+                )}
+                <span>Delete Selected ({selectedIds.length})</span>
+              </button>
+            )}
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={historySearch}
+                onChange={(e) => setHistorySearch(e.target.value)}
+                placeholder="Search name, Reg. No, MED code..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs"
+              />
+            </div>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="py-8 flex items-center justify-center text-xs text-slate-500 gap-2">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Loading saved records...</span>
+          </div>
+        ) : filteredRecords.length === 0 ? (
+          <div className="py-8 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+            <FilePlus2 className="w-6 h-6 text-slate-400 mx-auto mb-1.5" />
+            No saved medical packets yet. Click <strong>Save Packet</strong> above to store a student&apos;s 6-form packet.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 text-[11px] uppercase">
+                  <th className="py-2.5 px-3 w-10">
+                    <input
+                      type="checkbox"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAllFiltered}
+                      aria-label="Select all visible packets"
+                      className="w-3.5 h-3.5 rounded border-slate-300 accent-teal-600 cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-2.5 px-3 font-semibold">Packet Code</th>
+                  <th className="py-2.5 px-3 font-semibold">Patient / Student Name</th>
+                  <th className="py-2.5 px-3 font-semibold">Reg. No</th>
+                  <th className="py-2.5 px-3 font-semibold">Reg. Date / Centre</th>
+                  <th className="py-2.5 px-3 font-semibold">Created By</th>
+                  <th className="py-2.5 px-3 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredRecords.map((rec) => {
+                  const isSelected = selectedIds.includes(rec._id);
+                  return (
+                  <tr key={rec._id} className={isSelected ? "bg-rose-50/40" : "hover:bg-slate-50/80"}>
+                    <td className="py-2.5 px-3">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectRecord(rec._id)}
+                        aria-label={`Select ${rec.packetCode}`}
+                        className="w-3.5 h-3.5 rounded border-slate-300 accent-teal-600 cursor-pointer"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3 font-mono font-semibold text-teal-700">
+                      {rec.packetCode}
+                    </td>
+                    <td className="py-2.5 px-3 font-semibold text-slate-900">
+                      {rec.patientName}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600">{rec.regNo || "—"}</td>
+                    <td className="py-2.5 px-3 text-slate-600">
+                      {rec.patient?.regDate || "—"} • {rec.patient?.regCentre || "—"}
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-500">{rec.createdBy || "Admin"}</td>
+                    <td className="py-2.5 px-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleLoadRecord(rec)}
+                          className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-[11px] cursor-pointer"
+                        >
+                          Load &amp; Print
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRecord(rec)}
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                          title="Delete packet"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

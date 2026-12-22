@@ -52,6 +52,7 @@ import {
   MessageSquareWarning,
   UserCheck,
   Mail,
+  Stethoscope,
 } from "lucide-react";
 import { hasPermission } from "@/lib/permissions";
 
@@ -226,7 +227,7 @@ export default function AdminSidebar() {
   return (
     <>
       {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-40 bg-[#09090b] border-b border-[#27272a] px-4 h-16 flex items-center justify-between">
+      <header className="md:hidden sticky top-0 z-40 bg-[#09090b] border-b border-[#27272a] px-4 h-16 flex items-center justify-between print:hidden">
         <Link href={homeHref} className="flex items-center space-x-2">
           <div className="bg-white rounded-md px-2 py-1 flex items-center justify-center">
             <Image
@@ -258,7 +259,7 @@ export default function AdminSidebar() {
 
       {/* Dark Sidebar matching exact Laravel images */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#09090b] border-r border-[#27272a] flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#09090b] border-r border-[#27272a] flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 print:hidden ${
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -801,6 +802,26 @@ export default function AdminSidebar() {
                         </div>
                       </Link>
                     </>
+                  )}
+
+                  {can("medical_certificates") && (
+                    <Link
+                      href="/admin/medical-certificates"
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
+                        pathname === "/admin/medical-certificates"
+                          ? "bg-[#2563eb] text-white font-medium"
+                          : "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Stethoscope className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                        <span>Medical Certificates</span>
+                      </div>
+                      <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30">
+                        6 Forms
+                      </span>
+                    </Link>
                   )}
 
                   {/* 4. University Fee Structures & Direct Fee Approval Hub */}

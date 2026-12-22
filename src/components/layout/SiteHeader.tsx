@@ -20,7 +20,6 @@ import {
   HelpCircle,
   PhoneCall,
   Send,
-  UserCheck,
   Plane,
   Calendar,
   Camera,
@@ -270,17 +269,6 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
                           <div>
                             <p className="text-xs font-bold text-[#0d2139]">Admission Process</p>
                             <p className="text-[11px] text-slate-500">Step-by-step 2026–27 intake roadmap</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/student/login"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-amber-50/70 transition-colors"
-                        >
-                          <UserCheck className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Student Portal Login</p>
-                            <p className="text-[11px] text-slate-500">Track admission letters, fees &amp; visa</p>
                           </div>
                         </Link>
                       </div>

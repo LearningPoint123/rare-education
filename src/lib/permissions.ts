@@ -89,6 +89,14 @@ export const ADMIN_PERMISSIONS: PermissionDefinition[] = [
     colorClass: "bg-blue-50 text-blue-700 border-blue-200",
   },
   {
+    key: "medical_certificates",
+    group: "Students & Admissions",
+    label: "Medical Certificates & Lab Reports",
+    description: "Generate & print 6-form medical fitness certificates & lab test reports with shared branding",
+    routes: ["/admin/medical-certificates"],
+    colorClass: "bg-teal-50 text-teal-700 border-teal-200",
+  },
+  {
     key: "reports",
     group: "Students & Admissions",
     label: "Reports & History",
@@ -267,6 +275,7 @@ const LEGACY_PERMISSION_MAP: Record<string, string[]> = {
     "fee_structures",
     "university_fees",
     "letters",
+    "medical_certificates",
     "reports",
   ],
   fees_salaries: ["fees", "salaries"],

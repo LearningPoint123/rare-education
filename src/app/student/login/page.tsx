@@ -10,34 +10,9 @@ import {
   ArrowRight,
   Loader2,
   AlertCircle,
-  Sparkles,
   CheckCircle2,
   Mail,
 } from "lucide-react";
-
-const DEMO_ACCOUNTS = [
-  {
-    name: "Amanullah Khan",
-    passport: "Z5829104",
-    dob: "2003-05-14",
-    uni: "Tashkent Medical Academy",
-    flag: "🇺🇿",
-  },
-  {
-    name: "Priya Sharma",
-    passport: "M7192841",
-    dob: "2004-11-20",
-    uni: "Samarkand State Medical University",
-    flag: "🇺🇿",
-  },
-  {
-    name: "Rohan Verma",
-    passport: "P3819203",
-    dob: "2003-08-09",
-    uni: "Bashkir State Medical University",
-    flag: "🇷🇺",
-  },
-];
 
 export default function StudentLoginPage() {
   const router = useRouter();
@@ -109,13 +84,6 @@ export default function StudentLoginPage() {
       setError("Unable to connect to student server. Please try again.");
       setLoading(false);
     }
-  };
-
-  const applyDemo = (passport: string, dob: string) => {
-    setIdentifier(passport);
-    setDateOfBirth(dob);
-    setPassword("password123");
-    setError("");
   };
 
   return (
@@ -304,38 +272,6 @@ export default function StudentLoginPage() {
               </button>
             </form>
           )}
-
-          {/* Quick 1-Click Demo Login Pills */}
-          <div className="mt-6 pt-5 border-t border-slate-100">
-            <div className="flex items-center space-x-1.5 text-[11px] font-bold text-slate-500 mb-2.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Test Demo Student Accounts (1-Click Fill):</span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-1.5">
-              {DEMO_ACCOUNTS.map((d) => (
-                <button
-                  key={d.passport}
-                  type="button"
-                  onClick={() => applyDemo(d.passport, d.dob)}
-                  className="flex items-center justify-between p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition-colors cursor-pointer group"
-                >
-                  <div className="min-w-0">
-                    <span className="text-xs font-bold text-slate-800 flex items-center space-x-1.5">
-                      <span>{d.flag}</span>
-                      <span className="truncate">{d.name}</span>
-                    </span>
-                    <span className="text-[10px] text-slate-500 block truncate font-mono">
-                      {d.passport} • {d.uni}
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold text-[#002147] group-hover:translate-x-0.5 transition-transform shrink-0 ml-2">
-                    Fill &rarr;
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Need help footer */}
           <div className="mt-5 text-center text-[11px] text-slate-400">
