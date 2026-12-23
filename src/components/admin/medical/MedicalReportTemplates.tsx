@@ -97,14 +97,14 @@ function ClinicHeader({ clinic }: { clinic: MedicalClinicConfig }) {
       <div style={{ textAlign: "center" }}>
         <div
           style={{
-            fontFamily: "Arial, Helvetica, sans-serif",
+            fontFamily: "'Times New Roman', Times, serif",
             fontSize: "22px",
-            fontWeight: 800,
-            color: "#1e3454",
-            letterSpacing: "0.4px",
+            fontWeight: 700,
+            color: "#000000",
+            letterSpacing: "0.5px",
             lineHeight: 1.15,
             textTransform: "uppercase",
-            marginBottom: "3px",
+            marginBottom: "4px",
           }}
         >
           {clinic.clinicName || "DIGI DIAGNOSTICS CENTRE"}
