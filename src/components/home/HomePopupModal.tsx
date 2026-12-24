@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import {
   X,
@@ -16,7 +16,6 @@ import {
   Building2,
   Globe2,
   Award,
-  Sparkles,
 } from "lucide-react";
 
 interface PopupConfig {
@@ -125,18 +124,7 @@ export default function HomePopupModal() {
       .catch((err) => console.error("Popup config error:", err));
   }, []);
 
-  // Handle escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        handleClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen]);
-
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setIsOpen(false);
     try {
       sessionStorage.setItem("rare_popup_session_closed", "true");
@@ -146,7 +134,18 @@ export default function HomePopupModal() {
     } catch {
       // ignore
     }
-  };
+  }, []);
+
+  // Handle escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        handleClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, handleClose]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,8 +196,10 @@ export default function HomePopupModal() {
       setTimeout(() => {
         setIsOpen(false);
       }, 2500);
-    } catch (err: any) {
-      setErrorMessage(err.message || "Failed to submit. Please try again or WhatsApp us.");
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Failed to submit. Please try again or WhatsApp us."
+      );
     } finally {
       setLoading(false);
     }
@@ -228,7 +229,7 @@ export default function HomePopupModal() {
         </button>
 
         {/* Left Column: Doctor + Medical Pattern + Angled Blue Ribbon (5 cols) */}
-        <div className="md:col-span-5 relative bg-white overflow-hidden min-h-[152px] sm:min-h-[210px] md:min-h-[460px] flex flex-col justify-between shrink-0">
+        <div className="md:col-span-5 relative bg-white overflow-hidden min-h-[172px] sm:min-h-[220px] md:min-h-[460px] flex flex-col justify-between shrink-0">
           
           {/* Medical Icons Pattern Background */}
           <div className="absolute inset-0 pointer-events-none opacity-20">
@@ -250,7 +251,7 @@ export default function HomePopupModal() {
           </div>
 
           {/* Doctor Photo Cutout on Left Side */}
-          <div className="absolute left-0 bottom-0 top-0 w-[48%] sm:w-[55%] md:w-[58%] overflow-hidden z-0">
+          <div className="absolute left-0 bottom-0 top-0 w-[46%] sm:w-[52%] md:w-[55%] overflow-hidden z-0">
             <Image
               src={config.bannerImageUrl || defaultDoctorImage}
               alt="MBBS Admission Experts"
@@ -267,13 +268,13 @@ export default function HomePopupModal() {
 
           {/* Angled Rich Blue Geometric Ribbon Shape on Right Side */}
           <div
-            className="absolute right-0 top-0 bottom-0 w-[68%] sm:w-[64%] md:w-[62%] bg-gradient-to-br from-[#0c2a52] via-[#081e3d] to-[#04142b] text-white py-3.5 pr-10 pl-8 sm:p-6 sm:pl-9 flex flex-col justify-center z-10"
+            className="absolute right-0 top-0 bottom-0 w-[66%] sm:w-[64%] md:w-[62%] bg-gradient-to-br from-[#0c2a52] via-[#081e3d] to-[#04142b] text-white pt-3.5 pb-9 pr-11 pl-10 sm:py-5 sm:pr-10 sm:pl-12 md:p-6 md:pb-14 md:pl-14 flex flex-col justify-center z-10"
             style={{
-              clipPath: "polygon(18% 0%, 100% 0%, 100% 100%, 0% 100%)",
+              clipPath: "polygon(12% 0%, 100% 0%, 100% 100%, 0% 100%)",
             }}
           >
             {/* Brand Label */}
-            <p className="text-[9px] sm:text-[11px] font-semibold text-slate-300 tracking-wider uppercase mb-0.5 sm:mb-1">
+            <p className="text-[9.5px] sm:text-[11px] font-semibold text-slate-300 tracking-wider uppercase mb-0.5 sm:mb-1">
               {config.bannerBadge || "Rare Education"}
             </p>
 
@@ -282,7 +283,7 @@ export default function HomePopupModal() {
               <span className="block text-[#ffc107] font-black text-2xl sm:text-4xl md:text-5xl uppercase drop-shadow-sm">
                 MBBS
               </span>
-              <span className="block text-white font-extrabold text-lg sm:text-3xl md:text-4xl mt-0.5 sm:mt-1 leading-[1.05]">
+              <span className="block text-white font-extrabold text-base sm:text-3xl md:text-4xl mt-0.5 sm:mt-1 leading-[1.08]">
                 Admission<br />Experts
               </span>
             </h3>
