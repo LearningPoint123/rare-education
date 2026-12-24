@@ -23,6 +23,8 @@ const A4_PAGE_STYLE: React.CSSProperties = {
   backgroundColor: "#ffffff",
   color: "#000000",
   fontFamily: "'Times New Roman', Times, serif",
+  letterSpacing: "normal",
+  textRendering: "auto",
   boxSizing: "border-box",
   position: "relative",
   display: "flex",
@@ -58,6 +60,7 @@ function ClinicHeader({ clinic }: { clinic: MedicalClinicConfig }) {
           <img
             src={clinic.logoUrl}
             alt={clinic.clinicName || "Clinic Logo"}
+            crossOrigin={clinic.logoUrl.startsWith("http") ? "anonymous" : undefined}
             style={{
               maxWidth: "62px",
               maxHeight: "62px",
@@ -94,28 +97,35 @@ function ClinicHeader({ clinic }: { clinic: MedicalClinicConfig }) {
         </svg>
       )}
 
-      <div style={{ textAlign: "center" }}>
+      <div style={{ textAlign: "center", minWidth: 0 }}>
         <div
           style={{
             fontFamily: "'Times New Roman', Times, serif",
-            fontSize: "22px",
+            fontSize:
+              (clinic.clinicName || "").length > 40
+                ? "17px"
+                : (clinic.clinicName || "").length > 28
+                  ? "19.5px"
+                  : "22px",
             fontWeight: 700,
             color: "#000000",
             letterSpacing: "0.5px",
-            lineHeight: 1.15,
+            lineHeight: 1.25,
             textTransform: "uppercase",
+            whiteSpace: (clinic.clinicName || "").length <= 40 ? "nowrap" : "normal",
+            padding: "0 6px",
             marginBottom: "4px",
           }}
         >
           {clinic.clinicName || "DIGI DIAGNOSTICS CENTRE"}
         </div>
         {clinic.clinicAddressLine1 && (
-          <div style={{ fontSize: "13px", lineHeight: 1.35, color: "#1f2937" }}>
+          <div style={{ fontSize: "13px", lineHeight: 1.4, color: "#1f2937" }}>
             {clinic.clinicAddressLine1}
           </div>
         )}
         {clinic.clinicAddressLine2 && (
-          <div style={{ fontSize: "13px", lineHeight: 1.35, color: "#1f2937" }}>
+          <div style={{ fontSize: "13px", lineHeight: 1.4, color: "#1f2937" }}>
             {clinic.clinicAddressLine2}
           </div>
         )}
@@ -179,10 +189,10 @@ function LabPatientHeader({ patient }: { patient: MedicalPatientData }) {
         <tbody>
           {leftRows.map(([label, val]) => (
             <tr key={label}>
-              <td style={{ width: "96px", fontWeight: 400, verticalAlign: "top", padding: "1.5px 4px 1.5px 0" }}>
+              <td style={{ width: "96px", fontWeight: 400, whiteSpace: "nowrap", verticalAlign: "top", padding: "1.5px 4px 1.5px 0" }}>
                 {label}
               </td>
-              <td style={{ width: "12px", verticalAlign: "top", padding: "1.5px 4px" }}>:</td>
+              <td style={{ width: "12px", whiteSpace: "nowrap", verticalAlign: "top", padding: "1.5px 4px" }}>:</td>
               <td style={{ fontWeight: 400, verticalAlign: "top", padding: "1.5px 0" }}>
                 {val}
               </td>
@@ -195,10 +205,10 @@ function LabPatientHeader({ patient }: { patient: MedicalPatientData }) {
         <tbody>
           {rightRows.map(([label, val]) => (
             <tr key={label}>
-              <td style={{ width: "152px", fontWeight: 400, verticalAlign: "top", padding: "1.5px 4px 1.5px 0" }}>
+              <td style={{ width: "152px", fontWeight: 400, whiteSpace: "nowrap", verticalAlign: "top", padding: "1.5px 4px 1.5px 0" }}>
                 {label}
               </td>
-              <td style={{ width: "12px", verticalAlign: "top", padding: "1.5px 4px" }}>:</td>
+              <td style={{ width: "12px", whiteSpace: "nowrap", verticalAlign: "top", padding: "1.5px 4px" }}>:</td>
               <td style={{ verticalAlign: "top", padding: "1.5px 0" }}>{val}</td>
             </tr>
           ))}
@@ -290,6 +300,7 @@ function ReportFooter({
             <img
               src={clinic.stampImageUrl}
               alt="Laboratory Stamp"
+              crossOrigin={clinic.stampImageUrl.startsWith("http") ? "anonymous" : undefined}
               style={{
                 width: "120px",
                 height: "120px",
@@ -377,6 +388,7 @@ function ReportFooter({
             <img
               src={clinic.signatureImageUrl}
               alt="Doctor Signature"
+              crossOrigin={clinic.signatureImageUrl.startsWith("http") ? "anonymous" : undefined}
               style={{
                 position: "absolute",
                 top: "-10px",

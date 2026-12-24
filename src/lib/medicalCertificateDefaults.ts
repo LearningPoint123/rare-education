@@ -223,11 +223,11 @@ export const MEDICAL_FORM_TABS: Array<{
   shortLabel: string;
   fullTitle: string;
 }> = [
-  { key: "all", shortLabel: "All 6 Forms", fullTitle: "Complete 6-Page Medical Packet" },
-  { key: "hiv_aids", shortLabel: "1. HIV", fullTitle: "HIV 1 & 2 Screening Report" },
-  { key: "hepatitis_b", shortLabel: "2. Hepatitis B", fullTitle: "HBSAG (Hepatitis B) Report" },
-  { key: "hepatitis_c", shortLabel: "3. Hepatitis C", fullTitle: "Hepatitis C Virus (HCV) Report" },
-  { key: "syphilis", shortLabel: "4. Syphilis", fullTitle: "VDRL (RPR) Syphilis Report" },
-  { key: "tuberculosis", shortLabel: "5. Tuberculosis", fullTitle: "Quantiferon TB Gold (QFT) Report" },
+  { key: "all", shortLabel: "All 6 Forms", fullTitle: "Medical Certificates" },
+  { key: "hiv_aids", shortLabel: "1. HIV", fullTitle: "HIV" },
+  { key: "hepatitis_b", shortLabel: "2. Hepatitis B", fullTitle: "Hepatitis B" },
+  { key: "hepatitis_c", shortLabel: "3. Hepatitis C", fullTitle: "Hepatitis C" },
+  { key: "syphilis", shortLabel: "4. Syphilis", fullTitle: "Syphilis" },
+  { key: "tuberculosis", shortLabel: "5. Tuberculosis", fullTitle: "Tuberculosis" },
   { key: "medical_certificate", shortLabel: "6. Medical Fitness Certificate", fullTitle: "Medical Fitness Certificate" },
 ];

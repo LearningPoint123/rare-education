@@ -11,7 +11,10 @@
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
+    "html-to-image": "^2.3.3",
     "jose": "^6.2.18",
+    "jspdf": "^4.2.1",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.77.0",
     "mongodb": "^7.9.1",
     "mongoose": "^9.12.2",

@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Archive,
   Building2,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Download,
+  FileDown,
   FilePlus2,
   Image as ImageIcon,
   Loader2,
@@ -30,6 +33,12 @@ import {
   MedicalPatientData,
 } from "@/lib/medicalCertificateDefaults";
 import { RenderSelectedMedicalForm } from "@/components/admin/medical/MedicalReportTemplates";
+import {
+  MedicalExportItem,
+  downloadAllMedicalZip,
+  downloadSingleMedicalJpg,
+  downloadSingleMedicalPdf,
+} from "@/lib/medicalExport";
 
 interface StudentOption {
   _id: string;
@@ -94,6 +103,11 @@ export default function AdminMedicalCertificatesPage() {
   const [historySearch, setHistorySearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
+  const [zipProgress, setZipProgress] = useState<string | null>(null);
+  const [zipStageOpen, setZipStageOpen] = useState(false);
+  const sheetRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const zipStageRef = useRef<HTMLDivElement | null>(null);
   const [toast, setToast] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const notify = useCallback((type: "success" | "error", text: string) => {
@@ -326,7 +340,7 @@ export default function AdminMedicalCertificatesPage() {
       const tabMeta = MEDICAL_FORM_TABS.find((t) => t.key === targetTab);
       const baseReportName =
         targetTab === "all"
-          ? "Medical Certificates (All 6 Reports)"
+          ? "Medical Certificates"
           : tabMeta?.fullTitle || "Medical Certificate";
       const safeName = (nameOverride ?? patient.patientName ?? "")
         .trim()
@@ -381,6 +395,116 @@ export default function AdminMedicalCertificatesPage() {
   const handlePrintAllSix = () => {
     handlePrintTarget("all");
   };
+
+  const handleDownloadSingle = useCallback(
+    async (
+      formKey: Exclude<MedicalFormKey, "all">,
+      format: "jpg" | "pdf",
+      title: string
+    ) => {
+      const container = sheetRefs.current[formKey];
+      const pageEl = container?.querySelector(".medical-a4-page") as HTMLElement | null;
+      if (!pageEl) {
+        notify("error", "Report preview not ready to export");
+        return;
+      }
+      const busyKey = `${formKey}:${format}`;
+      setExportingKey(busyKey);
+      try {
+        if (format === "jpg") {
+          await downloadSingleMedicalJpg(pageEl, title, patient.patientName);
+          notify("success", `Downloaded ${title} JPG`);
+        } else {
+          await downloadSingleMedicalPdf(pageEl, title, patient.patientName);
+          notify("success", `Downloaded ${title} PDF`);
+        }
+      } catch (err: unknown) {
+        notify(
+          "error",
+          err instanceof Error ? err.message : `Failed to export ${format.toUpperCase()}`
+        );
+      } finally {
+        setExportingKey(null);
+      }
+    },
+    [notify, patient.patientName]
+  );
+
+  const handleDownloadZip = useCallback(
+    async (mode: "both" | "pdf" | "jpg" = "both") => {
+      const orderedSheets = MEDICAL_FORM_TABS.filter(
+        (
+          tab
+        ): tab is {
+          key: Exclude<MedicalFormKey, "all">;
+          shortLabel: string;
+          fullTitle: string;
+        } => tab.key !== "all"
+      );
+
+      setZipProgress("Preparing 6 forms...");
+      let openedHiddenStage = false;
+
+      try {
+        let items: MedicalExportItem[] = [];
+
+        if (activeTab === "all") {
+          items = orderedSheets
+            .map<MedicalExportItem | null>((tab, idx) => {
+              const pageEl = sheetRefs.current[tab.key]?.querySelector(
+                ".medical-a4-page"
+              ) as HTMLElement | null;
+              if (!pageEl) return null;
+              return {
+                order: idx + 1,
+                formKey: tab.key,
+                title: tab.fullTitle,
+                element: pageEl,
+              };
+            })
+            .filter((item): item is MedicalExportItem => item !== null);
+        } else {
+          setZipStageOpen(true);
+          openedHiddenStage = true;
+          await new Promise((resolve) => window.setTimeout(resolve, 220));
+
+          const stageRoot = zipStageRef.current;
+          items = orderedSheets
+            .map<MedicalExportItem | null>((tab, idx) => {
+              const wrapper = stageRoot?.querySelector(
+                `[data-zip-form-key="${tab.key}"]`
+              ) as HTMLElement | null;
+              const pageEl = wrapper?.querySelector(
+                ".medical-a4-page"
+              ) as HTMLElement | null;
+              if (!pageEl) return null;
+              return {
+                order: idx + 1,
+                formKey: tab.key,
+                title: tab.fullTitle,
+                element: pageEl,
+              };
+            })
+            .filter((item): item is MedicalExportItem => item !== null);
+        }
+
+        if (items.length === 0) {
+          throw new Error("Could not capture medical certificate forms for ZIP");
+        }
+
+        await downloadAllMedicalZip(items, patient.patientName, mode, (curr, total) => {
+          setZipProgress(`Creating ZIP (${curr}/${total})...`);
+        });
+        notify("success", "All 6 certificates downloaded as ZIP!");
+      } catch (err: unknown) {
+        notify("error", err instanceof Error ? err.message : "Failed to generate ZIP");
+      } finally {
+        if (openedHiddenStage) setZipStageOpen(false);
+        setZipProgress(null);
+      }
+    },
+    [activeTab, notify, patient.patientName]
+  );
 
   const filteredRecords = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
@@ -509,22 +633,25 @@ export default function AdminMedicalCertificatesPage() {
           TOP HEADER BAR (Hidden in Print)
           ============================================================ */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs print:hidden">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-semibold">
-              <Stethoscope className="w-3.5 h-3.5" />
-              <span>6-Form Medical &amp; Serology Certificate Suite</span>
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200/80 text-[11px] font-semibold">
+                <Stethoscope className="w-3.5 h-3.5 shrink-0 text-teal-600" />
+                <span>6-Form Medical &amp; Serology Certificate Suite</span>
+              </div>
               {editingPacketCode && (
-                <span className="ml-1 px-1.5 py-0.5 rounded bg-teal-700 text-white font-mono text-[10px]">
-                  {editingPacketCode}
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-700 text-white font-mono text-[11px] font-semibold shadow-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0" />
+                  <span>{editingPacketCode}</span>
                 </span>
               )}
             </div>
             <h1 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">
               Medical Certificates &amp; Laboratory Reports (6 Forms Sync)
             </h1>
-            <p className="text-xs text-slate-500 max-w-2xl">
-              Edit patient details or clinic logo in <strong>one place</strong> — all 6 printable A4 forms (Medical Fitness Certificate, Hepatitis B, Hepatitis C, HIV 1 &amp; 2, Syphilis VDRL, Tuberculosis QFT) update automatically.
+            <p className="text-xs text-slate-500 max-w-2xl leading-relaxed">
+              Edit patient details or clinic logo in <strong>one place</strong> — all 6 printable A4 forms (HIV, Hepatitis B, Hepatitis C, Syphilis, Tuberculosis, Medical Fitness Certificate) update automatically.
             </p>
           </div>
 
@@ -567,15 +694,72 @@ export default function AdminMedicalCertificatesPage() {
             </button>
 
             {activeTab !== "all" && (
-              <button
-                type="button"
-                onClick={() => handlePrintTarget(activeTab)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white shadow-xs transition-colors cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print This Form</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const meta = MEDICAL_FORM_TABS.find((t) => t.key === activeTab);
+                    handleDownloadSingle(
+                      activeTab,
+                      "jpg",
+                      meta?.fullTitle || "Medical Certificate"
+                    );
+                  }}
+                  disabled={Boolean(exportingKey || zipProgress)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+                >
+                  {exportingKey === `${activeTab}:jpg` ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5" />
+                  )}
+                  <span>Download JPG</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const meta = MEDICAL_FORM_TABS.find((t) => t.key === activeTab);
+                    handleDownloadSingle(
+                      activeTab,
+                      "pdf",
+                      meta?.fullTitle || "Medical Certificate"
+                    );
+                  }}
+                  disabled={Boolean(exportingKey || zipProgress)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+                >
+                  {exportingKey === `${activeTab}:pdf` ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <FileDown className="w-3.5 h-3.5" />
+                  )}
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePrintTarget(activeTab)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white shadow-xs transition-colors cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print</span>
+                </button>
+              </>
             )}
+
+            <button
+              type="button"
+              onClick={() => handleDownloadZip("both")}
+              disabled={Boolean(zipProgress || exportingKey)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+              title="Download all 6 PDFs and all 6 JPGs in a single ZIP archive"
+            >
+              {zipProgress ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Archive className="w-3.5 h-3.5" />
+              )}
+              <span>{zipProgress || "Download All 6 (ZIP)"}</span>
+            </button>
 
             <button
               type="button"
@@ -1091,48 +1275,6 @@ export default function AdminMedicalCertificatesPage() {
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
             />
           </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-              Vaccination Administered (Cert #1 — Row 6)
-            </label>
-            <textarea
-              rows={3}
-              value={formsData.medicalCertificate.vaccinationAdministered}
-              onChange={(e) =>
-                setFormsData((prev) => ({
-                  ...prev,
-                  medicalCertificate: {
-                    ...prev.medicalCertificate,
-                    vaccinationAdministered: e.target.value,
-                  },
-                }))
-              }
-              placeholder={"MMR\nCOVID 19\nCHICKEN POX"}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-              BP, Pulse Rate and SPO2 (Cert #1 — Row 7)
-            </label>
-            <textarea
-              rows={3}
-              value={formsData.medicalCertificate.vitals}
-              onChange={(e) =>
-                setFormsData((prev) => ({
-                  ...prev,
-                  medicalCertificate: {
-                    ...prev.medicalCertificate,
-                    vitals: e.target.value,
-                  },
-                }))
-              }
-              placeholder={"BP-100/70mmHg\nPULSE RATE - 80/mt\nSPO2-98%"}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-            />
-          </div>
         </div>
 
         {/* Direct Save Action Bar inside 1-Place Patient & Report Header */}
@@ -1193,7 +1335,7 @@ export default function AdminMedicalCertificatesPage() {
               <ChevronDown className="w-4 h-4" />
             )}
             <span>
-              Edit Individual Test Results &amp; Certificate Clauses (Optional)
+              Edit Individual Test Results, Vitals &amp; Certificate Clauses (Optional)
             </span>
           </button>
 
@@ -1420,24 +1562,71 @@ export default function AdminMedicalCertificatesPage() {
               </div>
 
               {/* 6. Medical Fitness Certificate */}
-              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+              <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2.5 md:col-span-2 lg:col-span-3">
                 <div className="text-xs font-bold text-slate-800">
-                  6. Medical Fitness Certificate Clauses (1–6)
+                  6. Medical Fitness Certificate (Vaccination, Vitals &amp; Clauses 1–6)
                 </div>
-                <textarea
-                  rows={6}
-                  value={formsData.medicalCertificate.clauses.join("\n")}
-                  onChange={(e) =>
-                    setFormsData((prev) => ({
-                      ...prev,
-                      medicalCertificate: {
-                        ...prev.medicalCertificate,
-                        clauses: e.target.value.split("\n"),
-                      },
-                    }))
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] leading-relaxed"
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                      Vaccination Administered (Row 6)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={formsData.medicalCertificate.vaccinationAdministered}
+                      onChange={(e) =>
+                        setFormsData((prev) => ({
+                          ...prev,
+                          medicalCertificate: {
+                            ...prev.medicalCertificate,
+                            vaccinationAdministered: e.target.value,
+                          },
+                        }))
+                      }
+                      placeholder={"MMR\nCOVID 19\nCHICKEN POX"}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                      BP, Pulse Rate and SPO2 (Row 7)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={formsData.medicalCertificate.vitals}
+                      onChange={(e) =>
+                        setFormsData((prev) => ({
+                          ...prev,
+                          medicalCertificate: {
+                            ...prev.medicalCertificate,
+                            vitals: e.target.value,
+                          },
+                        }))
+                      }
+                      placeholder={"BP-100/70mmHg\nPULSE RATE - 80/mt\nSPO2-98%"}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Certification Clauses (1–6)
+                  </label>
+                  <textarea
+                    rows={6}
+                    value={formsData.medicalCertificate.clauses.join("\n")}
+                    onChange={(e) =>
+                      setFormsData((prev) => ({
+                        ...prev,
+                        medicalCertificate: {
+                          ...prev.medicalCertificate,
+                          clauses: e.target.value.split("\n"),
+                        },
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] leading-relaxed"
+                  />
+                </div>
               </div>
             </div>
 
@@ -1513,34 +1702,56 @@ export default function AdminMedicalCertificatesPage() {
                       {sheet.fullTitle}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="hidden sm:inline text-[11px] text-slate-300 truncate max-w-[180px]">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="hidden md:inline text-[11px] text-slate-300 truncate max-w-[150px] mr-1">
                       {patient.patientName || "—"}
                     </span>
-                    {activeTab === "all" ? (
-                      <button
-                        type="button"
-                        onClick={() => handlePrintTarget(sheet.key)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition-colors cursor-pointer"
-                      >
-                        <Printer className="w-3 h-3" />
-                        <span>Print Page</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handlePrintTarget(sheet.key)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition-colors cursor-pointer"
-                      >
-                        <Printer className="w-3 h-3" />
-                        <span>Print This Page</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadSingle(sheet.key, "jpg", sheet.fullTitle)}
+                      disabled={Boolean(exportingKey || zipProgress)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/90 hover:bg-amber-500 disabled:opacity-60 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                      title="Download this report as JPG image"
+                    >
+                      {exportingKey === `${sheet.key}:jpg` ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Download className="w-3 h-3" />
+                      )}
+                      <span>JPG</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadSingle(sheet.key, "pdf", sheet.fullTitle)}
+                      disabled={Boolean(exportingKey || zipProgress)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/80 hover:bg-sky-500 disabled:opacity-60 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                      title="Download this report directly as PDF"
+                    >
+                      {exportingKey === `${sheet.key}:pdf` ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <FileDown className="w-3 h-3" />
+                      )}
+                      <span>PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handlePrintTarget(sheet.key)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      <Printer className="w-3 h-3" />
+                      <span>{activeTab === "all" ? "Print Page" : "Print This Page"}</span>
+                    </button>
                   </div>
                 </div>
 
                 {/* Official A4 Sheet */}
-                <div className="shadow-xl ring-1 ring-black/10 print:shadow-none print:ring-0">
+                <div
+                  ref={(el) => {
+                    sheetRefs.current[sheet.key] = el;
+                  }}
+                  className="shadow-xl ring-1 ring-black/10 print:shadow-none print:ring-0"
+                >
                   <RenderSelectedMedicalForm
                     formKey={sheet.key}
                     clinic={clinic}
@@ -1680,6 +1891,33 @@ export default function AdminMedicalCertificatesPage() {
           </div>
         )}
       </div>
+      {/* Hidden Off-screen Stage for Full 6-Form ZIP Export when viewing a single tab */}
+      {zipStageOpen && (
+        <div
+          ref={zipStageRef}
+          aria-hidden="true"
+          className="fixed -left-[99999px] top-0 pointer-events-none print:hidden"
+        >
+          {MEDICAL_FORM_TABS.filter(
+            (
+              tab
+            ): tab is {
+              key: Exclude<MedicalFormKey, "all">;
+              shortLabel: string;
+              fullTitle: string;
+            } => tab.key !== "all"
+          ).map((sheet) => (
+            <div key={sheet.key} data-zip-form-key={sheet.key}>
+              <RenderSelectedMedicalForm
+                formKey={sheet.key}
+                clinic={clinic}
+                patient={patient}
+                formsData={formsData}
+              />
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
