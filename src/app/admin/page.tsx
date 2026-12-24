@@ -18,6 +18,8 @@ import {
   RefreshCw,
   Download,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Building2,
   Calendar,
   Sparkles,
@@ -192,6 +194,8 @@ export default function AdminDashboardPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCountry, setSelectedCountry] = useState("All");
   const [selectedStage, setSelectedStage] = useState("All");
+  const [leadPage, setLeadPage] = useState(1);
+  const [leadsPerPage, setLeadsPerPage] = useState(15);
 
   const fetchLeads = async () => {
     setLoading(true);
@@ -290,6 +294,19 @@ export default function AdminDashboardPage() {
     });
   }, [leads, selectedCountry, selectedStage, searchQuery]);
 
+  const totalLeadPages = Math.max(1, Math.ceil(filteredLeads.length / leadsPerPage));
+  const safeLeadPage = Math.min(leadPage, totalLeadPages);
+  const leadStartIdx = (safeLeadPage - 1) * leadsPerPage;
+  const paginatedLeads = filteredLeads.slice(leadStartIdx, leadStartIdx + leadsPerPage);
+
+  const goToLeadPage = (pageNum: number) => {
+    const next = Math.max(1, Math.min(pageNum, totalLeadPages));
+    setLeadPage(next);
+    if (typeof document !== "undefined") {
+      document.getElementById("leads")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   const exportCSV = () => {
     const listToExport = filteredLeads;
     if (listToExport.length === 0) {
@@ -370,49 +387,151 @@ export default function AdminDashboardPage() {
     step: number;
     label: string;
     count: number;
-    activeColor: string;
+    activeCardCls: string;
+    stepBadgeCls: string;
+    barCls: string;
   }[] = [
     {
       key: "New Inquiry",
       step: 1,
       label: "New Inquiry",
       count: stats?.stages.newInquiry || 0,
-      activeColor: "bg-blue-600 text-white",
+      activeCardCls: "bg-blue-50/85 border-blue-400 ring-2 ring-blue-500/15 shadow-xs",
+      stepBadgeCls: "bg-blue-100/80 text-blue-700 border-blue-200",
+      barCls: "bg-blue-600",
     },
     {
       key: "Counseling",
       step: 2,
       label: "Counseling",
       count: stats?.stages.counseling || 0,
-      activeColor: "bg-amber-600 text-white",
+      activeCardCls: "bg-amber-50/85 border-amber-400 ring-2 ring-amber-500/15 shadow-xs",
+      stepBadgeCls: "bg-amber-100/80 text-amber-700 border-amber-200",
+      barCls: "bg-amber-500",
     },
     {
       key: "Docs Verified",
       step: 3,
       label: "Docs & Apostille",
       count: stats?.stages.docsVerified || 0,
-      activeColor: "bg-purple-600 text-white",
+      activeCardCls: "bg-purple-50/85 border-purple-400 ring-2 ring-purple-500/15 shadow-xs",
+      stepBadgeCls: "bg-purple-100/80 text-purple-700 border-purple-200",
+      barCls: "bg-purple-600",
     },
     {
       key: "Admission Letter",
       step: 4,
       label: "Admission Letter",
       count: stats?.stages.admissionLetter || 0,
-      activeColor: "bg-indigo-600 text-white",
+      activeCardCls: "bg-indigo-50/85 border-indigo-400 ring-2 ring-indigo-500/15 shadow-xs",
+      stepBadgeCls: "bg-indigo-100/80 text-indigo-700 border-indigo-200",
+      barCls: "bg-indigo-600",
     },
     {
       key: "Visa Issued",
       step: 5,
       label: "Visa Stamped",
       count: stats?.stages.visaIssued || 0,
-      activeColor: "bg-emerald-600 text-white",
+      activeCardCls: "bg-emerald-50/85 border-emerald-400 ring-2 ring-emerald-500/15 shadow-xs",
+      stepBadgeCls: "bg-emerald-100/80 text-emerald-700 border-emerald-200",
+      barCls: "bg-emerald-600",
     },
     {
       key: "Enrolled",
       step: 6,
       label: "Enrolled & Fly Out",
       count: stats?.stages.enrolled || 0,
-      activeColor: "bg-teal-600 text-white",
+      activeCardCls: "bg-teal-50/85 border-teal-400 ring-2 ring-teal-500/15 shadow-xs",
+      stepBadgeCls: "bg-teal-100/80 text-teal-700 border-teal-200",
+      barCls: "bg-teal-600",
+    },
+  ];
+
+  const overviewCards = [
+    {
+      href: "/admin/universities",
+      title: "Partner Universities",
+      value: overview ? overview.universitiesTotal : "—",
+      pill: overview ? `${overview.countriesTotal} Countries` : "Loading",
+      pillCls: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+      subtitle: "Active MBBS Destinations",
+      actionText: "Manage",
+      iconBgCls: "bg-indigo-50 text-indigo-600 border-indigo-200/80 group-hover:bg-indigo-100",
+      hoverBorderCls: "hover:border-indigo-300",
+      Icon: Building2,
+    },
+    {
+      href: "/admin/students",
+      title: "Total Students",
+      value: overview ? overview.studentsTotal : "—",
+      pill: "Enrolled Portal",
+      pillCls: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+      subtitle: "Student Portal Accounts",
+      actionText: "View Directory",
+      iconBgCls: "bg-emerald-50 text-emerald-600 border-emerald-200/80 group-hover:bg-emerald-100",
+      hoverBorderCls: "hover:border-emerald-300",
+      Icon: GraduationCap,
+    },
+    {
+      href: "/admin/employees",
+      title: "Total Employees",
+      value: overview ? overview.employeesTotal : "—",
+      pill: overview
+        ? `${overview.hrEmployeesTotal} Staff · ${overview.complaintStaffTotal} Support`
+        : "Loading",
+      pillCls: "bg-sky-50 text-sky-700 border-sky-200/80",
+      subtitle: "Team & Complaint Desk",
+      actionText: "Manage Staff",
+      iconBgCls: "bg-sky-50 text-sky-600 border-sky-200/80 group-hover:bg-sky-100",
+      hoverBorderCls: "hover:border-sky-300",
+      Icon: Briefcase,
+    },
+    {
+      href: "/admin#leads",
+      title: "Student Enquiries",
+      value: overview ? overview.enquiriesTotal : stats?.total || leads.length,
+      pill: stats ? `${stats.stages.newInquiry} New` : "Leads",
+      pillCls: "bg-blue-50 text-blue-700 border-blue-200/80",
+      subtitle: overview
+        ? `${overview.unreadAlerts} Unread Inquiry Alerts`
+        : "Website & CRM Leads",
+      actionText: "View Table",
+      iconBgCls: "bg-blue-50 text-blue-600 border-blue-200/80 group-hover:bg-blue-100",
+      hoverBorderCls: "hover:border-blue-300",
+      Icon: Inbox,
+    },
+    {
+      href: "/admin/blogs",
+      title: "Blog Articles",
+      value: overview ? overview.blogsTotal : "—",
+      pill: "Published Guides",
+      pillCls: "bg-amber-50 text-amber-700 border-amber-200/80",
+      subtitle: "MBBS Guides & News",
+      actionText: "Manage Blogs",
+      iconBgCls: "bg-amber-50 text-amber-600 border-amber-200/80 group-hover:bg-amber-100",
+      hoverBorderCls: "hover:border-amber-300",
+      Icon: BookOpen,
+    },
+    {
+      href: "/admin/complaints",
+      title: "Student Complaints",
+      value: overview ? overview.complaintsTotal : "—",
+      pill: overview ? `${overview.complaintsOpen} Open` : "Support",
+      pillCls:
+        overview && overview.complaintsOpen > 0
+          ? "bg-rose-50 text-rose-700 border-rose-200/80"
+          : "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+      subtitle: "India & University Desk",
+      actionText: "Open Desk",
+      iconBgCls:
+        overview && overview.complaintsOpen > 0
+          ? "bg-rose-50 text-rose-600 border-rose-200/80 group-hover:bg-rose-100"
+          : "bg-emerald-50 text-emerald-600 border-emerald-200/80 group-hover:bg-emerald-100",
+      hoverBorderCls:
+        overview && overview.complaintsOpen > 0
+          ? "hover:border-rose-300"
+          : "hover:border-emerald-300",
+      Icon: MessageSquareWarning,
     },
   ];
 
@@ -427,34 +546,35 @@ export default function AdminDashboardPage() {
       )}
 
       {/* 1. Minimal Executive Header */}
-      <div className="bg-white rounded-xl border border-slate-200/80 p-5 sm:p-6">
+      <div className="bg-gradient-to-br from-white via-white to-slate-50/90 rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-500">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200/80 text-[11px] font-medium text-slate-600">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>Executive Operations Center</span>
-              <span className="text-slate-300">·</span>
-              <span className="text-slate-700">Session: Fall 2026–2027</span>
+              <span className="text-slate-300">•</span>
+              <span className="font-semibold text-slate-800">Session: Fall 2026–2027</span>
             </div>
 
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-              Overseas Medical Admissions & CRM Hub
+              Overseas Medical Admissions &amp; CRM Hub
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
               Direct student enrollment tracker, official university quota manager, and visa documentation pipeline across Uzbekistan, Mongolia &amp; the Philippines.
             </p>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 text-[11px] font-medium text-slate-500">
-              <span className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/70 text-emerald-700 border border-emerald-200/70">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>NMC (MCI) & WHO Recognized</span>
+                <span>NMC (MCI) &amp; WHO Recognized</span>
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50/70 text-sky-700 border border-sky-200/70">
                 <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
                 <span>Direct University Quotas</span>
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50/70 text-amber-700 border border-amber-200/70">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                <span>100% Indian Mess & English Medium</span>
+                <span>100% Indian Mess &amp; English Medium</span>
               </span>
             </div>
           </div>
@@ -558,192 +678,58 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* 2. Complete Portal Overview Cards (Live MongoDB Counts) */}
+      {/* 2. Complete Portal Overview Cards (Modern SaaS Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {/* Universities */}
-        <Link
-          href="/admin/universities"
-          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Partner Universities
-            </span>
-            <Building2 className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
-              {overview ? overview.universitiesTotal : "—"}
-            </span>
-            <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded tabular-nums">
-              {overview ? `${overview.countriesTotal} Countries` : "Loading"}
-            </span>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Active MBBS Destinations</span>
-            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
-              <span>Manage</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </span>
-          </div>
-        </Link>
-
-        {/* Students */}
-        <Link
-          href="/admin/students"
-          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Total Students
-            </span>
-            <GraduationCap className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
-              {overview ? overview.studentsTotal : "—"}
-            </span>
-            <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-              Enrolled Portal
-            </span>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Student Portal Accounts</span>
-            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
-              <span>View Directory</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </span>
-          </div>
-        </Link>
-
-        {/* Employees */}
-        <Link
-          href="/admin/employees"
-          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Total Employees
-            </span>
-            <Briefcase className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
-              {overview ? overview.employeesTotal : "—"}
-            </span>
-            <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded tabular-nums">
-              {overview
-                ? `${overview.hrEmployeesTotal} Staff · ${overview.complaintStaffTotal} Support`
-                : "Loading"}
-            </span>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Team &amp; Complaint Desk</span>
-            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
-              <span>Manage Staff</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </span>
-          </div>
-        </Link>
-
-        {/* Enquiries */}
-        <a
-          href="#leads"
-          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Student Enquiries
-            </span>
-            <Inbox className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
-              {overview ? overview.enquiriesTotal : stats?.total || leads.length}
-            </span>
-            <span className="text-[11px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded tabular-nums">
-              {stats ? `${stats.stages.newInquiry} New` : "Leads"}
-            </span>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>
-              {overview ? `${overview.unreadAlerts} Unread Inquiry Alerts` : "Website & CRM Leads"}
-            </span>
-            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
-              <span>View Table</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </span>
-          </div>
-        </a>
-
-        {/* Blogs */}
-        <Link
-          href="/admin/blogs"
-          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Blog Articles
-            </span>
-            <BookOpen className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
-              {overview ? overview.blogsTotal : "—"}
-            </span>
-            <span className="text-[11px] font-medium text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">
-              Published Guides
-            </span>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>MBBS Guides &amp; News</span>
-            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
-              <span>Manage Blogs</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </span>
-          </div>
-        </Link>
-
-        {/* Student Complaints */}
-        <Link
-          href="/admin/complaints"
-          className="bg-white p-5 rounded-xl border border-slate-200/80 hover:border-slate-300 transition-colors group block"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              Student Complaints
-            </span>
-            <MessageSquareWarning className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
-          </div>
-          <div className="mt-2.5 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-slate-900 tracking-tight tabular-nums">
-              {overview ? overview.complaintsTotal : "—"}
-            </span>
-            <span
-              className={`text-[11px] font-medium px-1.5 py-0.5 rounded tabular-nums ${
-                overview && overview.complaintsOpen > 0
-                  ? "text-amber-700 bg-amber-50"
-                  : "text-emerald-700 bg-emerald-50"
-              }`}
+        {overviewCards.map((card) => {
+          const IconComponent = card.Icon;
+          return (
+            <Link
+              key={card.title}
+              href={card.href}
+              className={`bg-white p-5 rounded-2xl border border-slate-200/80 border-t-[3px] border-t-[#09090b] ${card.hoverBorderCls} hover:border-t-[#09090b] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between`}
             >
-              {overview ? `${overview.complaintsOpen} Open` : "Support"}
-            </span>
-          </div>
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>India &amp; University Desk</span>
-            <span className="font-medium text-slate-600 group-hover:text-slate-900 inline-flex items-center gap-0.5">
-              <span>Open Desk</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </span>
-          </div>
-        </Link>
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2 min-w-0">
+                    <span className="text-xs font-medium text-slate-500 block">
+                      {card.title}
+                    </span>
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <span className="text-3xl font-semibold text-slate-900 tracking-tight kpi-val tabular-nums leading-none">
+                        {card.value}
+                      </span>
+                      <span
+                        className={`text-[11px] font-medium px-2 py-0.5 rounded-full border tabular-nums ${card.pillCls}`}
+                      >
+                        {card.pill}
+                      </span>
+                    </div>
+                  </div>
+                  <div
+                    className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${card.iconBgCls}`}
+                  >
+                    <IconComponent className="w-5 h-5" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <span className="text-slate-500 font-medium">{card.subtitle}</span>
+                <span className="font-semibold text-slate-700 group-hover:text-slate-950 inline-flex items-center gap-1 transition-colors">
+                  <span>{card.actionText}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
 
       {/* 3. 6-Stage Overseas MBBS Funnel Visualizer */}
-      <div className="bg-white p-5 sm:p-6 rounded-xl border border-slate-200/80 space-y-4">
+      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900 tracking-tight">
+            <h2 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight">
               Overseas MBBS Admissions Funnel
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -752,87 +738,68 @@ export default function AdminDashboardPage() {
           </div>
           {selectedStage !== "All" && (
             <button
-              onClick={() => setSelectedStage("All")}
-              className="text-xs font-medium text-slate-600 hover:text-slate-900 hover:underline self-start sm:self-auto cursor-pointer"
+              onClick={() => {
+                setSelectedStage("All");
+                setLeadPage(1);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 self-start sm:self-auto cursor-pointer transition-colors"
             >
-              Reset Filter
+              <span>Reset Filter</span>
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {funnelStages.map((stage) => {
             const isSelected = selectedStage === stage.key;
+            const pct =
+              leads.length > 0
+                ? Math.min(100, Math.round((stage.count / leads.length) * 100))
+                : 0;
             return (
               <button
                 key={stage.key}
-                onClick={() =>
-                  setSelectedStage(isSelected ? "All" : stage.key)
-                }
-                className={`text-left p-3.5 rounded-lg border transition-colors cursor-pointer relative ${
+                onClick={() => {
+                  setSelectedStage(isSelected ? "All" : stage.key);
+                  setLeadPage(1);
+                }}
+                className={`text-left p-4 rounded-xl border border-t-2 transition-all duration-200 cursor-pointer relative group ${
                   isSelected
-                    ? "bg-slate-900 text-white border-slate-900"
-                    : "bg-slate-50/50 border-slate-200/80 hover:bg-white hover:border-slate-300"
+                    ? stage.activeCardCls
+                    : "bg-slate-50/50 border-slate-200/80 border-t-[#09090b] hover:bg-white hover:border-slate-300 hover:border-t-[#09090b] hover:shadow-xs"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between gap-1 mb-2">
                   <span
-                    className={`text-[10px] font-medium uppercase tracking-wider ${
-                      isSelected ? "text-slate-300" : "text-slate-400"
+                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase tracking-wider ${
+                      isSelected
+                        ? stage.stepBadgeCls
+                        : "bg-white text-slate-500 border-slate-200/80"
                     }`}
                   >
                     Step {stage.step}
                   </span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 text-slate-700" />}
                 </div>
 
-                <p
-                  className={`text-xs font-medium truncate ${
-                    isSelected ? "text-white" : "text-slate-700"
-                  }`}
-                >
+                <p className="text-xs font-semibold text-slate-800 truncate">
                   {stage.label}
                 </p>
 
-                <div className="mt-2 flex items-baseline justify-between">
-                  <span
-                    className={`text-xl font-semibold tabular-nums ${
-                      isSelected ? "text-white" : "text-slate-900"
-                    }`}
-                  >
+                <div className="mt-2.5 flex items-baseline justify-between">
+                  <span className="text-2xl font-semibold text-slate-900 kpi-val tabular-nums leading-none">
                     {stage.count}
                   </span>
-                  <span
-                    className={`text-[11px] tabular-nums ${
-                      isSelected ? "text-slate-300" : "text-slate-400"
-                    }`}
-                  >
-                    {leads.length > 0
-                      ? `${Math.round((stage.count / leads.length) * 100)}%`
-                      : "0%"}
+                  <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                    {pct}%
                   </span>
                 </div>
 
                 {/* Progress Mini Bar */}
-                <div
-                  className={`w-full h-1 rounded-full mt-2.5 overflow-hidden ${
-                    isSelected ? "bg-white/20" : "bg-slate-200/80"
-                  }`}
-                >
+                <div className="w-full h-1.5 rounded-full mt-3 overflow-hidden bg-slate-200/80">
                   <div
-                    className={`h-full rounded-full ${
-                      isSelected ? "bg-emerald-400" : "bg-slate-900"
-                    }`}
-                    style={{
-                      width: `${
-                        leads.length > 0
-                          ? Math.min(
-                              100,
-                              Math.round((stage.count / leads.length) * 100)
-                            )
-                          : 0
-                      }%`,
-                    }}
+                    className={`h-full rounded-full transition-all duration-300 ${stage.barCls}`}
+                    style={{ width: `${pct}%` }}
                   />
                 </div>
               </button>
@@ -952,38 +919,49 @@ export default function AdminDashboardPage() {
       )}
 
       {/* 5. Minimal Intake Notices Bar */}
-      <div className="bg-white rounded-xl border border-slate-200/80 border-l-4 border-l-amber-500 p-4 sm:p-5">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <Calendar className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-900">
+      <div className="bg-gradient-to-r from-amber-50/70 via-white to-white rounded-2xl border border-amber-200/80 p-5 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-amber-100/90 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+              <Calendar className="w-5 h-5" />
+            </div>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-slate-900">
                   Operational Intake Deadlines
                 </span>
-                <span className="text-[10px] bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-medium">
+                <span className="inline-flex items-center gap-1 text-[10px] bg-amber-100 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full font-semibold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
                   Active
                 </span>
               </div>
-              <p className="text-xs text-slate-600">
-                <strong className="font-medium text-slate-800">Uzbekistan &amp; Mongolia:</strong> Ministry invitation telex codes &amp; official university seats open — ensure student passports &amp; MEA apostilles are uploaded.
-              </p>
-              <p className="text-xs text-slate-500">
-                <strong className="font-medium text-slate-700">Philippines Medical Desk:</strong> BS-MD direct admission and NMAT guidance active for Manila campuses.
-              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-white/90 border border-slate-200/80 px-3 py-2 text-xs text-slate-600 leading-relaxed">
+                  <strong className="font-semibold text-slate-900 block mb-0.5">
+                    Uzbekistan &amp; Mongolia
+                  </strong>
+                  Ministry invitation telex codes &amp; official university seats open — ensure student passports &amp; MEA apostilles are uploaded.
+                </div>
+                <div className="rounded-xl bg-white/90 border border-slate-200/80 px-3 py-2 text-xs text-slate-600 leading-relaxed">
+                  <strong className="font-semibold text-slate-900 block mb-0.5">
+                    Philippines Medical Desk
+                  </strong>
+                  BS-MD direct admission and NMAT guidance active for Manila campuses.
+                </div>
+              </div>
             </div>
           </div>
-          <div className="shrink-0 flex items-center gap-2">
+          <div className="shrink-0 flex flex-wrap items-center gap-2">
             <Link
               href="/admin/blogs"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 border border-slate-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 border border-slate-200 shadow-2xs transition-colors"
             >
               <span>Manage Blogs</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
             </Link>
             <Link
               href="/admin/banners"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 border border-slate-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 border border-slate-200 shadow-2xs transition-colors"
             >
               <span>Hero Banners</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
@@ -1018,7 +996,10 @@ export default function AdminDashboardPage() {
                 type="text"
                 placeholder="Search student, mobile, city, university..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setLeadPage(1);
+                }}
                 className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400 transition-colors text-slate-900 placeholder:text-slate-400"
               />
             </div>
@@ -1042,7 +1023,10 @@ export default function AdminDashboardPage() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setSelectedCountry(tab.id)}
+                  onClick={() => {
+                    setSelectedCountry(tab.id);
+                    setLeadPage(1);
+                  }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer ${
                     active
                       ? "bg-slate-900 text-white"
@@ -1062,6 +1046,7 @@ export default function AdminDashboardPage() {
                   setSelectedCountry("All");
                   setSelectedStage("All");
                   setSearchQuery("");
+                  setLeadPage(1);
                 }}
                 className="text-xs font-medium text-rose-600 hover:underline shrink-0 ml-2 cursor-pointer"
               >
@@ -1103,7 +1088,7 @@ export default function AdminDashboardPage() {
                   </td>
                 </tr>
               ) : (
-                filteredLeads.map((lead) => {
+                paginatedLeads.map((lead) => {
                   const cleanPhone = lead.phone.replace(/[^0-9]/g, "");
                   const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
                     `Hello ${lead.fullName}, greetings from Rare Education Overseas Admissions. We are following up regarding your MBBS admission application for ${lead.targetCountry}.`
@@ -1305,6 +1290,110 @@ export default function AdminDashboardPage() {
             </tbody>
           </table>
         </div>
+
+        {/* CRM Pagination Footer */}
+        {!loading && filteredLeads.length > 0 && (
+          <div className="px-5 py-3.5 border-t border-slate-200/80 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              <span>
+                Showing{" "}
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {leadStartIdx + 1}–{Math.min(leadStartIdx + leadsPerPage, filteredLeads.length)}
+                </span>{" "}
+                of{" "}
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {filteredLeads.length}
+                </span>{" "}
+                students
+                {totalLeadPages > 1 && (
+                  <span className="text-slate-400">
+                    {" "}
+                    • Page {safeLeadPage} of {totalLeadPages}
+                  </span>
+                )}
+              </span>
+
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span>Rows:</span>
+                <select
+                  value={leadsPerPage}
+                  onChange={(e) => {
+                    setLeadsPerPage(Number(e.target.value));
+                    setLeadPage(1);
+                  }}
+                  className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 cursor-pointer"
+                >
+                  <option value={10}>10</option>
+                  <option value={15}>15</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+              </label>
+            </div>
+
+            {totalLeadPages > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => goToLeadPage(safeLeadPage - 1)}
+                  disabled={safeLeadPage <= 1}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
+                </button>
+
+                {Array.from({ length: totalLeadPages }, (_, i) => i + 1)
+                  .filter(
+                    (pageNum) =>
+                      pageNum === 1 ||
+                      pageNum === totalLeadPages ||
+                      Math.abs(pageNum - safeLeadPage) <= 1
+                  )
+                  .reduce<Array<number | "ellipsis">>((acc, pageNum, idx, arr) => {
+                    if (idx > 0 && pageNum - arr[idx - 1] > 1) {
+                      acc.push("ellipsis");
+                    }
+                    acc.push(pageNum);
+                    return acc;
+                  }, [])
+                  .map((item, idx) =>
+                    item === "ellipsis" ? (
+                      <span
+                        key={`lead-ellipsis-${idx}`}
+                        className="px-1.5 text-xs text-slate-400 select-none"
+                      >
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => goToLeadPage(item)}
+                        className={`min-w-[30px] h-8 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          item === safeLeadPage
+                            ? "bg-slate-900 text-white shadow-2xs"
+                            : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
+                        }`}
+                      >
+                        {item}
+                      </button>
+                    )
+                  )}
+
+                <button
+                  type="button"
+                  onClick={() => goToLeadPage(safeLeadPage + 1)}
+                  disabled={safeLeadPage >= totalLeadPages}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* New Lead Modal */}

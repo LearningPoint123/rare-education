@@ -145,7 +145,7 @@ export default function LetterPreviewPage() {
                     "H.No.35, Near Canara Bank, PO: Khanapara, Dispur, Kamrup Metro, Assam 781022"}
                 </p>
                 <p className="text-[8pt] text-gray-700 font-serif">
-                  Phone: {data.office_phone || "+91 8707525025"} | E-mail:{" "}
+                  Phone: {data.office_phone || "+919667644116"} | E-mail:{" "}
                   {data.office_email || "info@rareeducation.in"} | Website:{" "}
                   {data.office_website || "https://rareeducation.in"}
                 </p>
@@ -307,7 +307,7 @@ export default function LetterPreviewPage() {
                     RARE EDUCATION CONSULTANCY PVT LTD
                   </h1>
                   <p className="text-[8pt] text-gray-600 font-medium">
-                    H.No.35, Near Canara Bank, PO: Khanapara, Dispur, Kamrup Metro, Assam 781022 | Phone: +91 8707525025 | info@rareeducation.in
+                    H.No.35, Near Canara Bank, PO: Khanapara, Dispur, Kamrup Metro, Assam 781022 | Phone: +919667644116 | info@rareeducation.in
                   </p>
                 </div>
 

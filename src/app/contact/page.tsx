@@ -39,7 +39,7 @@ import {
 export const metadata: Metadata = {
   title: "Contact Admissions Desk | India HQ & Overseas",
   description:
-    "Connect with Rare Education admissions desk at our Corporate Head Office or overseas student center. Call +91 77177 82184 for 1-on-1 counselling.",
+    "Connect with Rare Education admissions desk at our Corporate Head Office or overseas student center. Call +919667644116 for 1-on-1 counselling.",
   keywords: [
     "Contact Rare Education",
     "Rare Education Noida Office",

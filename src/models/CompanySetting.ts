@@ -94,7 +94,7 @@ const CompanySettingSchema: Schema = new Schema(
     },
     phone: {
       type: String,
-      default: "8707525025",
+      default: "+919667644116",
     },
     email: {
       type: String,

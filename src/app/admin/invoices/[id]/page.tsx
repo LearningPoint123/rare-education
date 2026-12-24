@@ -173,7 +173,7 @@ export default function InvoiceDetailPage({ params }: InvoiceViewProps) {
               H.No.35, Near Canara Bank, PO: Khanapara, PS: Dispur, Kamrup Metro, Assam - 781022
             </p>
             <p className="text-[11px] text-slate-600">
-              Phone: +91 8707525025 • Email: info@rareeducation.in • Web: rareeducation.in
+              Phone: +919667644116 • Email: info@rareeducation.in • Web: rareeducation.in
             </p>
           </div>
 

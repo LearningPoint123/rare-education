@@ -30,9 +30,9 @@ export default function ArticleShareBar({ title, slug }: ArticleShareBarProps) {
   )}`;
 
   return (
-    <div className="flex items-center space-x-2">
-      <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1 hidden sm:inline flex items-center space-x-1">
-        <Share2 className="w-3.5 h-3.5" />
+    <div className="flex items-center gap-2 flex-nowrap">
+      <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider mr-1 shrink-0 whitespace-nowrap">
+        <Share2 className="w-3.5 h-3.5 shrink-0" />
         <span>Share:</span>
       </span>
 
@@ -41,7 +41,7 @@ export default function ArticleShareBar({ title, slug }: ArticleShareBarProps) {
         target="_blank"
         rel="noopener noreferrer"
         title="Share on WhatsApp"
-        className="p-2 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors"
+        className="inline-flex items-center justify-center p-2 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors shrink-0"
       >
         <WhatsAppIcon className="w-4 h-4 text-emerald-600" />
       </a>

@@ -268,7 +268,7 @@ export default function HomePopupModal() {
 
           {/* Angled Rich Blue Geometric Ribbon Shape on Right Side */}
           <div
-            className="absolute right-0 top-0 bottom-0 w-[66%] sm:w-[64%] md:w-[62%] bg-gradient-to-br from-[#0c2a52] via-[#081e3d] to-[#04142b] text-white pt-3.5 pb-9 pr-11 pl-10 sm:py-5 sm:pr-10 sm:pl-12 md:p-6 md:pb-14 md:pl-14 flex flex-col justify-center z-10"
+            className="absolute right-0 top-0 bottom-0 w-[66%] sm:w-[65%] md:w-[65%] bg-gradient-to-br from-[#0c2a52] via-[#081e3d] to-[#04142b] text-white pt-3.5 pb-9 pr-11 pl-10 sm:py-5 sm:pr-8 sm:pl-11 md:pt-6 md:pb-14 md:pr-4 md:pl-10 flex flex-col justify-center z-10"
             style={{
               clipPath: "polygon(12% 0%, 100% 0%, 100% 100%, 0% 100%)",
             }}
@@ -280,10 +280,10 @@ export default function HomePopupModal() {
 
             {/* Bold Headline: MBBS in Yellow, Admission Experts in White */}
             <h3 className="font-sans leading-none tracking-tight">
-              <span className="block text-[#ffc107] font-black text-2xl sm:text-4xl md:text-5xl uppercase drop-shadow-sm">
+              <span className="block text-[#ffc107] font-black text-2xl sm:text-4xl md:text-[40px] lg:text-[44px] uppercase drop-shadow-sm">
                 MBBS
               </span>
-              <span className="block text-white font-extrabold text-base sm:text-3xl md:text-4xl mt-0.5 sm:mt-1 leading-[1.08]">
+              <span className="block text-white font-extrabold text-base sm:text-3xl md:text-[28px] lg:text-[32px] mt-0.5 sm:mt-1 leading-[1.08]">
                 Admission<br />Experts
               </span>
             </h3>

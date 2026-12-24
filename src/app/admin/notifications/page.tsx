@@ -21,7 +21,11 @@ import {
   Check,
   Clock,
   XCircle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+
+const ITEMS_PER_PAGE = 15;
 
 interface Notification {
   _id: string;
@@ -52,6 +56,7 @@ export default function NotificationsPage() {
   const [leadCount, setLeadCount] = useState(0);
   const [tab, setTab] = useState<"all" | "inquiries" | "unread" | "read">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
@@ -412,8 +417,14 @@ export default function NotificationsPage() {
     return true;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * ITEMS_PER_PAGE;
+  const paginatedNotifications = filtered.slice(startIdx, startIdx + ITEMS_PER_PAGE);
+
   const allVisibleSelected =
-    filtered.length > 0 && filtered.every((n) => selectedIds.includes(n._id));
+    paginatedNotifications.length > 0 &&
+    paginatedNotifications.every((n) => selectedIds.includes(n._id));
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) =>
@@ -422,12 +433,20 @@ export default function NotificationsPage() {
   };
 
   const toggleSelectAllVisible = () => {
-    const visibleIds = filtered.map((n) => n._id);
+    const visibleIds = paginatedNotifications.map((n) => n._id);
     if (allVisibleSelected) {
       const visibleSet = new Set(visibleIds);
       setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
     } else {
       setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const goToPage = (pageNum: number) => {
+    const next = Math.max(1, Math.min(pageNum, totalPages));
+    setCurrentPage(next);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -565,7 +584,10 @@ export default function NotificationsPage() {
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
-            onClick={() => setTab("all")}
+            onClick={() => {
+              setTab("all");
+              setCurrentPage(1);
+            }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               tab === "all"
                 ? "bg-[#002147] text-white shadow-xs"
@@ -575,7 +597,10 @@ export default function NotificationsPage() {
             All ({totalCount || notifications.length})
           </button>
           <button
-            onClick={() => setTab("inquiries")}
+            onClick={() => {
+              setTab("inquiries");
+              setCurrentPage(1);
+            }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               tab === "inquiries"
                 ? "bg-blue-600 text-white shadow-xs"
@@ -586,7 +611,10 @@ export default function NotificationsPage() {
             <span>Inquiries ({leadCount})</span>
           </button>
           <button
-            onClick={() => setTab("unread")}
+            onClick={() => {
+              setTab("unread");
+              setCurrentPage(1);
+            }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               tab === "unread"
                 ? "bg-rose-600 text-white shadow-xs"
@@ -596,7 +624,10 @@ export default function NotificationsPage() {
             Unread ({unreadCount})
           </button>
           <button
-            onClick={() => setTab("read")}
+            onClick={() => {
+              setTab("read");
+              setCurrentPage(1);
+            }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               tab === "read"
                 ? "bg-[#002147] text-white shadow-xs"
@@ -615,7 +646,10 @@ export default function NotificationsPage() {
               type="text"
               placeholder="Search notifications..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 bg-white text-slate-900 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
@@ -642,8 +676,8 @@ export default function NotificationsPage() {
             />
             <span>
               {allVisibleSelected
-                ? `Deselect All (${filtered.length})`
-                : `Select All (${filtered.length})`}
+                ? `Deselect Page (${paginatedNotifications.length})`
+                : `Select Page (${paginatedNotifications.length})`}
             </span>
           </label>
 
@@ -698,6 +732,7 @@ export default function NotificationsPage() {
                 onClick={() => {
                   setTab("all");
                   setSearchQuery("");
+                  setCurrentPage(1);
                 }}
                 className="text-xs font-bold text-blue-600 hover:underline mt-2 inline-block cursor-pointer"
               >
@@ -706,7 +741,7 @@ export default function NotificationsPage() {
             )}
           </div>
         ) : (
-          filtered.map((item) => {
+          paginatedNotifications.map((item) => {
             const isLead = isLeadNotification(item);
             const rawPhone = extractPhone(item.message);
             const waPhone = rawPhone ? cleanPhoneForWhatsApp(rawPhone) : null;
@@ -902,6 +937,84 @@ export default function NotificationsPage() {
           })
         )}
       </div>
+
+      {/* Pagination Bar (15 Items Per Page) */}
+      {!loading && filtered.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-2xs">
+          <p className="text-xs text-slate-500 font-medium">
+            Showing{" "}
+            <span className="font-semibold text-slate-900">
+              {startIdx + 1}–{Math.min(startIdx + ITEMS_PER_PAGE, filtered.length)}
+            </span>{" "}
+            of <span className="font-semibold text-slate-900">{filtered.length}</span> notifications
+            {totalPages > 1 && (
+              <span className="text-slate-400"> • Page {safePage} of {totalPages}</span>
+            )}
+          </p>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => goToPage(safePage - 1)}
+                disabled={safePage <= 1}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
+              </button>
+
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter(
+                  (pageNum) =>
+                    pageNum === 1 ||
+                    pageNum === totalPages ||
+                    Math.abs(pageNum - safePage) <= 1
+                )
+                .reduce<Array<number | "ellipsis">>((acc, pageNum, idx, arr) => {
+                  if (idx > 0 && pageNum - arr[idx - 1] > 1) {
+                    acc.push("ellipsis");
+                  }
+                  acc.push(pageNum);
+                  return acc;
+                }, [])
+                .map((item, idx) =>
+                  item === "ellipsis" ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="px-1.5 text-xs text-slate-400 select-none"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => goToPage(item)}
+                      className={`min-w-[30px] h-8 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        item === safePage
+                          ? "bg-[#002147] text-white shadow-2xs"
+                          : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+
+              <button
+                type="button"
+                onClick={() => goToPage(safePage + 1)}
+                disabled={safePage >= totalPages}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-40 disabled:pointer-events-none cursor-pointer transition-colors"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

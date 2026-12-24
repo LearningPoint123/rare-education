@@ -37,7 +37,7 @@ export default async function JsonLd() {
   const officeAddress =
     settings?.address ||
     "Vatika Business Centre, 1st Floor, Suite No - S 11, Tower-A, Bhutani Cyber Park, C Block, Phase 2, Industrial Area, Sector 62, Noida, Uttar Pradesh 201309";
-  const contactPhone = settings?.contactPhone || "+91 77177 82184";
+  const contactPhone = settings?.contactPhone || "+919667644116";
   const contactEmail = settings?.contactEmail || "hello@rareeducation.in";
   const socialLinks = settings?.socialLinks || {};
   const sameAs = [

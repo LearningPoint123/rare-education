@@ -91,7 +91,7 @@ export default async function BlogIndexPage() {
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+917717782184",
+    whatsapp: "+919667644116",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -102,7 +102,7 @@ export default async function BlogIndexPage() {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/917717782184";
+    : "https://wa.me/919667644116";
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-800 font-dm-sans selection:bg-[#002147] selection:text-white">

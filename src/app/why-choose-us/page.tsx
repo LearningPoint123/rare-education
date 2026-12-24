@@ -306,15 +306,15 @@ export default async function WhyChooseUsPage() {
 
       <main className="flex-1">
         {/* Breadcrumb Navigation Bar */}
-        <div className="bg-[#00152e] border-b border-white/10 py-3">
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center space-x-2 text-xs text-white/70">
-            <Link href="/" className="hover:text-white transition-colors">
+        <nav aria-label="Breadcrumb" className="bg-white border-b border-slate-200 py-3">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center space-x-2 text-xs sm:text-sm text-slate-500">
+            <Link href="/" className="hover:text-[#002147] transition-colors">
               Home
             </Link>
-            <span>/</span>
-            <span className="text-[#ffdf00] font-semibold">Why Choose Us</span>
+            <span className="text-slate-300">/</span>
+            <span className="text-[#002147] font-semibold">Why Choose Us</span>
           </div>
-        </div>
+        </nav>
 
         {/* Hero Section */}
         <section className="bg-[#00152e] text-white py-14 sm:py-20 relative overflow-hidden">

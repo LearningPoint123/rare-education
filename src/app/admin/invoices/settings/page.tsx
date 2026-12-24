@@ -41,7 +41,7 @@ export default function InvoiceSettingsPage() {
     state: "Assam",
     stateCode: "18",
     pincode: "781022",
-    phone: "8707525025",
+    phone: "+919667644116",
     email: "info@rareeducation.in",
     website: "https://rareeducation.in",
     bankName: "ICICI Bank",

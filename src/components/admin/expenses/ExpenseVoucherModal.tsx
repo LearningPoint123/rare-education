@@ -66,7 +66,7 @@ export default function ExpenseVoucherModal({
     city: "Kamrup Metro",
     state: "Assam",
     pincode: "781022",
-    phone: "8707525025",
+    phone: "+919667644116",
     email: "info@rareeducation.in",
     logoPath: "/images/logo/main-logo.webp",
     signatoryTitle: "Authorized Signatory",

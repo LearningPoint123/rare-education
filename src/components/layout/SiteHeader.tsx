@@ -1,84 +1,25 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Search,
-  Menu,
-  X,
-  ChevronDown,
-  Building2,
-  Award,
-  Handshake,
-  Globe,
-  GraduationCap,
-  FileCheck2,
-  Compass,
-  ShieldCheck,
-  BookOpen,
-  HelpCircle,
-  PhoneCall,
-  Send,
-  Plane,
-  Calendar,
-  Camera,
-  Briefcase,
-  MessageSquareQuote,
-} from "lucide-react";
+import { Search, Menu, X } from "lucide-react";
 import OxfordMenuOverlay from "@/components/home/OxfordMenuOverlay";
 import OxfordSearchOverlay from "@/components/home/OxfordSearchOverlay";
-import { useDestinations } from "@/hooks/useDestinations";
 
 interface SiteHeaderProps {
   logoUrl?: string;
 }
 
-type DropdownKey = "about" | "abroad" | "services" | "resources" | "contact" | null;
-
 export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState<DropdownKey>(null);
-  const navRef = useRef<HTMLDivElement>(null);
-  const { destinations } = useDestinations();
-
-  // Close dropdown on outside click or Escape
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node)) {
-        setOpenDropdown(null);
-      }
-    };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpenDropdown(null);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEsc);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEsc);
-    };
-  }, []);
-
-  const activeDestinations =
-    destinations && destinations.length > 0
-      ? destinations
-      : [
-          { country: "Uzbekistan", slug: "mbbs-in-uzbekistan", flag: "🇺🇿", tag: "5 Partner Universities" },
-          { country: "Mongolia", slug: "mbbs-in-mongolia", flag: "🇲🇳", tag: "2 Partner Universities" },
-          { country: "Philippines", slug: "mbbs-in-philippines", flag: "🇵🇭", tag: "US-Patterned MD" },
-        ];
-
-  const toggleMenu = (key: DropdownKey) => {
-    setOpenDropdown((prev) => (prev === key ? null : key));
-  };
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full bg-[#00152e]/95 backdrop-blur-md border-b border-white/10 shadow-lg">
+      <header className="sticky top-0 z-40 w-full bg-[#002147]/95 backdrop-blur-md border-b border-white/10 shadow-lg">
         <div className="w-full max-w-[1360px] mx-auto py-3 sm:py-4 px-4 sm:px-6 md:px-10 flex items-center justify-between gap-4">
-          {/* Top-Left Dark Navy Logo Card */}
+          {/* Top-Left Logo Card (Exact match with Home Hero Header) */}
           <Link
             href="/"
             className="bg-[#002147] border border-white p-[5px] rounded-[5px] shadow-2xl flex items-center justify-center group transition-transform hover:scale-102 shrink-0"
@@ -96,295 +37,38 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
             </div>
           </Link>
 
-          {/* Top-Right Navigation Pills */}
-          <div ref={navRef} className="flex items-center gap-4 lg:gap-[20px]">
-            {/* Primary 5 Dropdown Navigation Bar */}
-            <div className="hidden lg:flex items-center h-[42px] bg-[#002147] border border-white/15 rounded-[6px] px-5 shadow-xl">
-              <ul className="flex gap-6 items-center list-none m-0 p-0 text-sm font-medium text-white">
-                {/* 1. About */}
-                <li
-                  className="relative group"
-                  onMouseEnter={() => setOpenDropdown("about")}
-                  onMouseLeave={() => setOpenDropdown(null)}
+          {/* Top-Right Navigation Pills (Exact match with Home Hero Header) */}
+          <div className="flex items-center gap-[20px]">
+            {/* Left Pill: Admissions, News, Universities */}
+            <ul className="hidden md:flex items-center h-[40px] gap-6 sm:gap-7 bg-[#002147] border border-white/10 rounded-[5px] px-5 shadow-xl m-0 list-none box-border">
+              <li className="group flex items-center">
+                <Link
+                  href="/contact"
+                  className="nav-header-pill-item animated-underline leading-none"
                 >
-                  <button
-                    className="flex items-center gap-1 py-2 hover:text-blue-400 focus:outline-none cursor-pointer transition-colors"
-                    type="button"
-                    onClick={() => toggleMenu("about")}
-                    aria-expanded={openDropdown === "about"}
-                  >
-                    <span>About</span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${
-                        openDropdown === "about" ? "rotate-180 text-blue-400" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {openDropdown === "about" && (
-                    <div className="absolute left-0 top-full pt-2 w-64 z-50">
-                      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 text-slate-800">
-                        <Link
-                          href="/about"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Building2 className="w-4 h-4 text-[#002147] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">About Rare Education</p>
-                            <p className="text-[11px] text-slate-500">Our mission, leadership &amp; global vision</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/why-choose-us"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Award className="w-4 h-4 text-[#0284c7] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Why Choose Us</p>
-                            <p className="text-[11px] text-slate-500">10 pillars of transparent MBBS guidance</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/our-partners"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Handshake className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Our Partners</p>
-                            <p className="text-[11px] text-slate-500">Direct university tie-ups &amp; B2B network</p>
-                          </div>
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </li>
-
-                {/* 2. Abroad Studies */}
-                <li
-                  className="relative group"
-                  onMouseEnter={() => setOpenDropdown("abroad")}
-                  onMouseLeave={() => setOpenDropdown(null)}
+                  <span>Admissions</span>
+                </Link>
+              </li>
+              <li className="group flex items-center">
+                <Link
+                  href="/#news"
+                  className="nav-header-pill-item animated-underline leading-none"
                 >
-                  <button
-                    className="flex items-center gap-1 py-2 hover:text-blue-400 focus:outline-none cursor-pointer transition-colors"
-                    type="button"
-                    onClick={() => toggleMenu("abroad")}
-                    aria-expanded={openDropdown === "abroad"}
-                  >
-                    <span>Abroad Studies</span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${
-                        openDropdown === "abroad" ? "rotate-180 text-blue-400" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {openDropdown === "abroad" && (
-                    <div className="absolute left-0 top-full pt-2 w-72 z-50">
-                      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 text-slate-800">
-                        <p className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          Active MBBS Destinations
-                        </p>
-                        {activeDestinations.map((dest) => (
-                          <Link
-                            key={dest.slug || dest.country}
-                            href={`/${dest.slug || `mbbs-in-${dest.country.toLowerCase()}`}`}
-                            onClick={() => setOpenDropdown(null)}
-                            className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <span className="text-base">{dest.flag || "🌐"}</span>
-                              <div>
-                                <p className="text-xs font-bold text-[#0d2139]">
-                                  MBBS in {dest.country}
-                                </p>
-                                <p className="text-[11px] text-slate-500">
-                                  {dest.tag || "NMC & WHO Recognized"}
-                                </p>
-                              </div>
-                            </div>
-                          </Link>
-                        ))}
-                        <div className="border-t border-slate-100 my-1 pt-1">
-                          <Link
-                            href="/universities"
-                            onClick={() => setOpenDropdown(null)}
-                            className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-blue-50/70 transition-colors"
-                          >
-                            <GraduationCap className="w-4 h-4 text-[#002147] mt-0.5 shrink-0" />
-                            <div>
-                              <p className="text-xs font-bold text-[#002147]">All Partner Universities</p>
-                              <p className="text-[11px] text-slate-500">Compare fees, seats &amp; campuses</p>
-                            </div>
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </li>
-
-                {/* 3. Services */}
-                <li
-                  className="relative group"
-                  onMouseEnter={() => setOpenDropdown("services")}
-                  onMouseLeave={() => setOpenDropdown(null)}
+                  <span>News</span>
+                </Link>
+              </li>
+              <li className="group flex items-center">
+                <Link
+                  href="/#universities"
+                  className="nav-header-pill-item animated-underline leading-none"
                 >
-                  <button
-                    className="flex items-center gap-1 py-2 hover:text-blue-400 focus:outline-none cursor-pointer transition-colors"
-                    type="button"
-                    onClick={() => toggleMenu("services")}
-                    aria-expanded={openDropdown === "services"}
-                  >
-                    <span>Services</span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${
-                        openDropdown === "services" ? "rotate-180 text-blue-400" : ""
-                      }`}
-                    />
-                  </button>
+                  <span>Universities</span>
+                </Link>
+              </li>
+            </ul>
 
-                  {openDropdown === "services" && (
-                    <div className="absolute left-0 top-full pt-2 w-72 z-50">
-                      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 text-slate-800">
-                        <Link
-                          href="/services"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Plane className="w-4 h-4 text-[#002147] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">All Student Services</p>
-                            <p className="text-[11px] text-slate-500">Counselling, visa, forex, hostel &amp; escort</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/admission-process"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Compass className="w-4 h-4 text-[#0284c7] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Admission Process</p>
-                            <p className="text-[11px] text-slate-500">Step-by-step 2026–27 intake roadmap</p>
-                          </div>
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </li>
-
-                {/* 4. Resources */}
-                <li
-                  className="relative group"
-                  onMouseEnter={() => setOpenDropdown("resources")}
-                  onMouseLeave={() => setOpenDropdown(null)}
-                >
-                  <button
-                    className="flex items-center gap-1 py-2 hover:text-blue-400 focus:outline-none cursor-pointer transition-colors"
-                    type="button"
-                    onClick={() => toggleMenu("resources")}
-                    aria-expanded={openDropdown === "resources"}
-                  >
-                    <span>Resources</span>
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${
-                        openDropdown === "resources" ? "rotate-180 text-blue-400" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {openDropdown === "resources" && (
-                    <div className="absolute left-0 top-full pt-2 w-72 z-50">
-                      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-2 space-y-1 text-slate-800">
-                        <Link
-                          href="/blog"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <BookOpen className="w-4 h-4 text-[#0284c7] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Blogs</p>
-                            <p className="text-[11px] text-slate-500">Latest MBBS abroad guides &amp; updates</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/events"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Calendar className="w-4 h-4 text-[#002147] mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Events</p>
-                            <p className="text-[11px] text-slate-500">Seminars, webinars &amp; spot counselling</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/testimonials"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <MessageSquareQuote className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Testimonials</p>
-                            <p className="text-[11px] text-slate-500">Student &amp; partner video stories</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/gallery"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Camera className="w-4 h-4 text-indigo-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Gallery</p>
-                            <p className="text-[11px] text-slate-500">Campus life, hostels &amp; events photos</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/faq"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <HelpCircle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">FAQs</p>
-                            <p className="text-[11px] text-slate-500">Common student &amp; parent questions</p>
-                          </div>
-                        </Link>
-                        <Link
-                          href="/career"
-                          onClick={() => setOpenDropdown(null)}
-                          className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-50 transition-colors"
-                        >
-                          <Briefcase className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-[#0d2139]">Career</p>
-                            <p className="text-[11px] text-slate-500">Open roles at Rare Education</p>
-                          </div>
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </li>
-
-                {/* 5. Contact (Direct Link) */}
-                <li className="relative group">
-                  <Link
-                    href="/contact"
-                    onClick={() => setOpenDropdown(null)}
-                    className="flex items-center gap-1 py-2 hover:text-blue-400 focus:outline-none cursor-pointer transition-colors"
-                  >
-                    <span>Contact</span>
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            {/* Right Pill: Search 🔍 and Menu ☰ */}
-            <div className="flex items-center h-[42px] gap-4 sm:gap-5 bg-[#002147] border border-white/15 rounded-[6px] px-4 sm:px-5 shadow-xl box-border">
+            {/* Right Pill: Search & Menu */}
+            <div className="flex items-center h-[40px] gap-5 sm:gap-6 bg-[#002147] border border-white/10 rounded-[5px] px-5 shadow-xl box-border">
               <button
                 type="button"
                 onClick={() => {
@@ -428,7 +112,7 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
         </div>
       </header>
 
-      {/* Oxford University Style Full-Screen Interactive Overlays */}
+      {/* Interactive Search & Menu Overlays */}
       <OxfordSearchOverlay
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}

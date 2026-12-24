@@ -122,7 +122,7 @@ const DEFAULT_COMPANY_BRANDING: CompanyBranding = {
   city: "Kamrup Metro",
   state: "Assam",
   pincode: "781022",
-  phone: "8707525025",
+  phone: "+919667644116",
   email: "info@rareeducation.in",
   website: "https://rareeducation.in",
   gstin: "18AAKCR9508Q1ZV",

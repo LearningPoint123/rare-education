@@ -3,24 +3,25 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
-  Building2,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Download,
   FileDown,
   FilePlus2,
-  Image as ImageIcon,
+  FlaskConical,
   Loader2,
+  Pencil,
+  Plus,
   Printer,
   RotateCcw,
   Save,
   Search,
-  Settings2,
   Stethoscope,
   Trash2,
   Upload,
   UserCheck,
+  X,
 } from "lucide-react";
 import {
   DEFAULT_CLINIC_CONFIG,
@@ -62,6 +63,11 @@ interface SavedMedicalRecord {
   updatedAt?: string;
 }
 
+interface SavedMedicalLab extends MedicalClinicConfig {
+  _id: string;
+  labTag?: string;
+}
+
 function computeAgeLabel(dobStr: string): string {
   if (!dobStr) return "";
   const parsed = new Date(dobStr);
@@ -94,11 +100,23 @@ export default function AdminMedicalCertificatesPage() {
 
   const [records, setRecords] = useState<SavedMedicalRecord[]>([]);
   const [students, setStudents] = useState<StudentOption[]>([]);
+  const [labs, setLabs] = useState<SavedMedicalLab[]>([]);
+  const [activeLabId, setActiveLabId] = useState<string>("");
+  const [selectingLabId, setSelectingLabId] = useState<string | null>(null);
+  const [labModalOpen, setLabModalOpen] = useState(false);
+  const [editingLabId, setEditingLabId] = useState<string | null>(null);
+  const [labDraft, setLabDraft] = useState<MedicalClinicConfig & { labTag: string }>({
+    ...DEFAULT_CLINIC_CONFIG,
+    labTag: "",
+  });
+  const [labDraftActivate, setLabDraftActivate] = useState(true);
+  const [savingLab, setSavingLab] = useState(false);
+  const [deletingLabId, setDeletingLabId] = useState<string | null>(null);
+  const [labModalUploading, setLabModalUploading] = useState<
+    "logo" | "stamp" | "signature" | null
+  >(null);
   const [loading, setLoading] = useState(true);
   const [savingPacket, setSavingPacket] = useState(false);
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [uploadingField, setUploadingField] = useState<"logo" | "stamp" | "signature" | null>(null);
-  const [showBrandingPanel, setShowBrandingPanel] = useState(true);
   const [showFormResultsEditor, setShowFormResultsEditor] = useState(false);
   const [historySearch, setHistorySearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -128,6 +146,8 @@ export default function AdminMedicalCertificatesPage() {
       const data = await fetchWorkspaceData();
       if (data.success) {
         if (data.settings) setClinic({ ...DEFAULT_CLINIC_CONFIG, ...data.settings });
+        if (Array.isArray(data.labs)) setLabs(data.labs);
+        if (typeof data.activeLabId === "string") setActiveLabId(data.activeLabId);
         if (Array.isArray(data.records)) setRecords(data.records);
         if (Array.isArray(data.students)) setStudents(data.students);
       } else {
@@ -147,6 +167,8 @@ export default function AdminMedicalCertificatesPage() {
         if (!active) return;
         if (data.success) {
           if (data.settings) setClinic({ ...DEFAULT_CLINIC_CONFIG, ...data.settings });
+          if (Array.isArray(data.labs)) setLabs(data.labs);
+          if (typeof data.activeLabId === "string") setActiveLabId(data.activeLabId);
           if (Array.isArray(data.records)) {
             setRecords(data.records);
             if (data.records.length > 0) {
@@ -173,65 +195,168 @@ export default function AdminMedicalCertificatesPage() {
     };
   }, [fetchWorkspaceData, notify]);
 
-  const handleUploadAsset = async (
-    file: File,
-    target: "logo" | "stamp" | "signature"
-  ) => {
-    setUploadingField(target);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("folder", "medical_certificates");
-
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      const uploadedUrl = data.url || data.secure_url || data.imageUrl;
-
-      if (!res.ok || !uploadedUrl) {
-        throw new Error(data.error || "Upload failed");
-      }
-
-      setClinic((prev) => {
-        if (target === "logo") {
-          return { ...prev, logoUrl: uploadedUrl, logoMode: "custom" };
-        }
-        if (target === "stamp") {
-          return { ...prev, stampImageUrl: uploadedUrl };
-        }
-        return { ...prev, signatureImageUrl: uploadedUrl };
-      });
-      notify(
-        "success",
-        `${target === "logo" ? "Form Logo" : target === "stamp" ? "Lab Stamp" : "Doctor Signature"} uploaded — click "Save Branding" to persist across sessions.`
-      );
-    } catch (err: unknown) {
-      notify("error", err instanceof Error ? err.message : "Failed to upload image");
-    } finally {
-      setUploadingField(null);
-    }
-  };
-
-  const handleSaveClinicSettings = async () => {
-    setSavingSettings(true);
+  const handleSelectLab = async (lab: SavedMedicalLab) => {
+    if (selectingLabId) return;
+    setSelectingLabId(lab._id);
     try {
       const res = await fetch("/api/admin/medical-certificates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "update_settings",
-          settings: clinic,
+          action: "select_lab",
+          labId: lab._id,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to save shared branding");
+        throw new Error(data.error || "Failed to switch test lab");
       }
-      if (data.settings) setClinic(data.settings);
-      notify("success", "Shared logo, clinic address, stamp & doctor details saved for all 6 forms!");
+      if (data.settings) {
+        setClinic({ ...DEFAULT_CLINIC_CONFIG, ...data.settings });
+      }
+      setActiveLabId(data.activeLabId || lab._id);
+      notify("success", `Switched all 6 forms to "${lab.clinicName}"`);
     } catch (err: unknown) {
-      notify("error", err instanceof Error ? err.message : "Failed to save settings");
+      notify("error", err instanceof Error ? err.message : "Failed to switch test lab");
     } finally {
-      setSavingSettings(false);
+      setSelectingLabId(null);
+    }
+  };
+
+  const openAddLabModal = () => {
+    setEditingLabId(null);
+    setLabDraft({
+      ...DEFAULT_CLINIC_CONFIG,
+      clinicName: "",
+      clinicAddressLine1: "",
+      clinicAddressLine2: "",
+      labTag: "",
+    });
+    setLabDraftActivate(true);
+    setLabModalOpen(true);
+  };
+
+  const openEditLabModal = (lab: SavedMedicalLab) => {
+    setEditingLabId(lab._id);
+    setLabDraft({
+      ...DEFAULT_CLINIC_CONFIG,
+      ...lab,
+      labTag: lab.labTag || "",
+    });
+    setLabDraftActivate(lab._id === activeLabId);
+    setLabModalOpen(true);
+  };
+
+  const handleUploadLabDraftAsset = async (
+    file: File,
+    target: "logo" | "stamp" | "signature"
+  ) => {
+    setLabModalUploading(target);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "medical_certificates");
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      const uploadedUrl = data.url || data.secure_url || data.imageUrl;
+      if (!res.ok || !uploadedUrl) {
+        throw new Error(data.error || "Upload failed");
+      }
+      setLabDraft((prev) => {
+        if (target === "logo") return { ...prev, logoUrl: uploadedUrl, logoMode: "custom" };
+        if (target === "stamp") return { ...prev, stampImageUrl: uploadedUrl };
+        return { ...prev, signatureImageUrl: uploadedUrl };
+      });
+      notify(
+        "success",
+        `${target === "logo" ? "Lab Logo" : target === "stamp" ? "Lab Stamp" : "Doctor Signature"} uploaded`
+      );
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setLabModalUploading(null);
+    }
+  };
+
+  const handleSaveLabModal = async () => {
+    if (!labDraft.clinicName.trim()) {
+      notify("error", "Please enter the Diagnostic / Test Lab Name");
+      return;
+    }
+    setSavingLab(true);
+    try {
+      const res = await fetch("/api/admin/medical-certificates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          editingLabId
+            ? {
+                action: "update_lab",
+                labId: editingLabId,
+                lab: labDraft,
+                activate: labDraftActivate,
+              }
+            : {
+                action: "create_lab",
+                lab: labDraft,
+                activate: labDraftActivate,
+              }
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to save test lab");
+      }
+      if (Array.isArray(data.labs)) setLabs(data.labs);
+      if (typeof data.activeLabId === "string" && data.activeLabId) {
+        setActiveLabId(data.activeLabId);
+      }
+      if (data.settings) {
+        setClinic({ ...DEFAULT_CLINIC_CONFIG, ...data.settings });
+      }
+      setLabModalOpen(false);
+      notify(
+        "success",
+        data.message ||
+          (editingLabId ? "Test lab updated" : "New test lab added & ready across all 6 forms")
+      );
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Failed to save test lab");
+    } finally {
+      setSavingLab(false);
+    }
+  };
+
+  const handleDeleteLab = async (lab: SavedMedicalLab) => {
+    if (labs.length <= 1) {
+      notify("error", "At least one test lab must remain");
+      return;
+    }
+    if (!window.confirm(`Remove test lab "${lab.clinicName}" from saved labs?`)) return;
+    setDeletingLabId(lab._id);
+    try {
+      const res = await fetch("/api/admin/medical-certificates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "delete_lab",
+          labId: lab._id,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete test lab");
+      }
+      if (Array.isArray(data.labs)) setLabs(data.labs);
+      if (typeof data.activeLabId === "string") setActiveLabId(data.activeLabId);
+      if (data.settings) {
+        setClinic({ ...DEFAULT_CLINIC_CONFIG, ...data.settings });
+      }
+      notify("success", `Removed "${lab.clinicName}"`);
+    } catch (err: unknown) {
+      notify("error", err instanceof Error ? err.message : "Failed to delete test lab");
+    } finally {
+      setDeletingLabId(null);
     }
   };
 
@@ -658,39 +783,12 @@ export default function AdminMedicalCertificatesPage() {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setShowBrandingPanel((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                showBrandingPanel
-                  ? "bg-slate-900 text-white border-slate-900"
-                  : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
-              }`}
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-              <span>Logo &amp; Clinic Branding</span>
-            </button>
-
-            <button
-              type="button"
               onClick={handleResetPatientAndForms}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
               title="Start Fresh / Reset Fields"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>New / Reset</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSavePacket(false)}
-              disabled={savingPacket}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
-            >
-              {savingPacket ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Save className="w-3.5 h-3.5" />
-              )}
-              <span>Save Details</span>
             </button>
 
             {activeTab !== "all" && (
@@ -774,294 +872,150 @@ export default function AdminMedicalCertificatesPage() {
       </div>
 
       {/* ============================================================
-          SHARED CLINIC LOGO, DOCTOR & STAMP SETTINGS PANEL
+          SAVED TEST LABS SWITCHER (Click any lab to apply to all 6 forms)
           ============================================================ */}
-      {showBrandingPanel && (
-        <div className="bg-white rounded-2xl border border-blue-200 p-5 sm:p-6 shadow-xs space-y-5 print:hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 flex items-center justify-center">
-                <Building2 className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
-                  Global Clinic Name, Address, Logo &amp; Doctor (Same Across All 6 Forms)
+      <div className="bg-white rounded-2xl border border-slate-200 border-t-[3px] border-t-[#09090b] p-5 sm:p-6 shadow-xs space-y-4 print:hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 flex items-center justify-center shrink-0">
+              <FlaskConical className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-bold text-slate-900">
+                  Saved Test Labs &amp; Diagnostic Centres
                 </h2>
-                <p className="text-[11px] text-slate-500">
-                  Change Clinic Name, Address, Form Logo, Doctor or Stamp here — updates all 6 forms identically and saves permanently in database.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleSaveClinicSettings}
-              disabled={savingSettings}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white cursor-pointer shrink-0"
-            >
-              {savingSettings ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Save className="w-3.5 h-3.5" />
-              )}
-              <span>Save Branding to All 6 Forms</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Logo Controls */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
-                  Form Header Logo
-                </span>
-                <select
-                  value={clinic.logoMode}
-                  onChange={(e) =>
-                    setClinic((prev) => ({
-                      ...prev,
-                      logoMode: e.target.value === "custom" ? "custom" : "cross",
-                    }))
-                  }
-                  className="text-[11px] px-2 py-1 rounded-lg border border-slate-300 bg-white font-medium"
-                >
-                  <option value="cross">Default Cross Emblem</option>
-                  <option value="custom">Custom Uploaded Logo</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700 cursor-pointer">
-                  {uploadingField === "logo" ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Upload className="w-3.5 h-3.5" />
-                  )}
-                  <span>Upload Logo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadAsset(f, "logo");
-                    }}
-                  />
-                </label>
-                {clinic.logoUrl && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setClinic((prev) => ({ ...prev, logoUrl: "", logoMode: "cross" }))
-                    }
-                    className="text-[11px] text-rose-600 hover:underline font-medium cursor-pointer"
-                  >
-                    Remove Logo
-                  </button>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  Or Logo Image URL
-                </label>
-                <input
-                  type="text"
-                  value={clinic.logoUrl}
-                  onChange={(e) =>
-                    setClinic((prev) => ({
-                      ...prev,
-                      logoUrl: e.target.value,
-                      logoMode: e.target.value.trim() ? "custom" : prev.logoMode,
-                    }))
-                  }
-                  placeholder="/uploads/medical_certificates/logo.png"
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                />
-              </div>
-
-              {clinic.logoMode === "custom" && clinic.logoUrl && (
-                <div className="p-2 bg-white rounded-lg border border-slate-200 inline-flex items-center gap-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={clinic.logoUrl}
-                    alt="Preview"
-                    className="h-10 w-10 object-contain"
-                  />
-                  <span className="text-[11px] text-emerald-700 font-medium">
-                    Active on all 6 forms
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Clinic Name & Address */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold text-slate-800">
-                  Clinic Name &amp; Address (All 6 Forms)
-                </div>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-                  Global Sync
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  {labs.length} {labs.length === 1 ? "Lab" : "Labs"}
                 </span>
               </div>
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  Clinic Name
-                </label>
-                <input
-                  type="text"
-                  value={clinic.clinicName}
-                  onChange={(e) => setClinic((prev) => ({ ...prev, clinicName: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  Address Line 1
-                </label>
-                <input
-                  type="text"
-                  value={clinic.clinicAddressLine1}
-                  onChange={(e) =>
-                    setClinic((prev) => ({ ...prev, clinicAddressLine1: e.target.value }))
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                  Address Line 2
-                </label>
-                <input
-                  type="text"
-                  value={clinic.clinicAddressLine2}
-                  onChange={(e) =>
-                    setClinic((prev) => ({ ...prev, clinicAddressLine2: e.target.value }))
-                  }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                />
-              </div>
-            </div>
-
-            {/* Doctor, Stamp & Signature */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
-              <div className="text-xs font-semibold text-slate-800">
-                Doctor Signatory &amp; Stamp
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                    Doctor Name
-                  </label>
-                  <input
-                    type="text"
-                    value={clinic.doctorName}
-                    onChange={(e) => setClinic((prev) => ({ ...prev, doctorName: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                    Qualification
-                  </label>
-                  <input
-                    type="text"
-                    value={clinic.doctorQualification}
-                    onChange={(e) =>
-                      setClinic((prev) => ({ ...prev, doctorQualification: e.target.value }))
-                    }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                    Circular Stamp Title
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={clinic.stampCircleTitle}
-                    onChange={(e) =>
-                      setClinic((prev) => ({ ...prev, stampCircleTitle: e.target.value }))
-                    }
-                    className="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                    Stamp Subtitle
-                  </label>
-                  <input
-                    type="text"
-                    value={clinic.stampCircleSubtitle}
-                    onChange={(e) =>
-                      setClinic((prev) => ({ ...prev, stampCircleSubtitle: e.target.value }))
-                    }
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px]"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-medium cursor-pointer">
-                  {uploadingField === "stamp" ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Upload className="w-3 h-3" />
-                  )}
-                  <span>Stamp Image</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadAsset(f, "stamp");
-                    }}
-                  />
-                </label>
-                {clinic.stampImageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setClinic((prev) => ({ ...prev, stampImageUrl: "" }))}
-                    className="text-[11px] text-rose-600 hover:underline cursor-pointer"
-                  >
-                    Use CSS Stamp
-                  </button>
-                )}
-
-                <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-medium cursor-pointer">
-                  {uploadingField === "signature" ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Upload className="w-3 h-3" />
-                  )}
-                  <span>Signature Image</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleUploadAsset(f, "signature");
-                    }}
-                  />
-                </label>
-                {clinic.signatureImageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setClinic((prev) => ({ ...prev, signatureImageUrl: "" }))}
-                    className="text-[11px] text-rose-600 hover:underline cursor-pointer"
-                  >
-                    Clear Sign
-                  </button>
-                )}
-              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Click any test lab card below to instantly apply its Logo, Clinic Name, Address, Stamp &amp; Doctor Signature across all 6 forms.
+              </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={openAddLabModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] text-white shadow-xs transition-colors cursor-pointer shrink-0"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add New Test Lab</span>
+          </button>
         </div>
-      )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {labs.map((lab) => {
+            const isSelected = activeLabId
+              ? lab._id === activeLabId
+              : lab.clinicName === clinic.clinicName &&
+                lab.clinicAddressLine1 === clinic.clinicAddressLine1;
+            const isBusy = selectingLabId === lab._id;
+
+            return (
+              <div
+                key={lab._id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleSelectLab(lab)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSelectLab(lab);
+                  }
+                }}
+                className={`group relative rounded-2xl border p-4 text-left transition-all cursor-pointer select-none ${
+                  isSelected
+                    ? "bg-emerald-50/70 border-emerald-500 ring-2 ring-emerald-500/20 shadow-sm"
+                    : "bg-slate-50/60 border-slate-200 hover:bg-white hover:border-indigo-300 hover:shadow-xs"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-11 h-11 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                      {lab.logoMode === "custom" && lab.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={lab.logoUrl}
+                          alt={lab.clinicName}
+                          className="w-9 h-9 object-contain"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full border-2 border-[#16365d] flex items-center justify-center text-[#16365d] font-bold text-sm">
+                          +
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-[13px] font-bold text-slate-900 truncate">
+                        {lab.clinicName}
+                      </h3>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        {lab.labTag && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold">
+                            {lab.labTag}
+                          </span>
+                        )}
+                        {isSelected ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-semibold">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Active on 6 Forms</span>
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-slate-500 group-hover:text-indigo-600">
+                            {isBusy ? "Switching..." : "Click to Apply"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className="flex items-center gap-1 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openEditLabModal(lab)}
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 border border-transparent hover:border-indigo-200 transition-colors cursor-pointer"
+                      title="Edit Test Lab"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    {labs.length > 1 && (
+                      <button
+                        type="button"
+                        disabled={deletingLabId === lab._id}
+                        onClick={() => handleDeleteLab(lab)}
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 disabled:opacity-50 transition-colors cursor-pointer"
+                        title="Delete Test Lab"
+                      >
+                        {deletingLabId === lab._id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3 pt-2.5 border-t border-slate-200/70 space-y-1 text-[11px] text-slate-600">
+                  <p className="truncate">{lab.clinicAddressLine1 || "No address line 1"}</p>
+                  {lab.clinicAddressLine2 && (
+                    <p className="truncate text-slate-500">{lab.clinicAddressLine2}</p>
+                  )}
+                  <p className="pt-1 text-[11px] font-medium text-slate-700 truncate">
+                    {lab.doctorName}
+                    {lab.doctorQualification ? ` • ${lab.doctorQualification}` : ""}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {/* ============================================================
           1-PLACE SHARED PATIENT DETAILS EDITOR (Updates All 6 Forms)
@@ -1916,6 +1870,352 @@ export default function AdminMedicalCertificatesPage() {
               />
             </div>
           ))}
+        </div>
+      )}
+
+      {/* ============================================================
+          ADD / EDIT TEST LAB MODAL
+          ============================================================ */}
+      {labModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 print:hidden">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#002147] text-white flex items-center justify-center">
+                  <FlaskConical className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {editingLabId ? "Edit Test Lab Details" : "Add New Test Lab"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Save complete diagnostic lab header, logo, seal stamp &amp; pathologist details for instant 1-click switching across all 6 forms.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLabModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-5">
+              {/* Row 1: Lab Identity */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Diagnostic / Test Lab Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={labDraft.clinicName}
+                    onChange={(e) =>
+                      setLabDraft((prev) => ({ ...prev, clinicName: e.target.value }))
+                    }
+                    placeholder="e.g. DIGI DIAGNOSTICS CENTRE"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-indigo-500 focus:outline-none font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Branch / Short Tag (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={labDraft.labTag}
+                    onChange={(e) =>
+                      setLabDraft((prev) => ({ ...prev, labTag: e.target.value }))
+                    }
+                    placeholder="e.g. Chennai Main / Delhi Okhla"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Address Line 1
+                  </label>
+                  <input
+                    type="text"
+                    value={labDraft.clinicAddressLine1}
+                    onChange={(e) =>
+                      setLabDraft((prev) => ({ ...prev, clinicAddressLine1: e.target.value }))
+                    }
+                    placeholder="Plot No, Building, Street, Locality..."
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Address Line 2 (City, State, PIN)
+                  </label>
+                  <input
+                    type="text"
+                    value={labDraft.clinicAddressLine2}
+                    onChange={(e) =>
+                      setLabDraft((prev) => ({ ...prev, clinicAddressLine2: e.target.value }))
+                    }
+                    placeholder="City, State & Pincode"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Row 2: Logo & Stamp */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                <div className="bg-slate-50 rounded-xl border border-slate-200/80 p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">Lab Header Logo</span>
+                    <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[10px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLabDraft((prev) => ({ ...prev, logoMode: "cross" }))
+                        }
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          labDraft.logoMode === "cross"
+                            ? "bg-[#002147] text-white"
+                            : "text-slate-600"
+                        }`}
+                      >
+                        Built-in
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLabDraft((prev) => ({ ...prev, logoMode: "custom" }))
+                        }
+                        className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                          labDraft.logoMode === "custom"
+                            ? "bg-[#002147] text-white"
+                            : "text-slate-600"
+                        }`}
+                      >
+                        Custom
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                      {labDraft.logoMode === "custom" && labDraft.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={labDraft.logoUrl}
+                          alt="Lab Logo Preview"
+                          className="w-10 h-10 object-contain"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-full border-2 border-[#16365d] flex items-center justify-center text-[#16365d] font-bold">
+                          +
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-semibold cursor-pointer">
+                        {labModalUploading === "logo" ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="w-3.5 h-3.5" />
+                        )}
+                        <span>Upload Logo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleUploadLabDraftAsset(f, "logo");
+                          }}
+                        />
+                      </label>
+                      {labDraft.logoUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLabDraft((prev) => ({
+                              ...prev,
+                              logoUrl: "",
+                              logoMode: "cross",
+                            }))
+                          }
+                          className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50 rounded-xl border border-slate-200/80 p-3.5 space-y-2.5">
+                  <span className="block text-xs font-bold text-slate-800">
+                    Doctor &amp; Authorized Stamp
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={labDraft.doctorName}
+                      onChange={(e) =>
+                        setLabDraft((prev) => ({ ...prev, doctorName: e.target.value }))
+                      }
+                      placeholder="Dr. Shivas Reddy"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:border-indigo-500 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={labDraft.doctorQualification}
+                      onChange={(e) =>
+                        setLabDraft((prev) => ({
+                          ...prev,
+                          doctorQualification: e.target.value,
+                        }))
+                      }
+                      placeholder="MD, Pathology"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={labDraft.stampCircleTitle}
+                      onChange={(e) =>
+                        setLabDraft((prev) => ({
+                          ...prev,
+                          stampCircleTitle: e.target.value,
+                        }))
+                      }
+                      placeholder="Stamp Top Text"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:border-indigo-500 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={labDraft.stampCircleSubtitle}
+                      onChange={(e) =>
+                        setLabDraft((prev) => ({
+                          ...prev,
+                          stampCircleSubtitle: e.target.value,
+                        }))
+                      }
+                      placeholder="Stamp Bottom Text"
+                      className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-medium cursor-pointer">
+                      {labModalUploading === "stamp" ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Upload className="w-3 h-3" />
+                      )}
+                      <span>Stamp Image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleUploadLabDraftAsset(f, "stamp");
+                        }}
+                      />
+                    </label>
+                    {labDraft.stampImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLabDraft((prev) => ({ ...prev, stampImageUrl: "" }))
+                        }
+                        className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Use CSS Stamp
+                      </button>
+                    )}
+
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[11px] font-medium cursor-pointer">
+                      {labModalUploading === "signature" ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Upload className="w-3 h-3" />
+                      )}
+                      <span>Signature Image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) handleUploadLabDraftAsset(f, "signature");
+                        }}
+                      />
+                    </label>
+                    {labDraft.signatureImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLabDraft((prev) => ({ ...prev, signatureImageUrl: "" }))
+                        }
+                        className="text-[11px] text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Clear Sign
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Caption & Apply Checkbox */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-center pt-1">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Bottom Signature Caption
+                  </label>
+                  <input
+                    type="text"
+                    value={labDraft.footerCaption}
+                    onChange={(e) =>
+                      setLabDraft((prev) => ({ ...prev, footerCaption: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+                <label className="flex items-center gap-2.5 pt-4 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={labDraftActivate}
+                    onChange={(e) => setLabDraftActivate(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-indigo-600"
+                  />
+                  <span className="text-xs font-medium text-slate-700">
+                    Immediately apply this lab across all 6 forms after saving
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-slate-100 bg-slate-50/70">
+              <button
+                type="button"
+                onClick={() => setLabModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveLabModal}
+                disabled={savingLab}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] disabled:opacity-60 text-white cursor-pointer"
+              >
+                {savingLab ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Save className="w-3.5 h-3.5" />
+                )}
+                <span>{editingLabId ? "Update Test Lab" : "Save Test Lab"}</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

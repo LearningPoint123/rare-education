@@ -265,16 +265,16 @@ export default function OxfordSearchOverlay({
       {/* Background Dark Overlay */}
       <div className="absolute inset-0 bg-black/50 pointer-events-none" />
 
-      {/* Large Background University Watermark Crest */}
-      <div className="absolute left-0 lg:left-1/4 top-0 -translate-y-[8%] pointer-events-none select-none mix-blend-overlay opacity-15 overflow-hidden">
+      {/* Large Background Rare Education Watermark */}
+      <div className="absolute left-0 lg:left-1/4 top-0 -translate-y-[8%] pointer-events-none select-none opacity-10 overflow-hidden">
         <Image
-          src="/images/oxford-crest.svg"
+          src="/uploads/invoices/1796110001033-main-logo-Copy.webp"
           alt="Rare Education Watermark"
           width={820}
           height={820}
           loading="lazy"
           decoding="async"
-          className="w-[500px] sm:w-[680px] lg:w-[860px] h-auto object-contain filter invert brightness-125"
+          className="w-[500px] sm:w-[680px] lg:w-[860px] h-auto object-contain filter brightness-110"
         />
       </div>
 

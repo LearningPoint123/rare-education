@@ -57,7 +57,7 @@ export async function POST() {
         logoUrl: "/images/logo/main-logo.webp",
         faviconUrl: "/images/logo/fav.webp",
         contactEmail: "contact@rareeducation.com",
-        contactPhone: "+91 98765 43210",
+        contactPhone: "+919667644116",
         address: "Rare Education Campus",
       });
     }

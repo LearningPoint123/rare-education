@@ -15,6 +15,7 @@ import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
 import SiteHeader from "@/components/layout/SiteHeader";
 import HomeFooter from "@/components/home/HomeFooter";
 import ArticleShareBar from "@/components/blog/ArticleShareBar";
+import BlogCommentsSection from "@/components/blog/BlogCommentsSection";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 import {
   Calendar,
@@ -186,10 +187,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { post, related, faqs } = data;
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
-  const contactPhone = settings?.contactPhone || "+91 77177 82184";
+  const contactPhone = settings?.contactPhone || "+919667644116";
   const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, "")}`;
   const socialLinks = settings?.socialLinks || {
-    whatsapp: "+917717782184",
+    whatsapp: "+919667644116",
     facebook: "https://facebook.com/rareeducation",
     instagram: "https://instagram.com/rareeducation",
     youtube: "https://youtube.com/@rareeducation",
@@ -200,7 +201,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     ? socialLinks.whatsapp.startsWith("http")
       ? socialLinks.whatsapp
       : "https://wa.me/" + socialLinks.whatsapp.replace(/[^0-9]/g, "")
-    : "https://wa.me/917717782184";
+    : "https://wa.me/919667644116";
 
   const formatDate = (d: string | Date) => {
     try {
@@ -764,6 +765,9 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 </div>
               </div>
             )}
+
+            {/* Reader Comments & Discussion Section */}
+            <BlogCommentsSection blogSlug={post.slug} blogTitle={post.title} />
           </article>
 
           {/* Sticky Sidebar (4 cols) */}

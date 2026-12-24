@@ -118,7 +118,7 @@ export default function MarketPurchaseSlipPage({
                 Hostel Kitchen Store & Procurement Division
               </p>
               <p className="text-[11px] text-slate-500">
-                {company?.address || "H.No.35, Near Canara Bank, PO: Khanapara, Kamrup Metro, Assam 781022"} | Ph: {company?.phone || "8707525025"}
+                {company?.address || "H.No.35, Near Canara Bank, PO: Khanapara, Kamrup Metro, Assam 781022"} | Ph: {company?.phone || "+919667644116"}
               </p>
             </div>
           </div>

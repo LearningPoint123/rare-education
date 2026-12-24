@@ -55,10 +55,10 @@ async function getPageData() {
 export default async function FaqPage() {
   const { settings, faqs } = await getPageData();
   const logoUrl = settings?.logoUrl || "/uploads/invoices/1795515166071-rare-logo.webp";
-  const socialLinks = settings?.socialLinks || { whatsapp: "+917717782184" };
+  const socialLinks = settings?.socialLinks || { whatsapp: "+919667644116" };
   const whatsappClean = socialLinks.whatsapp?.startsWith("http")
     ? socialLinks.whatsapp
-    : `https://wa.me/${(socialLinks.whatsapp || "917717782184").replace(/[^0-9]/g, "")}`;
+    : `https://wa.me/${(socialLinks.whatsapp || "919667644116").replace(/[^0-9]/g, "")}`;
 
   const siteUrl = await getDynamicSiteUrl();
   const faqSchema = {

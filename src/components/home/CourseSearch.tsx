@@ -710,9 +710,9 @@ export default function CourseSearch() {
   return (
     <>
       {/* ========================================================
-          1. EXACT OXFORD SEARCH BANNER (MATCHING SECOND IMAGE)
+          1. EXACT OXFORD SEARCH BANNER (WHITE OUTER SECTION, ORIGINAL CARD)
           ======================================================== */}
-      <section id="search" className="bg-[#00152e] text-white py-8 sm:py-14 border-t border-white/10">
+      <section id="search" className="bg-white text-white py-8 sm:py-14 border-t border-slate-200">
         <div className="max-w-[1360px] mx-auto px-3 sm:px-6 md:px-10">
           <div className="bg-[#002147] border border-white/10 rounded-[4px] p-4 sm:p-8 lg:p-10 shadow-2xl relative">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 lg:gap-10">
@@ -875,7 +875,7 @@ export default function CourseSearch() {
       {/* ========================================================
           2. DYNAMIC COUNTRY DESTINATIONS SLIDER (MATCHING THIRD IMAGE)
           ======================================================== */}
-      <section id="destinations" className="bg-[#152e4d] text-white py-12 sm:py-16 border-t border-b border-white/15">
+      <section id="destinations" className="bg-[#002147] text-white py-12 sm:py-16 border-t border-b border-white/15">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10">
           {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-6 sm:mb-8 border-b border-white/20 pb-3 sm:pb-4">
@@ -995,7 +995,7 @@ export default function CourseSearch() {
                           prev === (c.slug || c.country) ? null : c.slug || c.country
                         );
                       }}
-                      className="group relative h-[410px] sm:h-[430px] rounded-xl overflow-hidden bg-[#1c3a60] border border-cyan-400/25 hover:border-cyan-300/60 shadow-xl hover:shadow-cyan-900/30 transition-all duration-300 flex flex-col justify-between cursor-pointer"
+                      className="group relative h-[410px] sm:h-[430px] rounded-xl overflow-hidden bg-[#002147] border border-white/15 hover:border-cyan-300/60 shadow-xl shadow-[#002147]/50 hover:shadow-[#002147]/80 transition-all duration-300 flex flex-col justify-between cursor-pointer"
                     >
                       {/* Top Vibrant Cover Image */}
                       <div className="relative h-[235px] sm:h-[250px] w-full overflow-hidden bg-slate-800 shrink-0">
@@ -1013,11 +1013,11 @@ export default function CourseSearch() {
                         />
 
                         {/* Gentle bottom fade to blend with card surface */}
-                        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#1c3a60] to-transparent z-5" />
+                        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#002147] to-transparent z-5" />
 
                         {/* Top Floating Badges */}
                         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#102742]/90 backdrop-blur-md border border-white/20 text-xs font-bold text-white shadow-sm">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#002147]/90 backdrop-blur-md border border-white/20 text-xs font-bold text-white shadow-sm">
                             <span className="text-sm">{c.flag || "🌐"}</span>
                             <span>{c.country}</span>
                           </span>
@@ -1028,8 +1028,8 @@ export default function CourseSearch() {
                         </div>
                       </div>
 
-                      {/* Bottom Medium Slate Card Information */}
-                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between bg-[#1c3a60]">
+                      {/* Bottom Card Information */}
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between bg-[#002147]">
                         <div>
                           <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-[#38bdf8] block mb-1 font-dm-sans">
                             {cardTag}
@@ -1059,7 +1059,7 @@ export default function CourseSearch() {
                           ======================================================== */}
                       <div
                         onClick={(e) => e.stopPropagation()}
-                        className={`absolute inset-0 z-30 bg-[#142e4e]/98 backdrop-blur-md border-2 border-cyan-400/50 p-5 rounded-xl flex flex-col justify-between transition-all duration-300 shadow-2xl ${
+                        className={`absolute inset-0 z-30 bg-[#002147]/98 backdrop-blur-md border-2 border-cyan-400/50 p-5 rounded-xl flex flex-col justify-between transition-all duration-300 shadow-2xl shadow-[#002147]/60 ${
                           isHovered && !isDragging
                             ? "opacity-100 pointer-events-auto"
                             : "opacity-0 pointer-events-none"

@@ -63,7 +63,7 @@ export default function ProvisionalAdmissionLetterA4({
   previousInstitution,
   organizationName = "RARE EDUCATION CONSULTANCY PVT LTD",
   officeAddress = "H.No.35, Near Canara Bank, PO: Khanapara, Dispur, Kamrup Metro, Assam 781022",
-  officePhone = "+91 8707525025",
+  officePhone = "+919667644116",
   officeEmail = "info@rareeducation.in",
   officeWebsite = "https://rareeducation.in",
   signatoryName = "Rahul Sharma (Rahul Sir)",

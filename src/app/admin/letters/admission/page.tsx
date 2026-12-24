@@ -465,7 +465,7 @@ export default function AdmissionLetterWorkflowPage() {
                   H.No.35, Near Canara Bank, PO: Khanapara, Dispur, Kamrup Metro, Assam 781022
                 </p>
                 <p className="text-[7px] text-gray-700 leading-tight font-serif">
-                  Phone: +91 8707525025 | Email:{" "}
+                  Phone: +919667644116 | Email:{" "}
                   <span className="text-blue-700 underline">info@rareeducation.in</span> | Web:{" "}
                   <span className="text-blue-700 underline">https://rareeducation.in</span>
                 </p>

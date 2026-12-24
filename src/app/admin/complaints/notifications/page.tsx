@@ -220,44 +220,132 @@ export default function ComplaintNotificationsPage() {
       </div>
 
       {/* Summary & Tabs */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* All Complaint Alerts */}
         <button
           type="button"
           onClick={() => setTab("all")}
-          className={`text-left rounded-2xl border p-4 cursor-pointer transition-all ${
+          className={`group text-left rounded-2xl border p-4 sm:p-5 cursor-pointer transition-all duration-200 flex items-center justify-between gap-4 ${
             tab === "all"
-              ? "bg-[#002147] text-white border-[#002147]"
-              : "bg-white text-slate-900 border-slate-200"
+              ? "bg-blue-50/80 border-blue-400 shadow-xs ring-2 ring-blue-500/15"
+              : "bg-white border-slate-200/90 hover:border-slate-300 hover:bg-slate-50/60"
           }`}
         >
-          <div className="text-2xl font-bold">{totalCount}</div>
-          <div className="text-xs font-semibold opacity-80">All Complaint Alerts</div>
+          <div className="space-y-1 min-w-0">
+            <div
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                tab === "all" ? "text-[#002147]" : "text-slate-500"
+              }`}
+            >
+              All Complaint Alerts
+            </div>
+            <div
+              className={`text-2xl sm:text-3xl font-bold tracking-tight kpi-val ${
+                tab === "all" ? "text-[#002147]" : "text-slate-900"
+              }`}
+            >
+              {totalCount}
+            </div>
+            <div
+              className={`text-[11px] font-medium ${
+                tab === "all" ? "text-blue-700/80" : "text-slate-400"
+              }`}
+            >
+              Total complaint feed
+            </div>
+          </div>
+          <div
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border transition-colors ${
+              tab === "all"
+                ? "bg-blue-100/80 border-blue-200 text-[#002147]"
+                : "bg-slate-50 border-slate-200 text-[#002147] group-hover:bg-slate-100"
+            }`}
+          >
+            <Bell className="w-5 h-5" />
+          </div>
         </button>
 
+        {/* Unread Alerts */}
         <button
           type="button"
           onClick={() => setTab("unread")}
-          className={`text-left rounded-2xl border p-4 cursor-pointer transition-all ${
+          className={`group text-left rounded-2xl border p-4 sm:p-5 cursor-pointer transition-all duration-200 flex items-center justify-between gap-4 ${
             tab === "unread"
-              ? "bg-rose-600 text-white border-rose-600"
-              : "bg-rose-50/50 text-rose-800 border-rose-200"
+              ? "bg-rose-50/90 border-rose-400 shadow-xs ring-2 ring-rose-500/15"
+              : "bg-white border-rose-200/70 hover:border-rose-300 hover:bg-rose-50/35"
           }`}
         >
-          <div className="text-2xl font-bold">{unreadCount}</div>
-          <div className="text-xs font-semibold opacity-90">Unread Alerts</div>
+          <div className="space-y-1 min-w-0">
+            <div
+              className={`text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
+                tab === "unread" ? "text-rose-700" : "text-rose-600"
+              }`}
+            >
+              {unreadCount > 0 && (
+                <span className="w-2 h-2 rounded-full shrink-0 bg-rose-500 animate-pulse" />
+              )}
+              <span>Unread Alerts</span>
+            </div>
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight kpi-val text-rose-700">
+              {unreadCount}
+            </div>
+            <div
+              className={`text-[11px] font-medium ${
+                tab === "unread" ? "text-rose-600" : "text-rose-500/85"
+              }`}
+            >
+              Needs attention
+            </div>
+          </div>
+          <div
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border transition-colors ${
+              tab === "unread"
+                ? "bg-rose-100 border-rose-200 text-rose-700"
+                : "bg-rose-50 border-rose-200 text-rose-600 group-hover:bg-rose-100"
+            }`}
+          >
+            <MessageSquareWarning className="w-5 h-5" />
+          </div>
         </button>
 
+        {/* Read Alerts */}
         <button
           type="button"
           onClick={() => setTab("read")}
-          className={`text-left rounded-2xl border p-4 cursor-pointer transition-all ${
+          className={`group text-left rounded-2xl border p-4 sm:p-5 cursor-pointer transition-all duration-200 flex items-center justify-between gap-4 ${
             tab === "read"
-              ? "bg-emerald-600 text-white border-emerald-600"
-              : "bg-emerald-50/50 text-emerald-800 border-emerald-200"
+              ? "bg-emerald-50/90 border-emerald-400 shadow-xs ring-2 ring-emerald-500/15"
+              : "bg-white border-emerald-200/70 hover:border-emerald-300 hover:bg-emerald-50/35"
           }`}
         >
-          <div className="text-2xl font-bold">{readCount}</div>
-          <div className="text-xs font-semibold opacity-90">Read Alerts</div>
+          <div className="space-y-1 min-w-0">
+            <div
+              className={`text-xs font-semibold uppercase tracking-wider ${
+                tab === "read" ? "text-emerald-800" : "text-emerald-700"
+              }`}
+            >
+              Read Alerts
+            </div>
+            <div className="text-2xl sm:text-3xl font-bold tracking-tight kpi-val text-emerald-700">
+              {readCount}
+            </div>
+            <div
+              className={`text-[11px] font-medium ${
+                tab === "read" ? "text-emerald-700" : "text-emerald-600/85"
+              }`}
+            >
+              Already reviewed
+            </div>
+          </div>
+          <div
+            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border transition-colors ${
+              tab === "read"
+                ? "bg-emerald-100 border-emerald-200 text-emerald-700"
+                : "bg-emerald-50 border-emerald-200 text-emerald-600 group-hover:bg-emerald-100"
+            }`}
+          >
+            <CheckCheck className="w-5 h-5" />
+          </div>
         </button>
       </div>
 
@@ -279,21 +367,32 @@ export default function ComplaintNotificationsPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-200/70">
             {notifications.map((item) => {
               const badge = getEventBadgeStyle(item.eventType);
               return (
                 <div
                   key={item._id}
-                  className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-                    item.isRead ? "bg-white" : "bg-blue-50/40"
+                  className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors border-l-4 ${
+                    item.isRead
+                      ? "bg-emerald-50/40 hover:bg-emerald-50/70 border-l-emerald-500"
+                      : "bg-rose-50/80 hover:bg-rose-50 border-l-rose-600"
                   }`}
                 >
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      {!item.isRead && (
-                        <span className="w-2 h-2 rounded-full bg-rose-600 shrink-0" />
-                      )}
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          item.isRead
+                            ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                            : "bg-rose-600 text-white border-rose-600"
+                        }`}
+                      >
+                        {!item.isRead && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                        )}
+                        <span>{item.isRead ? "Read" : "Unread"}</span>
+                      </span>
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.cls}`}
                       >
@@ -303,7 +402,7 @@ export default function ComplaintNotificationsPage() {
                         {item.complaintId}
                       </span>
                       {item.studentUniversity && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 bg-white/80 border border-slate-200/80 px-2 py-0.5 rounded">
                           <Building2 className="w-3 h-3" />
                           {item.studentUniversity}
                         </span>
@@ -312,7 +411,7 @@ export default function ComplaintNotificationsPage() {
 
                     <div className="text-sm font-bold text-slate-900">{item.title}</div>
                     <p className="text-xs text-slate-600">{item.message}</p>
-                    <div className="text-[11px] text-slate-400 flex items-center gap-1">
+                    <div className="text-[11px] text-slate-500 flex items-center gap-1">
                       <Clock className="w-3 h-3" />
                       <span>{formatDateTime(item.createdAt)}</span>
                     </div>
@@ -322,7 +421,11 @@ export default function ComplaintNotificationsPage() {
                     <button
                       type="button"
                       onClick={() => handleToggleRead(item)}
-                      className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer inline-flex items-center gap-1"
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors ${
+                        item.isRead
+                          ? "bg-white hover:bg-slate-100 border-slate-200 text-slate-600"
+                          : "bg-white hover:bg-rose-100/70 border-rose-200 text-rose-700"
+                      }`}
                     >
                       <Check className="w-3.5 h-3.5" />
                       <span>{item.isRead ? "Mark Unread" : "Mark Read"}</span>

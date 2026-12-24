@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import dbConnect from "@/lib/dbConnect";
 import MedicalCertificate from "@/models/MedicalCertificate";
 import MedicalCertificateSetting from "@/models/MedicalCertificateSetting";
+import MedicalLab from "@/models/MedicalLab";
 import StudentPortalAccount from "@/models/StudentPortalAccount";
 import { requireStaff } from "@/lib/guards/authGuard";
 import { hasPermission } from "@/lib/permissions";
@@ -73,7 +74,7 @@ export async function GET(req: NextRequest) {
   try {
     await dbConnect();
 
-    const [settingDoc, records, studentsRaw] = await Promise.all([
+    const [settingDoc, records, studentsRaw, initialLabs] = await Promise.all([
       MedicalCertificateSetting.findOne({ settingKey: "primary" }).lean(),
       MedicalCertificate.find({}).sort({ updatedAt: -1 }).limit(100).lean(),
       StudentPortalAccount.find({ isActive: { $ne: false } })
@@ -83,9 +84,31 @@ export async function GET(req: NextRequest) {
         .sort({ createdAt: -1 })
         .limit(300)
         .lean(),
+      MedicalLab.find({}).sort({ createdAt: 1 }).lean(),
     ]);
 
     const settings = sanitizeClinicSettings(settingDoc as Partial<MedicalClinicConfig> | null);
+    let labs = initialLabs;
+    let activeLabId = settingDoc?.activeLabId ? String(settingDoc.activeLabId) : "";
+
+    // Seed first lab automatically from existing primary setting so no existing branding is lost
+    if (labs.length === 0) {
+      const seededLab = await MedicalLab.create({
+        ...settings,
+        labTag: "Primary Lab",
+        createdBy: "System",
+        updatedBy: "System",
+      });
+      labs = [seededLab.toObject()];
+      activeLabId = String(seededLab._id);
+      await MedicalCertificateSetting.findOneAndUpdate(
+        { settingKey: "primary" },
+        { $set: { ...settings, settingKey: "primary", activeLabId } },
+        { upsert: true }
+      );
+    } else if (!activeLabId || !labs.some((l) => String(l._id) === activeLabId)) {
+      activeLabId = String(labs[0]._id);
+    }
 
     const students = studentsRaw.map((s) => ({
       _id: String(s._id),
@@ -100,6 +123,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       settings,
+      labs,
+      activeLabId,
       records,
       students,
     });
@@ -132,22 +157,214 @@ export async function POST(req: NextRequest) {
     // 1. Update shared clinic / logo / stamp / doctor settings (applies to all 6 forms globally)
     if (body?.action === "update_settings") {
       const sanitized = sanitizeClinicSettings(body.settings);
+      const actor = auth.session.name || auth.session.email;
+      const existingSetting = await MedicalCertificateSetting.findOne({ settingKey: "primary" }).lean();
+      const targetLabId = String(body.activeLabId || existingSetting?.activeLabId || "").trim();
+
       const updated = await MedicalCertificateSetting.findOneAndUpdate(
         { settingKey: "primary" },
         {
           $set: {
             ...sanitized,
+            ...(targetLabId ? { activeLabId: targetLabId } : {}),
             settingKey: "primary",
-            updatedBy: auth.session.name || auth.session.email,
+            updatedBy: actor,
           },
         },
         { upsert: true, new: true, runValidators: true }
       ).lean();
 
+      if (targetLabId && mongoose.Types.ObjectId.isValid(targetLabId)) {
+        await MedicalLab.findByIdAndUpdate(targetLabId, {
+          $set: {
+            ...sanitized,
+            ...(typeof body.labTag === "string" ? { labTag: body.labTag.trim() } : {}),
+            updatedBy: actor,
+          },
+        });
+      }
+
+      const labs = await MedicalLab.find({}).sort({ createdAt: 1 }).lean();
+
       return NextResponse.json({
         success: true,
         message: "Shared clinic logo, doctor & stamp settings saved across all 6 forms",
         settings: sanitizeClinicSettings(updated as Partial<MedicalClinicConfig>),
+        labs,
+        activeLabId: updated?.activeLabId || targetLabId,
+      });
+    }
+
+    // 1b. Create a new Test Lab profile
+    if (body?.action === "create_lab") {
+      const sanitized = sanitizeClinicSettings(body.lab);
+      const actor = auth.session.name || auth.session.email;
+      const labTag = String(body.lab?.labTag || "").trim();
+      const activate = body.activate !== false;
+
+      const createdLab = await MedicalLab.create({
+        ...sanitized,
+        labTag,
+        createdBy: actor,
+        updatedBy: actor,
+      });
+
+      const createdId = String(createdLab._id);
+      if (activate) {
+        await MedicalCertificateSetting.findOneAndUpdate(
+          { settingKey: "primary" },
+          {
+            $set: {
+              ...sanitized,
+              settingKey: "primary",
+              activeLabId: createdId,
+              updatedBy: actor,
+            },
+          },
+          { upsert: true, new: true }
+        );
+      }
+
+      const labs = await MedicalLab.find({}).sort({ createdAt: 1 }).lean();
+      return NextResponse.json(
+        {
+          success: true,
+          message: `Test Lab "${sanitized.clinicName}" added${activate ? " & applied to all 6 forms" : ""}`,
+          lab: createdLab,
+          labs,
+          activeLabId: activate ? createdId : undefined,
+          settings: activate ? sanitized : undefined,
+        },
+        { status: 201 }
+      );
+    }
+
+    // 1c. Update an existing Test Lab profile
+    if (body?.action === "update_lab") {
+      const labId = String(body.labId || "").trim();
+      if (!mongoose.Types.ObjectId.isValid(labId)) {
+        return NextResponse.json({ success: false, error: "Invalid lab ID" }, { status: 400 });
+      }
+      const sanitized = sanitizeClinicSettings(body.lab);
+      const actor = auth.session.name || auth.session.email;
+      const labTag = String(body.lab?.labTag || "").trim();
+
+      const updatedLab = await MedicalLab.findByIdAndUpdate(
+        labId,
+        { $set: { ...sanitized, labTag, updatedBy: actor } },
+        { new: true }
+      ).lean();
+
+      if (!updatedLab) {
+        return NextResponse.json({ success: false, error: "Test lab not found" }, { status: 404 });
+      }
+
+      const primarySetting = await MedicalCertificateSetting.findOne({ settingKey: "primary" }).lean();
+      const isActiveLab = !primarySetting?.activeLabId || String(primarySetting.activeLabId) === labId || body.activate === true;
+
+      if (isActiveLab) {
+        await MedicalCertificateSetting.findOneAndUpdate(
+          { settingKey: "primary" },
+          {
+            $set: {
+              ...sanitized,
+              settingKey: "primary",
+              activeLabId: labId,
+              updatedBy: actor,
+            },
+          },
+          { upsert: true }
+        );
+      }
+
+      const labs = await MedicalLab.find({}).sort({ createdAt: 1 }).lean();
+      return NextResponse.json({
+        success: true,
+        message: `Test Lab "${sanitized.clinicName}" updated`,
+        labs,
+        activeLabId: isActiveLab ? labId : String(primarySetting?.activeLabId || ""),
+        settings: isActiveLab ? sanitized : undefined,
+      });
+    }
+
+    // 1d. Select a Test Lab and apply its logo/name/address/stamp/doctor across all 6 forms
+    if (body?.action === "select_lab") {
+      const labId = String(body.labId || "").trim();
+      if (!mongoose.Types.ObjectId.isValid(labId)) {
+        return NextResponse.json({ success: false, error: "Invalid lab ID" }, { status: 400 });
+      }
+      const labDoc = await MedicalLab.findById(labId).lean();
+      if (!labDoc) {
+        return NextResponse.json({ success: false, error: "Test lab not found" }, { status: 404 });
+      }
+      const sanitized = sanitizeClinicSettings(labDoc as Partial<MedicalClinicConfig>);
+      const actor = auth.session.name || auth.session.email;
+
+      await MedicalCertificateSetting.findOneAndUpdate(
+        { settingKey: "primary" },
+        {
+          $set: {
+            ...sanitized,
+            settingKey: "primary",
+            activeLabId: labId,
+            updatedBy: actor,
+          },
+        },
+        { upsert: true, new: true }
+      );
+
+      return NextResponse.json({
+        success: true,
+        message: `Switched all 6 forms to "${sanitized.clinicName}"`,
+        settings: sanitized,
+        activeLabId: labId,
+      });
+    }
+
+    // 1e. Delete a Test Lab profile (always keep at least 1 lab)
+    if (body?.action === "delete_lab") {
+      const labId = String(body.labId || "").trim();
+      if (!mongoose.Types.ObjectId.isValid(labId)) {
+        return NextResponse.json({ success: false, error: "Invalid lab ID" }, { status: 400 });
+      }
+      const totalLabs = await MedicalLab.countDocuments();
+      if (totalLabs <= 1) {
+        return NextResponse.json(
+          { success: false, error: "At least one test lab must remain" },
+          { status: 400 }
+        );
+      }
+
+      await MedicalLab.findByIdAndDelete(labId);
+      const remainingLabs = await MedicalLab.find({}).sort({ createdAt: 1 }).lean();
+      const primarySetting = await MedicalCertificateSetting.findOne({ settingKey: "primary" }).lean();
+      let activeLabId = String(primarySetting?.activeLabId || "");
+      let nextSettings: MedicalClinicConfig | undefined;
+
+      if (activeLabId === labId || !remainingLabs.some((l) => String(l._id) === activeLabId)) {
+        const fallback = remainingLabs[0];
+        activeLabId = String(fallback._id);
+        nextSettings = sanitizeClinicSettings(fallback as Partial<MedicalClinicConfig>);
+        await MedicalCertificateSetting.findOneAndUpdate(
+          { settingKey: "primary" },
+          {
+            $set: {
+              ...nextSettings,
+              settingKey: "primary",
+              activeLabId,
+              updatedBy: auth.session.name || auth.session.email,
+            },
+          },
+          { upsert: true }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "Test lab deleted",
+        labs: remainingLabs,
+        activeLabId,
+        settings: nextSettings,
       });
     }
 
