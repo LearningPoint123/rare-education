@@ -5,6 +5,7 @@ import PortalUniversity from "@/models/PortalUniversity";
 import PortalCourse from "@/models/PortalCourse";
 import { requireStaff, requireSuperAdmin } from "@/lib/guards/authGuard";
 import { recordAuditLog } from "@/lib/audit";
+import { revalidateDestinationContent } from "@/lib/revalidateDestinations";
 
 const INITIAL_COUNTRIES = [
   { name: "Uzbekistan", countryCode: "+998", isoCode: "UZ", currency: "US Dollar", currencyCode: "USD", flag: "🇺🇿", isActive: true },
@@ -119,6 +120,7 @@ export async function POST(req: NextRequest) {
         recordId: String(created._id),
         description: `Added Portal Country: ${created.name} (${created.currencyCode})`,
       });
+      revalidateDestinationContent("/admissions");
       return NextResponse.json({ success: true, item: created }, { status: 201 });
     }
 
@@ -146,6 +148,7 @@ export async function POST(req: NextRequest) {
         recordId: String(created._id),
         description: `Added Portal University: ${created.name} (${created.countryName})`,
       });
+      revalidateDestinationContent("/admissions");
       return NextResponse.json({ success: true, item: created }, { status: 201 });
     }
 
@@ -174,6 +177,7 @@ export async function POST(req: NextRequest) {
         recordId: String(created._id),
         description: `Added Portal Course: ${created.courseName} at ${created.universityName} (${created.durationYears} yrs)`,
       });
+      revalidateDestinationContent("/admissions");
       return NextResponse.json({ success: true, item: created }, { status: 201 });
     }
 
@@ -226,6 +230,7 @@ export async function PATCH(req: NextRequest) {
       description: `Updated Portal ${entity} record (${id})`,
     });
 
+    revalidateDestinationContent("/admissions");
     return NextResponse.json({ success: true, item: updated });
   } catch (err) {
     console.error("PATCH /api/portal/master error:", err);
@@ -264,6 +269,7 @@ export async function DELETE(req: NextRequest) {
       description: `Deleted Portal ${entity} (${id})`,
     });
 
+    revalidateDestinationContent("/admissions");
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error("DELETE /api/portal/master error:", err);

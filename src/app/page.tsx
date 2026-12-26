@@ -201,8 +201,8 @@ export default async function Home() {
       {/* 5. Student Life Across Our Partner Countries (Dynamic Slider) */}
       <StudentLife
         title={studentLifeTitle}
-        linkText={studentLifeSec?.linkText || "Explore partner universities"}
-        linkHref="/universities"
+        linkText={studentLifeSec?.linkText || "Student experience & culture"}
+        linkHref="/student-life"
         items={studentLifeSec?.items}
       />
 
@@ -212,8 +212,8 @@ export default async function Home() {
       {/* 7. Why Aspiring Doctors Choose Rare Education */}
       <WhyChooseUs
         title={whyChooseSec?.sectionTitle}
-        linkText={whyChooseSec?.linkText}
-        linkHref={whyChooseSec?.linkHref}
+        linkText={whyChooseSec?.linkText || "Our student promises"}
+        linkHref="/why-rare-education"
         items={whyChooseSec?.items}
       />
 
@@ -223,8 +223,8 @@ export default async function Home() {
       {/* 9. Clinical Training & Licensing Excellence (Dynamic Slider) */}
       <ClinicalTraining
         title={clinicalSec?.sectionTitle}
-        linkText={clinicalSec?.linkText}
-        linkHref={clinicalSec?.linkHref}
+        linkText={clinicalSec?.linkText || "Licensing & FMGE overview"}
+        linkHref="/clinical-training"
         items={clinicalSec?.items}
       />
 
@@ -245,8 +245,8 @@ export default async function Home() {
       {/* 13. Admission Process & Steps (Dynamic Slider) */}
       <AdmissionProcess
         title={admissionSec?.sectionTitle}
-        linkText={admissionSec?.linkText}
-        linkHref={admissionSec?.linkHref}
+        linkText={admissionSec?.linkText || "Complete admission checklist"}
+        linkHref="/admission-process"
         items={admissionSec?.items}
       />
 

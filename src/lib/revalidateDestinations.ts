@@ -11,6 +11,9 @@ export function revalidateDestinationContent(extraSlug?: string) {
     "uzbekistan-universities",
     "philippines-universities",
     "country-destinations",
+    "destinations",
+    "universities",
+    "portal-master",
     "footer-data",
     "home-sections",
     "site-settings",
@@ -29,7 +32,10 @@ export function revalidateDestinationContent(extraSlug?: string) {
 
   const paths = [
     "/",
+    "/admissions",
     "/universities",
+    "/our-partners",
+    "/mbbs-fee-structures",
     "/mbbs-in-mongolia",
     "/mbbs-in-uzbekistan",
     "/mbbs-in-philippines",

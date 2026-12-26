@@ -303,6 +303,11 @@ export default function HomeFooter({
                   </Link>
                 </li>
                 <li>
+                  <Link href="/admissions" className="footer-link-dm-sans-white animated-underline">
+                    <span>MBBS Admissions 2026–27</span>
+                  </Link>
+                </li>
+                <li>
                   <Link href="/admission-process" className="footer-link-dm-sans-white animated-underline">
                     <span>Step-by-Step Admission Process</span>
                   </Link>
@@ -330,6 +335,11 @@ export default function HomeFooter({
                 <li>
                   <Link href="/indian-hostels-mess" className="footer-link-dm-sans-white animated-underline">
                     <span>Indian Hostels &amp; Homely Mess</span>
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/testimonials" className="footer-link-dm-sans-white animated-underline">
+                    <span>Student &amp; Partner Testimonials</span>
                   </Link>
                 </li>
                 <li>

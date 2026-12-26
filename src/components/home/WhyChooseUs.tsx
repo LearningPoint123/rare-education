@@ -5,6 +5,7 @@ import Image from "next/image";
 import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { resolveWhyChooseHref } from "@/data/whyChooseUsPages";
 
 export interface PromiseItem {
   tag: string;
@@ -99,7 +100,7 @@ interface WhyChooseUsProps {
 export default function WhyChooseUs({
   title = "Why Aspiring Doctors Choose Rare Education",
   linkText = "Our student promises",
-  linkHref = "#why-rare-education",
+  linkHref = "/why-rare-education",
   items = WHY_CHOOSE_ITEMS,
 }: WhyChooseUsProps) {
   const displayItems = items && items.length > 0 ? items : WHY_CHOOSE_ITEMS;
@@ -288,48 +289,72 @@ export default function WhyChooseUs({
               transform: `translateX(calc(-${currentIndex} * ((100% + 24px) / ${visibleCount}) + ${dragOffset}px))`,
             }}
           >
-            {displayItems.map((item, idx) => (
-              <article
-                key={idx}
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 bg-white border border-slate-200 rounded-t-[35px] overflow-hidden shadow-xs flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="relative h-48 w-full overflow-hidden bg-slate-100 rounded-t-[35px]">
-                    <Image
-                      src={item.image}
-                      alt={item.title}
-                      fill
-                      loading="lazy"
-                      decoding="async"
-                      placeholder="blur"
-                      blurDataURL={IMAGE_BLUR_DATA_URL}
-                      draggable={false}
-                      className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    />
-                    <span className="absolute top-4 left-5 bg-[#ffdf00] text-slate-950 font-bold text-[10px] tracking-wider uppercase px-2 py-0.5 font-dm-sans pointer-events-none">
-                      {item.tag}
-                    </span>
+            {displayItems.map((item, idx) => {
+              const targetHref = resolveWhyChooseHref(item);
+              return (
+                <article
+                  key={idx}
+                  className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 bg-white border border-slate-200 rounded-t-[35px] overflow-hidden shadow-xs flex flex-col justify-between group"
+                >
+                  <div>
+                    <Link
+                      href={targetHref}
+                      onClick={(e) => {
+                        if (hasDragged) e.preventDefault();
+                      }}
+                      className="block relative h-48 w-full overflow-hidden bg-slate-100 rounded-t-[35px]"
+                    >
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        loading="lazy"
+                        decoding="async"
+                        placeholder="blur"
+                        blurDataURL={IMAGE_BLUR_DATA_URL}
+                        unoptimized={Boolean(
+                          item.image?.startsWith("http") || item.image?.startsWith("/uploads")
+                        )}
+                        draggable={false}
+                        className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      />
+                      <span className="absolute top-4 left-5 bg-[#ffdf00] text-slate-950 font-bold text-[10px] tracking-wider uppercase px-2 py-0.5 font-dm-sans pointer-events-none">
+                        {item.tag}
+                      </span>
+                    </Link>
+                    <div className="p-5">
+                      <h3 className="heading-tiempos-card mb-2">
+                        <Link
+                          href={targetHref}
+                          onClick={(e) => {
+                            if (hasDragged) e.preventDefault();
+                          }}
+                          className="animated-underline"
+                        >
+                          {item.title}
+                        </Link>
+                      </h3>
+                      <p className="text-sm text-slate-600 line-clamp-3 leading-relaxed font-dm-sans">
+                        {item.description}
+                      </p>
+                    </div>
                   </div>
-                  <div className="p-5">
-                    <h3 className="heading-tiempos-card mb-2">
-                      <Link
-                        href={item.link || "#why-rare-education"}
-                        onClick={(e) => {
-                          if (hasDragged) e.preventDefault();
-                        }}
-                        className="animated-underline"
-                      >
-                        {item.title}
-                      </Link>
-                    </h3>
-                    <p className="text-sm text-slate-600 line-clamp-3 leading-relaxed font-dm-sans">
-                      {item.description}
-                    </p>
+                  <div className="px-5 pb-4">
+                    <Link
+                      href={targetHref}
+                      onClick={(e) => {
+                        if (hasDragged) e.preventDefault();
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1e3e8a] hover:text-[#002147]"
+                    >
+                      <span>View details</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
 

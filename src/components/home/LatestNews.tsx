@@ -18,6 +18,28 @@ export interface NewsItem {
   link?: string;
 }
 
+const NEWS_SLUG_MAP: { keywords: string[]; href: string }[] = [
+  { keywords: ["rekib uddin", "mou", "tashkent medical academy"], href: "/blog/dr-rekib-uddin-mou-tashkent-medical-academy" },
+  { keywords: ["samarkand university hostels", "settles into secure"], href: "/blog/indian-students-settle-samarkand-university-hostels" },
+  { keywords: ["integrated fmge", "next coaching classes"], href: "/blog/integrated-fmge-next-coaching-2026-batch" },
+  { keywords: ["direct admission & visa processing open", "uzbekistan govt universities"], href: "/blog/direct-admission-visa-uzbekistan-govt-universities" },
+  { keywords: ["nmc gazette guidelines"], href: "/blog/nmc-gazette-rules-mbbs-abroad" },
+];
+
+function resolveNewsHref(title?: string, link?: string): string {
+  const clean = (link || "").trim();
+  if (clean && clean !== "/blog" && clean !== "#" && !clean.startsWith("#")) {
+    return clean;
+  }
+  const t = (title || "").toLowerCase();
+  for (const m of NEWS_SLUG_MAP) {
+    if (m.keywords.every((kw) => t.includes(kw)) || m.keywords.some((kw) => t.includes(kw))) {
+      return m.href;
+    }
+  }
+  return "/blog";
+}
+
 const NEWS_ITEMS: NewsItem[] = [
   {
     badge: "OFFICIAL MOU",
@@ -30,7 +52,7 @@ const NEWS_ITEMS: NewsItem[] = [
     categoryColor: "text-blue-700",
     image:
       "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=800&auto=format&fit=crop",
-    link: "/blog",
+    link: "/blog/dr-rekib-uddin-mou-tashkent-medical-academy",
   },
   {
     badge: "CAMPUS LIFE",
@@ -43,7 +65,7 @@ const NEWS_ITEMS: NewsItem[] = [
     categoryColor: "text-emerald-700",
     image:
       "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=800&auto=format&fit=crop",
-    link: "/blog",
+    link: "/blog/indian-students-settle-samarkand-university-hostels",
   },
   {
     badge: "ACADEMIC",
@@ -56,7 +78,7 @@ const NEWS_ITEMS: NewsItem[] = [
     categoryColor: "text-indigo-700",
     image:
       "https://images.unsplash.com/photo-1532094349884-543bc11b234d?q=80&w=800&auto=format&fit=crop",
-    link: "/blog",
+    link: "/blog/integrated-fmge-next-coaching-2026-batch",
   },
   {
     badge: "ADMISSIONS",
@@ -69,7 +91,7 @@ const NEWS_ITEMS: NewsItem[] = [
     categoryColor: "text-amber-700",
     image:
       "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=800&auto=format&fit=crop",
-    link: "/blog",
+    link: "/blog/direct-admission-visa-uzbekistan-govt-universities",
   },
   {
     badge: "NMC UPDATE",
@@ -324,56 +346,68 @@ export default function LatestNews({
               transform: `translateX(calc(-${currentIndex} * ((100% + 24px) / ${visibleCount}) + ${dragOffset}px))`,
             }}
           >
-            {displayItems.map((item, idx) => (
-              <article
-                key={idx}
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 bg-white border border-slate-200 rounded-t-[35px] overflow-hidden shadow-xs flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="relative h-48 w-full overflow-hidden bg-slate-100 rounded-t-[35px]">
-                    <Image
-                      src={item.image}
-                      alt={item.title}
-                      fill
-                      loading="lazy"
-                      decoding="async"
-                      placeholder="blur"
-                      blurDataURL={IMAGE_BLUR_DATA_URL}
-                      draggable={false}
-                      className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    />
-                    <span
-                      className={`absolute top-4 left-5 ${item.badgeBg} font-bold text-[10px] tracking-wider uppercase px-2 py-0.5`}
+            {displayItems.map((item, idx) => {
+              const targetHref = resolveNewsHref(item.title, item.link);
+              return (
+                <article
+                  key={idx}
+                  className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 bg-white border border-slate-200 rounded-t-[35px] overflow-hidden shadow-xs flex flex-col justify-between group"
+                >
+                  <div>
+                    <Link
+                      href={targetHref}
+                      onClick={(e) => {
+                        if (hasDragged) e.preventDefault();
+                      }}
+                      className="block relative h-48 w-full overflow-hidden bg-slate-100 rounded-t-[35px]"
                     >
-                      {item.badge}
+                      <Image
+                        src={item.image}
+                        alt={item.title}
+                        fill
+                        loading="lazy"
+                        decoding="async"
+                        placeholder="blur"
+                        blurDataURL={IMAGE_BLUR_DATA_URL}
+                        unoptimized={Boolean(
+                          item.image?.startsWith("http") || item.image?.startsWith("/uploads")
+                        )}
+                        draggable={false}
+                        className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      />
+                      <span
+                        className={`absolute top-4 left-5 ${item.badgeBg} font-bold text-[10px] tracking-wider uppercase px-2 py-0.5`}
+                      >
+                        {item.badge}
+                      </span>
+                    </Link>
+                    <div className="p-5">
+                      <h3 className="heading-tiempos-card mb-2">
+                        <Link
+                          href={targetHref}
+                          onClick={(e) => {
+                            if (hasDragged) e.preventDefault();
+                          }}
+                          className="animated-underline"
+                        >
+                          {item.title}
+                        </Link>
+                      </h3>
+                      <p className="text-xs text-slate-600 line-clamp-3">
+                        {item.description}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-5 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-400">
+                    <span>{item.date}</span>
+                    <span className={`${item.categoryColor} font-bold`}>
+                      {item.category}
                     </span>
                   </div>
-                  <div className="p-5">
-                    <h3 className="heading-tiempos-card mb-2">
-                      <Link
-                        href={item.link || "/blog"}
-                        onClick={(e) => {
-                          if (hasDragged) e.preventDefault();
-                        }}
-                        className="animated-underline"
-                      >
-                        {item.title}
-                      </Link>
-                    </h3>
-                    <p className="text-xs text-slate-600 line-clamp-3">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-                <div className="px-5 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-400">
-                  <span>{item.date}</span>
-                  <span className={`${item.categoryColor} font-bold`}>
-                    {item.category}
-                  </span>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
 

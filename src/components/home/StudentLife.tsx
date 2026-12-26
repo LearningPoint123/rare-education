@@ -5,6 +5,7 @@ import Image from "next/image";
 import { IMAGE_BLUR_DATA_URL } from "@/lib/imagePlaceholder";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { resolveStudentLifeHref } from "@/data/studentLifePages";
 
 export interface StudentLifeItem {
   title: string;
@@ -27,7 +28,7 @@ const DEFAULT_STUDENT_LIFE_ITEMS: StudentLifeItem[] = [
       "Separate student hostels and North & South Indian food options across Uzbekistan, Mongolia, and the Philippines — keeping students comfortable away from home.",
     image:
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=800&auto=format&fit=crop",
-    link: "/universities",
+    link: "/student-life/indian-hostels-homely-mess",
   },
   {
     title: "100% English-Medium Classes Across 8 Universities",
@@ -35,7 +36,7 @@ const DEFAULT_STUDENT_LIFE_ITEMS: StudentLifeItem[] = [
       "Structured English-medium MBBS/MD cohorts across Samarkand, Tashkent, Bukhara, Andijan, Kursk, Mongolian National, Ikh Zasag & AMA School of Medicine.",
     image:
       "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=800&auto=format&fit=crop",
-    link: "/universities",
+    link: "/student-life/separate-classes-for-indians",
   },
   {
     title: "Uzbekistan Student Cities (5 Partner Universities)",
@@ -43,7 +44,7 @@ const DEFAULT_STUDENT_LIFE_ITEMS: StudentLifeItem[] = [
       "Historic Silk Road living across Samarkand, Tashkent, Bukhara & Andijan with ~2.5 to 3 hour direct flights from New Delhi and vibrant Indian cohorts.",
     image:
       "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=800&auto=format&fit=crop",
-    link: "/mbbs-in-uzbekistan",
+    link: "/student-life/direct-flights-travel",
   },
   {
     title: "Mongolia Campus Life (2 Partner Universities)",
@@ -51,7 +52,7 @@ const DEFAULT_STUDENT_LIFE_ITEMS: StudentLifeItem[] = [
       "International medical campus life in Ulaanbaatar at Mongolian National University & Ikh Zasag International University with centrally heated hostels and clinical labs.",
     image:
       "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
-    link: "/mbbs-in-mongolia",
+    link: "/student-life/safe-silk-road-culture",
   },
   {
     title: "Philippines English Immersion (AMA School of Medicine)",
@@ -59,7 +60,7 @@ const DEFAULT_STUDENT_LIFE_ITEMS: StudentLifeItem[] = [
       "Warm tropical student living in Makati, Metro Manila with 100% English-speaking hospital clerkships, US-patterned MD learning, and active Indian associations.",
     image:
       "https://images.unsplash.com/photo-1526676037777-05a232554f77?q=80&w=800&auto=format&fit=crop",
-    link: "/mbbs-in-philippines",
+    link: "/student-life/recreation-sports-grounds",
   },
   {
     title: "24/7 On-Ground Coordinators & Parent Support",
@@ -67,14 +68,14 @@ const DEFAULT_STUDENT_LIFE_ITEMS: StudentLifeItem[] = [
       "Dedicated local wardens, biometric hostel safety, Diwali & Holi campus celebrations, sports facilities, and regular parent updates across all 3 countries.",
     image:
       "https://images.unsplash.com/photo-1519452635265-7b1fbfd1e4e0?q=80&w=800&auto=format&fit=crop",
-    link: "/contact",
+    link: "/student-life/round-the-clock-indian-wardens",
   },
 ];
 
 export default function StudentLife({
   title = "Student Life Across Our Partner Countries",
   linkText = "Student experience & culture",
-  linkHref = "#student-experience",
+  linkHref = "/student-life",
   items = DEFAULT_STUDENT_LIFE_ITEMS,
 }: StudentLifeProps) {
   const displayItems = items && items.length > 0 ? items : DEFAULT_STUDENT_LIFE_ITEMS;
@@ -264,46 +265,65 @@ export default function StudentLife({
               transform: `translateX(calc(-${currentIndex} * ((100% + 24px) / ${visibleCount}) + ${dragOffset}px))`,
             }}
           >
-            {displayItems.map((item, idx) => (
-              <div
-                key={idx}
-                className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 space-y-3 group flex flex-col justify-between"
-              >
-                <div>
-                  <div className="relative h-56 w-full overflow-hidden bg-slate-100 shadow-xs rounded-t-[35px]">
-                    <Image
-                      src={item.image || "/images/campus.webp"}
-                      alt={item.title}
-                      fill
-                      loading="lazy"
-                      decoding="async"
-                      placeholder="blur"
-                      blurDataURL={IMAGE_BLUR_DATA_URL}
-                      unoptimized={Boolean(
-                        item.image?.startsWith("http") || item.image?.startsWith("/uploads")
-                      )}
-                      draggable={false}
-                      className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    />
-                  </div>
-                  <h3 className="heading-tiempos-card mt-3">
+            {displayItems.map((item, idx) => {
+              const targetHref = resolveStudentLifeHref(item.title, item.link);
+              return (
+                <div
+                  key={idx}
+                  className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 space-y-3 group flex flex-col justify-between"
+                >
+                  <div>
                     <Link
-                      href={item.link || "#student-experience"}
+                      href={targetHref}
                       onClick={(e) => {
                         if (hasDragged) e.preventDefault();
                       }}
-                      className="animated-underline"
+                      className="block relative h-56 w-full overflow-hidden bg-slate-100 shadow-xs rounded-t-[35px]"
                     >
-                      {item.title}
+                      <Image
+                        src={item.image || "/images/campus.webp"}
+                        alt={item.title}
+                        fill
+                        loading="lazy"
+                        decoding="async"
+                        placeholder="blur"
+                        blurDataURL={IMAGE_BLUR_DATA_URL}
+                        unoptimized={Boolean(
+                          item.image?.startsWith("http") || item.image?.startsWith("/uploads")
+                        )}
+                        draggable={false}
+                        className="object-cover rounded-t-[35px] group-hover:scale-105 transition-transform duration-500 pointer-events-none"
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      />
                     </Link>
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed font-dm-sans mt-1.5">
-                    {item.description}
-                  </p>
+                    <h3 className="heading-tiempos-card mt-3">
+                      <Link
+                        href={targetHref}
+                        onClick={(e) => {
+                          if (hasDragged) e.preventDefault();
+                        }}
+                        className="animated-underline"
+                      >
+                        {item.title}
+                      </Link>
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed font-dm-sans mt-1.5">
+                      {item.description}
+                    </p>
+                  </div>
+                  <Link
+                    href={targetHref}
+                    onClick={(e) => {
+                      if (hasDragged) e.preventDefault();
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1e3e8a] hover:text-[#002147] pt-1"
+                  >
+                    <span>Explore details</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </Link>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

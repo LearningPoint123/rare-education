@@ -425,11 +425,12 @@ export async function POST(request: NextRequest) {
     const quality = Math.min(100, Math.max(10, Number(formData.get("quality") || 80)));
     const maxWidth = Math.max(0, Number(formData.get("maxWidth") || 0));
     const persistInDb =
-      formData.get("persistInDb") === "true" || cleanSubfolder === "university_logos";
+      formData.get("persistInDb") === "true" ||
+      cleanSubfolder === "university_logos" ||
+      cleanSubfolder === "medical_certificates";
     const hasCloudinary = await hasActiveCloudinary();
 
     const targetDir = path.join(UPLOADS_ROOT, cleanSubfolder);
-    await fs.mkdir(targetDir, { recursive: true });
 
     const uploaded: Array<{
       url: string;
@@ -504,12 +505,31 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      if (!url && persistInDb && finalBuffer.length <= 500 * 1024) {
-        const mime = extToMime(finalExt);
-        url = `data:${mime};base64,${finalBuffer.toString("base64")}`;
+      if (!url && persistInDb) {
+        let dbBuffer = finalBuffer;
+        let dbExt = finalExt;
+        if (dbBuffer.length > 500 * 1024 && origExt !== ".svg" && origExt !== ".bmp") {
+          try {
+            dbBuffer = await sharp(inputBuffer)
+              .rotate()
+              .resize({ width: 600, withoutEnlargement: true })
+              .webp({ quality: 70, effort: 5 })
+              .toBuffer();
+            dbExt = ".webp";
+          } catch {
+            // Keep original buffer if sharp re-compression fails
+          }
+        }
+        if (dbBuffer.length <= 750 * 1024) {
+          const mime = extToMime(dbExt);
+          url = `data:${mime};base64,${dbBuffer.toString("base64")}`;
+          finalBuffer = dbBuffer;
+          finalExt = dbExt;
+        }
       }
 
       if (!url) {
+        await fs.mkdir(targetDir, { recursive: true });
         const fullPath = path.join(targetDir, uniqueName);
         await fs.writeFile(fullPath, finalBuffer);
         url = `/uploads/${cleanSubfolder}/${uniqueName}`.replace(/\/+/g, "/");

@@ -38,7 +38,15 @@ import {
   List,
   ChevronLeft,
   ChevronRight,
+  FileText,
 } from "lucide-react";
+import {
+  resolveWhyChooseSlug,
+  slugifyPromiseText,
+} from "@/data/whyChooseUsPages";
+import { resolveStudentLifeHref } from "@/data/studentLifePages";
+import { resolveClinicalSlug } from "@/data/clinicalTrainingPages";
+import { resolveAdmissionStepSlug } from "@/data/admissionStepPages";
 
 interface SectionCard {
   _id?: string;
@@ -54,6 +62,11 @@ interface SectionCard {
   categoryColor?: string;
   step?: string;
   link?: string;
+  slug?: string;
+  detailSummary?: string;
+  detailBody?: string;
+  detailHighlights?: string[];
+  detailStats?: { value: string; label: string }[];
   videoUrl?: string;
   testimonialType?: "student" | "agent";
   order?: number;
@@ -116,6 +129,11 @@ export default function HomepageSectionsCMSPage() {
     categoryColor: "text-blue-700",
     step: "",
     link: "",
+    slug: "",
+    detailSummary: "",
+    detailBody: "",
+    detailHighlights: [],
+    detailStats: [],
   });
 
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -349,7 +367,21 @@ export default function HomepageSectionsCMSPage() {
         category: "Admissions 2026",
         categoryColor: "text-blue-700",
         step: `STEP 0${(currentSection?.items?.length || 0) + 1}`,
-        link: "#",
+        link:
+          activeKey === "why_choose_us"
+            ? "/why-rare-education/"
+            : activeKey === "clinical_training"
+            ? "/clinical-training/"
+            : activeKey === "admission_process"
+            ? "/admission-process/"
+            : activeKey === "student_life"
+            ? "/student-life/"
+            : "#",
+        slug: "",
+        detailSummary: "",
+        detailBody: "",
+        detailHighlights: [],
+        detailStats: [],
       });
     }
     setModalOpen(true);
@@ -370,12 +402,70 @@ export default function HomepageSectionsCMSPage() {
     if (!currentSection) return;
 
     const newItems = [...currentSection.items];
+    const resolvedTitle =
+      activeKey === "student_testimonials"
+        ? cardForm.title || "Premier Government Medical University"
+        : cardForm.title || cardForm.name || "Card Title";
+
+    let nextSlug = (cardForm.slug || "").trim();
+    let nextLink = (cardForm.link || "").trim();
+
+    if (activeKey === "why_choose_us") {
+      nextSlug = nextSlug
+        ? slugifyPromiseText(nextSlug)
+        : resolveWhyChooseSlug({ ...cardForm, title: resolvedTitle });
+      if (
+        !nextLink ||
+        nextLink === "#" ||
+        nextLink === "#why-rare-education" ||
+        nextLink === "/why-rare-education/"
+      ) {
+        nextLink = `/why-rare-education/${nextSlug}`;
+      }
+    } else if (activeKey === "clinical_training") {
+      nextSlug = nextSlug
+        ? slugifyPromiseText(nextSlug)
+        : resolveClinicalSlug({ ...cardForm, title: resolvedTitle });
+      if (
+        !nextLink ||
+        nextLink === "#" ||
+        nextLink === "#licensing" ||
+        nextLink === "/clinical-training/"
+      ) {
+        nextLink = `/clinical-training/${nextSlug}`;
+      }
+    } else if (activeKey === "admission_process") {
+      nextSlug = nextSlug
+        ? slugifyPromiseText(nextSlug)
+        : resolveAdmissionStepSlug({ ...cardForm, title: resolvedTitle });
+      if (
+        !nextLink ||
+        nextLink === "#" ||
+        nextLink === "#admissions" ||
+        nextLink === "#admissions-guide" ||
+        nextLink === "/admission-process/"
+      ) {
+        nextLink = `/admission-process/${nextSlug}`;
+      }
+    } else if (activeKey === "student_life") {
+      if (
+        !nextLink ||
+        nextLink === "#" ||
+        nextLink === "#student-experience" ||
+        nextLink === "/student-life/"
+      ) {
+        nextLink = resolveStudentLifeHref(resolvedTitle, "");
+      }
+    }
+
     const cardData: SectionCard = {
       ...cardForm,
-      title:
-        activeKey === "student_testimonials"
-          ? cardForm.title || "Premier Government Medical University"
-          : cardForm.title || cardForm.name || "Card Title",
+      slug: nextSlug || cardForm.slug || "",
+      link: nextLink || cardForm.link || "",
+      detailHighlights: (cardForm.detailHighlights || [])
+        .map((h) => h.trim())
+        .filter(Boolean),
+      title: resolvedTitle,
       name:
         activeKey === "student_testimonials"
           ? cardForm.name || "Indian Medical Student"
@@ -1083,6 +1173,17 @@ export default function HomepageSectionsCMSPage() {
                           </div>
 
                           <div className="flex items-center space-x-1.5">
+                            {card.link && card.link.startsWith("/") && (
+                              <Link
+                                href={card.link}
+                                target="_blank"
+                                className="px-2 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center space-x-1"
+                                title="View live single page"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>View</span>
+                              </Link>
+                            )}
                             <button
                               type="button"
                               onClick={() => openEditModal(idx)}
@@ -1574,6 +1675,150 @@ export default function HomepageSectionsCMSPage() {
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#002147]"
                     />
                   </div>
+
+                  {/* Single-Page Details Editor for Why Choose Us, Clinical Training, Admission Steps & Student Life */}
+                  {(activeKey === "why_choose_us" ||
+                    activeKey === "clinical_training" ||
+                    activeKey === "admission_process" ||
+                    activeKey === "student_life") && (
+                    <div className="space-y-3 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/90">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#002147] flex items-center gap-1.5">
+                          <FileText className="w-3.5 h-3.5 text-blue-700" />
+                          <span>Single Page Details (Full Dedicated Page Content)</span>
+                        </span>
+                        {(activeKey === "why_choose_us" ||
+                          activeKey === "clinical_training" ||
+                          activeKey === "admission_process") && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const autoSlug = slugifyPromiseText(
+                                cardForm.title || cardForm.step || cardForm.tag || "detail-page"
+                              );
+                              const basePrefix =
+                                activeKey === "clinical_training"
+                                  ? "/clinical-training/"
+                                  : activeKey === "admission_process"
+                                  ? "/admission-process/"
+                                  : "/why-rare-education/";
+                              setCardForm((prev) => ({
+                                ...prev,
+                                slug: autoSlug,
+                                link: `${basePrefix}${autoSlug}`,
+                              }));
+                            }}
+                            className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-[#002147] hover:bg-blue-100 cursor-pointer"
+                          >
+                            Auto-Generate URL
+                          </button>
+                        )}
+                      </div>
+
+                      {(activeKey === "why_choose_us" ||
+                        activeKey === "clinical_training" ||
+                        activeKey === "admission_process") && (
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-slate-700">
+                            Single Page URL Slug (auto-created if left blank):
+                          </label>
+                          <input
+                            type="text"
+                            value={cardForm.slug || ""}
+                            onChange={(e) => {
+                              const clean = e.target.value;
+                              const basePrefix =
+                                activeKey === "clinical_training"
+                                  ? "/clinical-training/"
+                                  : activeKey === "admission_process"
+                                  ? "/admission-process/"
+                                  : "/why-rare-education/";
+                              setCardForm((prev) => ({
+                                ...prev,
+                                slug: clean,
+                                link: clean.trim()
+                                  ? `${basePrefix}${slugifyPromiseText(clean)}`
+                                  : prev.link,
+                              }));
+                            }}
+                            placeholder={
+                              activeKey === "clinical_training"
+                                ? "e.g. from-admission-to-licensure"
+                                : activeKey === "admission_process"
+                                ? "e.g. step-1-apply-online"
+                                : "e.g. official-contractor-uzbek-universities"
+                            }
+                            className="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white text-slate-900 font-mono text-[11px]"
+                          />
+                          <p className="text-[10px] text-blue-800/80">
+                            Live Page URL:{" "}
+                            <span className="font-mono font-semibold">
+                              {activeKey === "clinical_training"
+                                ? "/clinical-training/"
+                                : activeKey === "admission_process"
+                                ? "/admission-process/"
+                                : "/why-rare-education/"}
+                              {cardForm.slug
+                                ? slugifyPromiseText(cardForm.slug)
+                                : activeKey === "clinical_training"
+                                ? resolveClinicalSlug(cardForm)
+                                : activeKey === "admission_process"
+                                ? resolveAdmissionStepSlug(cardForm)
+                                : resolveWhyChooseSlug(cardForm)}
+                            </span>
+                          </p>
+                        </div>
+                      )}
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-slate-700">
+                          Hero Intro Summary (Single Page Sub-heading):
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={cardForm.detailSummary || ""}
+                          onChange={(e) =>
+                            setCardForm({ ...cardForm, detailSummary: e.target.value })
+                          }
+                          placeholder="Extended summary shown at the top of the dedicated detail page..."
+                          className="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white text-slate-900 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-slate-700">
+                          Detailed Page Content (Separate paragraphs with a blank line):
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={cardForm.detailBody || ""}
+                          onChange={(e) =>
+                            setCardForm({ ...cardForm, detailBody: e.target.value })
+                          }
+                          placeholder="Write complete details about this promise, process, university guarantees, facilities..."
+                          className="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white text-slate-900 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-semibold text-slate-700">
+                          Key Assurances / Bullet Points (1 point per line):
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={(cardForm.detailHighlights || []).join("\n")}
+                          onChange={(e) =>
+                            setCardForm({
+                              ...cardForm,
+                              detailHighlights: e.target.value.split("\n"),
+                            })
+                          }
+                          placeholder={"Direct signed contracts with government universities\nZero hidden fees or middlemen\n100% NMC FMGL 2021 compliant"}
+                          className="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white text-slate-900 text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   {/* Extra news metadata if in news tab */}
                   {activeKey === "latest_news" && (

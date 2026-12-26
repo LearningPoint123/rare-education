@@ -43,7 +43,7 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
             <ul className="hidden md:flex items-center h-[40px] gap-6 sm:gap-7 bg-[#002147] border border-white/10 rounded-[5px] px-5 shadow-xl m-0 list-none box-border">
               <li className="group flex items-center">
                 <Link
-                  href="/contact"
+                  href="/admissions"
                   className="nav-header-pill-item animated-underline leading-none"
                 >
                   <span>Admissions</span>

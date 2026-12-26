@@ -34,6 +34,14 @@ interface SearchResultItem {
 
 const STATIC_PAGES: SearchResultItem[] = [
   {
+    id: "page-admissions-hub",
+    title: "MBBS Abroad Admissions 2026–27",
+    subtitle: "Check NMC eligibility, compare partner seat quotas & apply online",
+    href: "/admissions",
+    category: "Pages",
+    badge: "Admissions",
+  },
+  {
     id: "page-fees",
     title: "MBBS Fee Structures 2026–27",
     subtitle: "Compare tuition & hostel fees across all 8 partner universities",

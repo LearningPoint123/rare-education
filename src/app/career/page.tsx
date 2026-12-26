@@ -62,7 +62,7 @@ export default async function CareerPage() {
     <div className="min-h-screen flex flex-col bg-[#f8fafc] text-slate-800 font-dm-sans">
       <SiteHeader logoUrl={logoUrl} />
 
-      <nav aria-label="Breadcrumb" className="w-full bg-white border-b border-slate-200 py-3">
+      <nav aria-label="Breadcrumb" className="w-full bg-white border-b border-slate-200 py-2">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center gap-2 text-xs sm:text-sm text-slate-500">
           <Link href="/" className="inline-flex items-center hover:text-[#002147]">
             <Home className="w-3.5 h-3.5 mr-1" />

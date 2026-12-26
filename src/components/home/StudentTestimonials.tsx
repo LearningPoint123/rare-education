@@ -43,7 +43,7 @@ interface StudentTestimonialsProps {
   items?: TestimonialItem[];
 }
 
-const DEFAULT_TESTIMONIALS: TestimonialItem[] = [
+export const DEFAULT_TESTIMONIALS: TestimonialItem[] = [
   // 1. Student and Parent Testimonials (Authentic Rare Education Experiences)
   {
     name: "Shakkat Ali",

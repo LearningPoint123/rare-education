@@ -306,7 +306,7 @@ export default async function WhyChooseUsPage() {
 
       <main className="flex-1">
         {/* Breadcrumb Navigation Bar */}
-        <nav aria-label="Breadcrumb" className="bg-white border-b border-slate-200 py-3">
+        <nav aria-label="Breadcrumb" className="w-full bg-white border-b border-slate-200 py-2">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center space-x-2 text-xs sm:text-sm text-slate-500">
             <Link href="/" className="hover:text-[#002147] transition-colors">
               Home

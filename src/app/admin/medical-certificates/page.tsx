@@ -254,13 +254,33 @@ export default function AdminMedicalCertificatesPage() {
     setLabModalUploading(target);
     try {
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("files", file);
       fd.append("folder", "medical_certificates");
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      const uploadedUrl = data.url || data.secure_url || data.imageUrl;
+      fd.append("persistInDb", "true");
+      fd.append("convertToWebp", "true");
+      fd.append("maxWidth", "800");
+      fd.append("quality", "85");
+
+      const res = await fetch("/api/media", { method: "POST", body: fd });
+      const rawText = await res.text();
+      let data: {
+        success?: boolean;
+        error?: string;
+        url?: string;
+        secure_url?: string;
+        imageUrl?: string;
+        uploaded?: Array<{ url?: string }>;
+      } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error(`Upload failed (${res.status}). Try a smaller image under 2MB.`);
+      }
+
+      const uploadedUrl =
+        data.uploaded?.[0]?.url || data.url || data.secure_url || data.imageUrl;
       if (!res.ok || !uploadedUrl) {
-        throw new Error(data.error || "Upload failed");
+        throw new Error(data.error || `Upload failed (${res.status})`);
       }
       setLabDraft((prev) => {
         if (target === "logo") return { ...prev, logoUrl: uploadedUrl, logoMode: "custom" };
@@ -2026,6 +2046,7 @@ export default function AdminMedicalCertificatesPage() {
                           className="hidden"
                           onChange={(e) => {
                             const f = e.target.files?.[0];
+                            e.target.value = "";
                             if (f) handleUploadLabDraftAsset(f, "logo");
                           }}
                         />
@@ -2116,6 +2137,7 @@ export default function AdminMedicalCertificatesPage() {
                         className="hidden"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
+                          e.target.value = "";
                           if (f) handleUploadLabDraftAsset(f, "stamp");
                         }}
                       />
@@ -2145,6 +2167,7 @@ export default function AdminMedicalCertificatesPage() {
                         className="hidden"
                         onChange={(e) => {
                           const f = e.target.files?.[0];
+                          e.target.value = "";
                           if (f) handleUploadLabDraftAsset(f, "signature");
                         }}
                       />

@@ -842,6 +842,10 @@ export async function POST(req: NextRequest) {
     try {
       revalidateTag("home-sections", "max");
       revalidatePath("/");
+      revalidatePath("/why-rare-education");
+      revalidatePath("/clinical-training");
+      revalidatePath("/admission-process");
+      revalidatePath("/student-life");
     } catch {
       // Ignore revalidation errors outside request context
     }

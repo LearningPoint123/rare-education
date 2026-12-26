@@ -27,7 +27,7 @@ interface AgentTestimonialsProps {
   items?: TestimonialItem[];
 }
 
-const DEFAULT_AGENT_TESTIMONIALS: TestimonialItem[] = [
+export const DEFAULT_AGENT_TESTIMONIALS: TestimonialItem[] = [
   {
     name: "Mr. Rameshwar Singhania",
     title: "MedOverseas Admissions, New Delhi",

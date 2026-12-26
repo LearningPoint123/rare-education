@@ -3,6 +3,10 @@ import dbConnect from "@/lib/dbConnect";
 import BlogPost from "@/models/BlogPost";
 import University from "@/models/University";
 import { getDynamicSiteUrl } from "@/lib/runtimeConfig";
+import { STUDENT_LIFE_PAGES } from "@/data/studentLifePages";
+import { DEFAULT_WHY_CHOOSE_PAGES } from "@/data/whyChooseUsPages";
+import { DEFAULT_CLINICAL_PAGES } from "@/data/clinicalTrainingPages";
+import { DEFAULT_ADMISSION_STEP_PAGES } from "@/data/admissionStepPages";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = await getDynamicSiteUrl();
@@ -49,6 +53,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.95,
     },
     {
+      url: `${baseUrl}/admissions`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.95,
+    },
+    {
       url: `${baseUrl}/admission-process`,
       lastModified: now,
       changeFrequency: "weekly",
@@ -72,6 +82,48 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.85,
     },
+    {
+      url: `${baseUrl}/student-life`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    ...STUDENT_LIFE_PAGES.map((topic) => ({
+      url: `${baseUrl}/student-life/${topic.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    {
+      url: `${baseUrl}/why-rare-education`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    ...DEFAULT_WHY_CHOOSE_PAGES.map((promise) => ({
+      url: `${baseUrl}/why-rare-education/${promise.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    {
+      url: `${baseUrl}/clinical-training`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.85,
+    },
+    ...DEFAULT_CLINICAL_PAGES.map((topic) => ({
+      url: `${baseUrl}/clinical-training/${topic.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    ...DEFAULT_ADMISSION_STEP_PAGES.map((step) => ({
+      url: `${baseUrl}/admission-process/${step.slug}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
     {
       url: `${baseUrl}/about`,
       lastModified: now,

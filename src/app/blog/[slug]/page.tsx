@@ -474,7 +474,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
       {/* 3. Editorial Article Header & Featured Media */}
       <section className="w-full bg-gradient-to-b from-[#f4f8fc] via-[#f9fbfd] to-white border-b border-slate-100">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 md:px-10 pt-8 sm:pt-12 pb-8 sm:pb-10">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 pt-8 sm:pt-12 pb-8 sm:pb-10">
+          <div className="max-w-6xl mx-auto">
           <header className="space-y-5">
             {/* Category & Meta Strip (Clean — no fake view count) */}
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
@@ -536,9 +537,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 fill
                 priority
                 className="object-cover"
-                sizes="(max-width: 1024px) 100vw, 1024px"
+                sizes="(max-width: 1152px) 100vw, 1152px"
               />
             </div>
+          </div>
           </div>
         </div>
       </section>

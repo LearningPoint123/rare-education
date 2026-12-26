@@ -15,6 +15,9 @@ const TAG_GROUPS: Record<string, string[]> = {
   universities: [
     "universities",
     "destinations",
+    "country-destinations",
+    "portal-master",
+    "footer-data",
     "courses",
   ],
   resources: [
@@ -40,6 +43,7 @@ const PATH_GROUPS: Record<string, string[]> = {
     "/mbbs-fee-structures",
   ],
   universities: [
+    "/admissions",
     "/our-partners",
     "/mbbs-in-uzbekistan",
     "/mbbs-in-mongolia",

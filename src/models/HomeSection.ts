@@ -13,6 +13,11 @@ export interface IHomeSectionItem {
   categoryColor?: string;
   step?: string;
   link?: string;
+  slug?: string;
+  detailSummary?: string;
+  detailBody?: string;
+  detailHighlights?: string[];
+  detailStats?: { value: string; label: string }[];
   videoUrl?: string;
   testimonialType?: "student" | "agent" | string;
   order?: number;
@@ -45,6 +50,19 @@ const HomeSectionItemSchema = new Schema<IHomeSectionItem>(
     categoryColor: { type: String, default: "text-blue-700" },
     step: { type: String, default: "" },
     link: { type: String, default: "" },
+    slug: { type: String, default: "" },
+    detailSummary: { type: String, default: "" },
+    detailBody: { type: String, default: "" },
+    detailHighlights: { type: [String], default: [] },
+    detailStats: {
+      type: [
+        {
+          value: { type: String, default: "" },
+          label: { type: String, default: "" },
+        },
+      ],
+      default: [],
+    },
     videoUrl: { type: String, default: "" },
     testimonialType: { type: String, default: "student" },
     order: { type: Number, default: 0 },

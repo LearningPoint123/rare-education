@@ -93,7 +93,7 @@ export default async function FaqPage() {
       />
       <SiteHeader logoUrl={logoUrl} />
 
-      <nav aria-label="Breadcrumb" className="w-full bg-[#f8fafc] border-b border-slate-200 py-3">
+      <nav aria-label="Breadcrumb" className="w-full bg-[#f8fafc] border-b border-slate-200 py-1">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center gap-2 text-xs sm:text-sm text-slate-500">
           <Link href="/" className="inline-flex items-center hover:text-[#002147]">
             <Home className="w-3.5 h-3.5 mr-1" />
