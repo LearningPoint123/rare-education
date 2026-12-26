@@ -94,7 +94,7 @@ interface AdmissionsPageData {
 
 async function getAdmissionsPageData(): Promise<AdmissionsPageData> {
   "use cache";
-  cacheLife({ revalidate: 10, expire: 60 });
+  cacheLife({ revalidate: 60, expire: 3600 });
   cacheTag(
     "footer-data",
     "site-settings",
