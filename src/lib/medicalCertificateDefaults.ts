@@ -239,5 +239,5 @@ export const MEDICAL_FORM_TABS: Array<{
   { key: "hepatitis_c", shortLabel: "3. Hepatitis C", fullTitle: "Hepatitis C" },
   { key: "syphilis", shortLabel: "4. Syphilis", fullTitle: "Syphilis" },
   { key: "tuberculosis", shortLabel: "5. Tuberculosis", fullTitle: "Tuberculosis" },
-  { key: "medical_certificate", shortLabel: "6. Medical Fitness Certificate", fullTitle: "Medical Fitness Certificate" },
+  { key: "medical_certificate", shortLabel: "6. Medical Report", fullTitle: "Medical Report" },
 ];

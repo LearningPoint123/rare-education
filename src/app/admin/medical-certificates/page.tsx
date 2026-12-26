@@ -1562,10 +1562,10 @@ export default function AdminMedicalCertificatesPage() {
                 ))}
               </div>
 
-              {/* 6. Medical Fitness Certificate */}
+              {/* 6. Medical Report */}
               <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2.5 md:col-span-2 lg:col-span-3">
                 <div className="text-xs font-bold text-slate-800">
-                  6. Medical  Certificate (Vaccination, Vitals &amp; Clauses 1–6)
+                  6. Medical Report (Vaccination, Vitals &amp; Clauses 1–6)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
