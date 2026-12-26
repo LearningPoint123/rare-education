@@ -1,4 +1,7 @@
+export type MedicalTemplateStyle = "classic" | "nova_vijaya";
+
 export interface MedicalClinicConfig {
+  templateStyle?: MedicalTemplateStyle;
   logoMode: "cross" | "custom";
   logoUrl: string;
   clinicName: string;
@@ -83,6 +86,7 @@ export interface MedicalFormsData {
 }
 
 export const DEFAULT_CLINIC_CONFIG: MedicalClinicConfig = {
+  templateStyle: "classic",
   logoMode: "cross",
   logoUrl: "",
   clinicName: "DIGI DIAGNOSTICS CENTRE",
@@ -195,6 +199,12 @@ export const DEFAULT_FORMS_DATA: MedicalFormsData = {
     ],
   },
 };
+
+export function resolveLabTemplateStyle(clinic?: Partial<MedicalClinicConfig> | null): MedicalTemplateStyle {
+  if (clinic?.templateStyle === "nova_vijaya") return "nova_vijaya";
+  if ((clinic?.clinicName || "").toUpperCase().includes("NOVA PULSE")) return "nova_vijaya";
+  return "classic";
+}
 
 export function formatAgeAndDobDisplay(patient: MedicalPatientData): string {
   if (patient.ageAndDobOverride && patient.ageAndDobOverride.trim()) {

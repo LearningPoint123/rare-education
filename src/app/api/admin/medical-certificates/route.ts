@@ -15,10 +15,16 @@ import {
 } from "@/lib/medicalCertificateDefaults";
 
 function sanitizeClinicSettings(raw: Partial<MedicalClinicConfig> | null | undefined): MedicalClinicConfig {
+  const clinicName = String(raw?.clinicName || DEFAULT_CLINIC_CONFIG.clinicName).trim();
+  const templateStyle =
+    raw?.templateStyle === "nova_vijaya" || clinicName.toUpperCase().includes("NOVA PULSE")
+      ? "nova_vijaya"
+      : "classic";
   return {
+    templateStyle,
     logoMode: raw?.logoMode === "custom" ? "custom" : "cross",
     logoUrl: String(raw?.logoUrl ?? DEFAULT_CLINIC_CONFIG.logoUrl).trim(),
-    clinicName: String(raw?.clinicName || DEFAULT_CLINIC_CONFIG.clinicName).trim(),
+    clinicName,
     clinicAddressLine1: String(
       raw?.clinicAddressLine1 ?? DEFAULT_CLINIC_CONFIG.clinicAddressLine1
     ).trim(),
@@ -76,7 +82,7 @@ export async function GET(req: NextRequest) {
 
     const [settingDoc, records, studentsRaw, initialLabs] = await Promise.all([
       MedicalCertificateSetting.findOne({ settingKey: "primary" }).lean(),
-      MedicalCertificate.find({}).sort({ updatedAt: -1 }).limit(100).lean(),
+      MedicalCertificate.find({}).sort({ updatedAt: -1 }).lean(),
       StudentPortalAccount.find({ isActive: { $ne: false } })
         .select(
           "_id studentCode fullName fatherName dateOfBirth gender address city state admissionRefNo"

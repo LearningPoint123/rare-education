@@ -4,6 +4,7 @@ import { DEFAULT_CLINIC_CONFIG } from "@/lib/medicalCertificateDefaults";
 export interface IMedicalCertificateSetting extends Document {
   settingKey: string;
   activeLabId?: string;
+  templateStyle?: "classic" | "nova_vijaya";
   logoMode: "cross" | "custom";
   logoUrl: string;
   clinicName: string;
@@ -23,6 +24,7 @@ const MedicalCertificateSettingSchema = new Schema<IMedicalCertificateSetting>(
   {
     settingKey: { type: String, required: true, unique: true, default: "primary" },
     activeLabId: { type: String, default: "" },
+    templateStyle: { type: String, enum: ["classic", "nova_vijaya"], default: "classic" },
     logoMode: { type: String, enum: ["cross", "custom"], default: DEFAULT_CLINIC_CONFIG.logoMode },
     logoUrl: { type: String, default: DEFAULT_CLINIC_CONFIG.logoUrl },
     clinicName: { type: String, default: DEFAULT_CLINIC_CONFIG.clinicName },

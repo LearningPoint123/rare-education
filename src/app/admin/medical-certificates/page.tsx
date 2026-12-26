@@ -32,6 +32,8 @@ import {
   MedicalFormKey,
   MedicalFormsData,
   MedicalPatientData,
+  MedicalTemplateStyle,
+  resolveLabTemplateStyle,
 } from "@/lib/medicalCertificateDefaults";
 import { RenderSelectedMedicalForm } from "@/components/admin/medical/MedicalReportTemplates";
 import {
@@ -59,6 +61,7 @@ interface SavedMedicalRecord {
   regNo?: string;
   patient: MedicalPatientData;
   formsData: MedicalFormsData;
+  clinicSnapshot?: Partial<MedicalClinicConfig>;
   createdBy?: string;
   updatedAt?: string;
 }
@@ -241,6 +244,7 @@ export default function AdminMedicalCertificatesPage() {
     setLabDraft({
       ...DEFAULT_CLINIC_CONFIG,
       ...lab,
+      templateStyle: resolveLabTemplateStyle(lab),
       labTag: lab.labTag || "",
     });
     setLabDraftActivate(lab._id === activeLabId);
@@ -385,13 +389,23 @@ export default function AdminMedicalCertificatesPage() {
       notify("error", "Please enter Patient / Student Name first");
       return false;
     }
+    const loadedRecord = editingRecordId
+      ? records.find((r) => r._id === editingRecordId)
+      : undefined;
+    const isDifferentStudent =
+      Boolean(loadedRecord) &&
+      loadedRecord!.patientName.trim().toLowerCase() !==
+        patient.patientName.trim().toLowerCase();
+    const effectiveId =
+      asNew || isDifferentStudent ? undefined : editingRecordId || undefined;
+
     setSavingPacket(true);
     try {
       const res = await fetch("/api/admin/medical-certificates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          _id: asNew ? undefined : editingRecordId || undefined,
+          _id: effectiveId,
           patient,
           formsData,
           clinicSnapshot: clinic,
@@ -464,6 +478,8 @@ export default function AdminMedicalCertificatesPage() {
     const ageLabel = computeAgeLabel(stu.dateOfBirth);
     const dobFormatted = formatDobForDisplay(stu.dateOfBirth);
 
+    setEditingRecordId(null);
+    setEditingPacketCode("");
     setPatient((prev) => ({
       ...prev,
       studentId: stu._id,
@@ -796,7 +812,7 @@ export default function AdminMedicalCertificatesPage() {
               Medical Certificates &amp; Laboratory Reports (6 Forms Sync)
             </h1>
             <p className="text-xs text-slate-500 max-w-2xl leading-relaxed">
-              Edit patient details or clinic logo in <strong>one place</strong> — all 6 printable A4 forms (HIV, Hepatitis B, Hepatitis C, Syphilis, Tuberculosis, Medical Fitness Certificate) update automatically.
+              Edit patient details or clinic logo in <strong>one place</strong> — all 6 printable A4 forms (HIV, Hepatitis B, Hepatitis C, Syphilis, Tuberculosis, Medical  Certificate) update automatically.
             </p>
           </div>
 
@@ -1267,6 +1283,17 @@ export default function AdminMedicalCertificatesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {editingRecordId && (
+              <button
+                type="button"
+                onClick={handleResetPatientAndForms}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+              >
+                <FilePlus2 className="w-3.5 h-3.5" />
+                <span>+ New Student</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => handleSavePacket(false)}
@@ -1538,7 +1565,7 @@ export default function AdminMedicalCertificatesPage() {
               {/* 6. Medical Fitness Certificate */}
               <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2.5 md:col-span-2 lg:col-span-3">
                 <div className="text-xs font-bold text-slate-800">
-                  6. Medical Fitness Certificate (Vaccination, Vitals &amp; Clauses 1–6)
+                  6. Medical  Certificate (Vaccination, Vitals &amp; Clauses 1–6)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
@@ -1806,19 +1833,20 @@ export default function AdminMedicalCertificatesPage() {
                     />
                   </th>
                   <th className="py-2.5 px-3 font-semibold">Packet Code</th>
-                  <th className="py-2.5 px-3 font-semibold">Patient / Student Name</th>
-                  <th className="py-2.5 px-3 font-semibold">Reg. No</th>
-                  <th className="py-2.5 px-3 font-semibold">Reg. Date / Centre</th>
-                  <th className="py-2.5 px-3 font-semibold">Created By</th>
+                  <th className="py-2.5 px-3 font-semibold">Student &amp; Personal Details</th>
+                  <th className="py-2.5 px-3 font-semibold">Reg. No &amp; UHID</th>
+                  <th className="py-2.5 px-3 font-semibold">Reg. Date / Centre &amp; Lab</th>
+                  <th className="py-2.5 px-3 font-semibold">Vitals &amp; Status</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredRecords.map((rec) => {
                   const isSelected = selectedIds.includes(rec._id);
+                  const labLabel = rec.clinicSnapshot?.clinicName || clinic.clinicName;
                   return (
-                  <tr key={rec._id} className={isSelected ? "bg-rose-50/40" : "hover:bg-slate-50/80"}>
-                    <td className="py-2.5 px-3">
+                  <tr key={rec._id} className={isSelected ? "bg-rose-50/40" : "hover:bg-slate-50/80 align-top"}>
+                    <td className="py-3 px-3">
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -1827,18 +1855,51 @@ export default function AdminMedicalCertificatesPage() {
                         className="w-3.5 h-3.5 rounded border-slate-300 accent-teal-600 cursor-pointer"
                       />
                     </td>
-                    <td className="py-2.5 px-3 font-mono font-semibold text-teal-700">
-                      {rec.packetCode}
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <div className="font-mono font-semibold text-teal-700">
+                        {rec.packetCode}
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-0.5">
+                        {rec.createdBy || "Admin"}
+                      </div>
                     </td>
-                    <td className="py-2.5 px-3 font-semibold text-slate-900">
-                      {rec.patientName}
+                    <td className="py-3 px-3 min-w-[220px]">
+                      <div className="font-semibold text-slate-900">
+                        {rec.patientName}
+                      </div>
+                      <div className="text-[11px] text-slate-600 mt-0.5">
+                        S/o {rec.patient?.fatherName || "—"} &bull; {rec.patient?.age || "—"} / {rec.patient?.sex || "—"}
+                        {rec.patient?.dateOfBirth ? ` • DOB: ${rec.patient.dateOfBirth}` : ""}
+                      </div>
+                      {rec.patient?.residentialAddress && (
+                        <div className="text-[10px] text-slate-400 mt-0.5 line-clamp-1 max-w-[280px]">
+                          {rec.patient.residentialAddress}
+                        </div>
+                      )}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600">{rec.regNo || "—"}</td>
-                    <td className="py-2.5 px-3 text-slate-600">
-                      {rec.patient?.regDate || "—"} • {rec.patient?.regCentre || "—"}
+                    <td className="py-3 px-3 whitespace-nowrap">
+                      <div className="font-medium text-slate-800">{rec.regNo || "—"}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        UHID: {rec.patient?.uhid || "—"}
+                      </div>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-500">{rec.createdBy || "Admin"}</td>
-                    <td className="py-2.5 px-3 text-right">
+                    <td className="py-3 px-3 min-w-[170px]">
+                      <div className="text-slate-700">
+                        {rec.patient?.regDate || "—"} &bull; {rec.patient?.regCentre || "—"}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 truncate max-w-[200px]">
+                        {labLabel}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 min-w-[180px]">
+                      <div className="text-[11px] text-emerald-700 font-semibold">
+                        6 Forms Ready (HIV/HBV/HCV/VDRL/TB)
+                      </div>
+                      <div className="text-[10px] text-slate-500 mt-0.5 line-clamp-2 max-w-[220px]">
+                        {rec.formsData?.medicalCertificate?.vitals || "Vitals Recorded"}
+                      </div>
+                    </td>
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -1980,6 +2041,24 @@ export default function AdminMedicalCertificatesPage() {
                     placeholder="City, State & Pincode"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-indigo-500 focus:outline-none"
                   />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                    Report Form Design Style
+                  </label>
+                  <select
+                    value={labDraft.templateStyle || "classic"}
+                    onChange={(e) =>
+                      setLabDraft((prev) => ({
+                        ...prev,
+                        templateStyle: e.target.value as MedicalTemplateStyle,
+                      }))
+                    }
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:outline-none font-medium"
+                  >
+                    <option value="classic">Classic Lab Format (Lab 1 — Boxed Times New Roman)</option>
+                    <option value="nova_vijaya">Modern Diagnostic Format (Lab 2 — Nova Pulse / Reference Layout)</option>
+                  </select>
                 </div>
               </div>
 

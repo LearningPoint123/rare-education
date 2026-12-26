@@ -3,6 +3,7 @@ import { DEFAULT_CLINIC_CONFIG } from "@/lib/medicalCertificateDefaults";
 
 export interface IMedicalLab extends Document {
   labTag?: string;
+  templateStyle?: "classic" | "nova_vijaya";
   logoMode: "cross" | "custom";
   logoUrl: string;
   clinicName: string;
@@ -22,6 +23,7 @@ export interface IMedicalLab extends Document {
 const MedicalLabSchema = new Schema<IMedicalLab>(
   {
     labTag: { type: String, default: "", trim: true },
+    templateStyle: { type: String, enum: ["classic", "nova_vijaya"], default: "classic" },
     logoMode: { type: String, enum: ["cross", "custom"], default: DEFAULT_CLINIC_CONFIG.logoMode },
     logoUrl: { type: String, default: DEFAULT_CLINIC_CONFIG.logoUrl },
     clinicName: { type: String, required: true, trim: true, default: DEFAULT_CLINIC_CONFIG.clinicName },

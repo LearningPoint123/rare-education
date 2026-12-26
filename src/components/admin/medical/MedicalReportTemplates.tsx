@@ -8,7 +8,9 @@ import {
   MedicalPatientData,
   formatAgeAndDobDisplay,
   formatAgeSexDisplay,
+  resolveLabTemplateStyle,
 } from "@/lib/medicalCertificateDefaults";
+import { RenderNovaPulseForm } from "@/components/admin/medical/NovaPulseTemplates";
 
 interface SharedFormProps {
   clinic: MedicalClinicConfig;
@@ -1097,6 +1099,17 @@ export function RenderSelectedMedicalForm({
   patient: MedicalPatientData;
   formsData: MedicalFormsData;
 }) {
+  if (resolveLabTemplateStyle(clinic) === "nova_vijaya") {
+    return (
+      <RenderNovaPulseForm
+        formKey={formKey}
+        clinic={clinic}
+        patient={patient}
+        formsData={formsData}
+      />
+    );
+  }
+
   switch (formKey) {
     case "medical_certificate":
       return <MedicalCertificateForm clinic={clinic} patient={patient} formsData={formsData} />;
