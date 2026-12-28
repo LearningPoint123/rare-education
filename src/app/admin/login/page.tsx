@@ -56,7 +56,7 @@ const PORTAL_OPTIONS: PortalConfig[] = [
     route: "/admin",
     loginHeading: "Super Admin Sign In",
     loginSubheading:
-      "Sign in with master administrator credentials for full ERP, staff, SEO, and settings access.",
+      "Sign in with master administrator credentials for full ERP, staff, and settings access.",
     identifierLabel: "Admin Email Address",
     placeholder: "admin@rareeducation.com",
     accentBg: "bg-[#0071e3]/10",

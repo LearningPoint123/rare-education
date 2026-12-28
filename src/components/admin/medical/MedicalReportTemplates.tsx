@@ -11,6 +11,7 @@ import {
   resolveLabTemplateStyle,
 } from "@/lib/medicalCertificateDefaults";
 import { RenderNovaPulseForm } from "@/components/admin/medical/NovaPulseTemplates";
+import { RenderVerdantBiomedicalForm } from "@/components/admin/medical/VerdantBiomedicalTemplates";
 
 interface SharedFormProps {
   clinic: MedicalClinicConfig;
@@ -1099,9 +1100,20 @@ export function RenderSelectedMedicalForm({
   patient: MedicalPatientData;
   formsData: MedicalFormsData;
 }) {
-  if (resolveLabTemplateStyle(clinic) === "nova_vijaya") {
+  const style = resolveLabTemplateStyle(clinic);
+  if (style === "nova_vijaya") {
     return (
       <RenderNovaPulseForm
+        formKey={formKey}
+        clinic={clinic}
+        patient={patient}
+        formsData={formsData}
+      />
+    );
+  }
+  if (style === "verdant_drlogy") {
+    return (
+      <RenderVerdantBiomedicalForm
         formKey={formKey}
         clinic={clinic}
         patient={patient}

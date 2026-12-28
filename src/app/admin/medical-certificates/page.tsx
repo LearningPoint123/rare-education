@@ -2057,7 +2057,8 @@ export default function AdminMedicalCertificatesPage() {
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:outline-none font-medium"
                   >
                     <option value="classic">Classic Lab Format (Lab 1 — Boxed Times New Roman)</option>
-                    <option value="nova_vijaya">Modern Diagnostic Format (Lab 2 — Nova Pulse / Reference Layout)</option>
+                    <option value="nova_vijaya">Modern Diagnostic Format (Lab 2 — Nova Pulse)</option>
+                    <option value="verdant_drlogy">Modern Blue Banner Format (Lab 3 — Verdant Biomedical)</option>
                   </select>
                 </div>
               </div>

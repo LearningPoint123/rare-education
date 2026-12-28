@@ -16,10 +16,13 @@ import {
 
 function sanitizeClinicSettings(raw: Partial<MedicalClinicConfig> | null | undefined): MedicalClinicConfig {
   const clinicName = String(raw?.clinicName || DEFAULT_CLINIC_CONFIG.clinicName).trim();
+  const upper = clinicName.toUpperCase();
   const templateStyle =
-    raw?.templateStyle === "nova_vijaya" || clinicName.toUpperCase().includes("NOVA PULSE")
-      ? "nova_vijaya"
-      : "classic";
+    raw?.templateStyle === "verdant_drlogy" || upper.includes("VERDANT")
+      ? "verdant_drlogy"
+      : raw?.templateStyle === "nova_vijaya" || upper.includes("NOVA PULSE")
+        ? "nova_vijaya"
+        : "classic";
   return {
     templateStyle,
     logoMode: raw?.logoMode === "custom" ? "custom" : "cross",

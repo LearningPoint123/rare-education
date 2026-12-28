@@ -816,7 +816,7 @@ export default function AdminSidebar() {
                     >
                       <div className="flex items-center gap-2">
                         <Stethoscope className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-                        <span>Medical Certificates</span>
+                        <span>Medical Report</span>
                       </div>
                       <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-500/30">
                         6 Forms

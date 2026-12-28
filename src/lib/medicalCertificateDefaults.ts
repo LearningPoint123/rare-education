@@ -1,4 +1,4 @@
-export type MedicalTemplateStyle = "classic" | "nova_vijaya";
+export type MedicalTemplateStyle = "classic" | "nova_vijaya" | "verdant_drlogy";
 
 export interface MedicalClinicConfig {
   templateStyle?: MedicalTemplateStyle;
@@ -201,8 +201,11 @@ export const DEFAULT_FORMS_DATA: MedicalFormsData = {
 };
 
 export function resolveLabTemplateStyle(clinic?: Partial<MedicalClinicConfig> | null): MedicalTemplateStyle {
+  if (clinic?.templateStyle === "verdant_drlogy") return "verdant_drlogy";
   if (clinic?.templateStyle === "nova_vijaya") return "nova_vijaya";
-  if ((clinic?.clinicName || "").toUpperCase().includes("NOVA PULSE")) return "nova_vijaya";
+  const upperName = (clinic?.clinicName || "").toUpperCase();
+  if (upperName.includes("VERDANT")) return "verdant_drlogy";
+  if (upperName.includes("NOVA PULSE")) return "nova_vijaya";
   return "classic";
 }
 
@@ -234,7 +237,7 @@ export const MEDICAL_FORM_TABS: Array<{
   fullTitle: string;
 }> = [
   { key: "all", shortLabel: "All 6 Forms", fullTitle: "Medical Certificates" },
-  { key: "hiv_aids", shortLabel: "1. HIV", fullTitle: "HIV" },
+  { key: "hiv_aids", shortLabel: "1. HIV / AIDS", fullTitle: "HIV / AIDS" },
   { key: "hepatitis_b", shortLabel: "2. Hepatitis B", fullTitle: "Hepatitis B" },
   { key: "hepatitis_c", shortLabel: "3. Hepatitis C", fullTitle: "Hepatitis C" },
   { key: "syphilis", shortLabel: "4. Syphilis", fullTitle: "Syphilis" },
