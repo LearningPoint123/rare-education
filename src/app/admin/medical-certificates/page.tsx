@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Archive,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -126,6 +125,7 @@ export default function AdminMedicalCertificatesPage() {
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [zipProgress, setZipProgress] = useState<string | null>(null);
+  const [zipMode, setZipMode] = useState<"both" | "pdf" | "jpg" | null>(null);
   const [zipStageOpen, setZipStageOpen] = useState(false);
   const sheetRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const zipStageRef = useRef<HTMLDivElement | null>(null);
@@ -501,7 +501,7 @@ export default function AdminMedicalCertificatesPage() {
       const tabMeta = MEDICAL_FORM_TABS.find((t) => t.key === targetTab);
       const baseReportName =
         targetTab === "all"
-          ? "Medical Certificates"
+          ? "Medical Report"
           : tabMeta?.fullTitle || "Medical Certificate";
       const safeName = (nameOverride ?? patient.patientName ?? "")
         .trim()
@@ -603,6 +603,7 @@ export default function AdminMedicalCertificatesPage() {
         } => tab.key !== "all"
       );
 
+      setZipMode(mode);
       setZipProgress("Preparing 6 forms...");
       let openedHiddenStage = false;
 
@@ -656,12 +657,19 @@ export default function AdminMedicalCertificatesPage() {
         await downloadAllMedicalZip(items, patient.patientName, mode, (curr, total) => {
           setZipProgress(`Creating ZIP (${curr}/${total})...`);
         });
-        notify("success", "All 6 certificates downloaded as ZIP!");
+        const modeText =
+          mode === "pdf"
+            ? "All 6 PDF reports downloaded as ZIP!"
+            : mode === "jpg"
+            ? "All 6 JPG reports downloaded as ZIP!"
+            : "All 6 medical reports downloaded as ZIP!";
+        notify("success", modeText);
       } catch (err: unknown) {
         notify("error", err instanceof Error ? err.message : "Failed to generate ZIP");
       } finally {
         if (openedHiddenStage) setZipStageOpen(false);
         setZipProgress(null);
+        setZipMode(null);
       }
     },
     [activeTab, notify, patient.patientName]
@@ -882,17 +890,32 @@ export default function AdminMedicalCertificatesPage() {
 
             <button
               type="button"
-              onClick={() => handleDownloadZip("both")}
+              onClick={() => handleDownloadZip("pdf")}
               disabled={Boolean(zipProgress || exportingKey)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
-              title="Download all 6 PDFs and all 6 JPGs in a single ZIP archive"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+              title="Download all 6 PDFs in a ZIP archive (Medical Report PDF)"
             >
-              {zipProgress ? (
+              {zipProgress && zipMode === "pdf" ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Archive className="w-3.5 h-3.5" />
+                <FileDown className="w-3.5 h-3.5" />
               )}
-              <span>{zipProgress || "Download All 6 (ZIP)"}</span>
+              <span>{zipProgress && zipMode === "pdf" ? zipProgress : "All 6 PDF (ZIP)"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleDownloadZip("jpg")}
+              disabled={Boolean(zipProgress || exportingKey)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+              title="Download all 6 JPG images in a ZIP archive (Medical Report JPG)"
+            >
+              {zipProgress && zipMode === "jpg" ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              <span>{zipProgress && zipMode === "jpg" ? zipProgress : "All 6 JPG (ZIP)"}</span>
             </button>
 
             <button
@@ -1565,7 +1588,7 @@ export default function AdminMedicalCertificatesPage() {
               {/* 6. Medical Report */}
               <div className="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2.5 md:col-span-2 lg:col-span-3">
                 <div className="text-xs font-bold text-slate-800">
-                  6. Medical Report (Vaccination, Vitals &amp; Clauses 1–6)
+                  6. Medical Certificate (Vaccination, Vitals &amp; Clauses 1–6)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>

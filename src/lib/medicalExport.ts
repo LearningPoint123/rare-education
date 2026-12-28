@@ -164,9 +164,10 @@ export async function downloadAllMedicalZip(
   }
 
   const zipBlob = await zip.generateAsync({ type: "blob" });
+  const modeLabel = mode === "pdf" ? " PDF" : mode === "jpg" ? " JPG" : "";
   const zipFilename = cleanPatient
-    ? `Medical Certificates - ${cleanPatient}.zip`
-    : "Medical Certificates.zip";
+    ? `Medical Report${modeLabel} - ${cleanPatient}.zip`
+    : `Medical Report${modeLabel}.zip`;
 
   triggerBlobDownload(zipBlob, zipFilename);
 }
