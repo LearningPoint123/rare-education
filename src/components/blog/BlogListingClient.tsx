@@ -13,9 +13,9 @@ import {
   Sparkles,
   ChevronRight,
   Home,
-  CheckCircle2,
   FileText,
-  User,
+  Phone,
+  Mail,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/icons/SocialIcons";
 
@@ -43,13 +43,18 @@ interface BlogListingClientProps {
   initialBlogs: BlogItem[];
   categories: string[];
   whatsappClean: string;
+  contactPhone?: string;
+  contactEmail?: string;
 }
 
 export default function BlogListingClient({
   initialBlogs,
   categories,
   whatsappClean,
+  contactPhone = "+919667644116",
+  contactEmail = "info@rareeducation.in",
 }: BlogListingClientProps) {
+  const contactPhoneHref = `tel:${contactPhone.replace(/[^0-9+]/g, "")}`;
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -88,7 +93,7 @@ export default function BlogListingClient({
       {/* 1. Dedicated Breadcrumb Navigation Bar */}
       <nav
         aria-label="Breadcrumb"
-        className="w-full bg-[#f8fafc] border-b border-slate-200/90 py-3"
+        className="w-full bg-[#f8fafc] border-b border-slate-200/90 py-2"
       >
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center justify-between">
           <ol className="flex items-center space-x-2 text-xs sm:text-sm text-slate-500 overflow-x-auto scrollbar-none py-0.5">
@@ -118,53 +123,134 @@ export default function BlogListingClient({
 
       {/* 2. Hero Section (Matching All Other Resource Pages) */}
       <section className="bg-gradient-to-br from-[#00152e] via-[#002147] to-[#072a57] text-white py-12 sm:py-16">
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 space-y-5">
-          <div className="space-y-4 max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#ffdf00] text-xs font-bold uppercase tracking-wider">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Verified Medical Guidance</span>
-            </span>
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="space-y-4 max-w-3xl">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#ffdf00] text-xs font-bold uppercase tracking-wider">
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Verified Medical Guidance</span>
+              </span>
 
-            <h1 className="heading-tiempos-h2 font-tiempos">
-              Medical Education Insights &amp; Abroad Admissions Blog
-            </h1>
+              <h1 className="heading-tiempos-h2 font-tiempos">
+                Medical Education Insights &amp; Abroad Admissions Blog
+              </h1>
 
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-dm-sans max-w-2xl">
-              Authentic guides, NMC 2021 regulatory updates, university reviews, and FMGE/NExT
-              preparation roadmaps authored by senior medical doctors and abroad consultants.
-            </p>
-          </div>
-
-          {/* Search Bar & Category Filter Pills */}
-          <div className="pt-2 space-y-4">
-            <div className="relative max-w-xl">
-              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search articles by topic, university, NMC, fees..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-11 pr-4 py-3 bg-white border border-white/20 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#00c0f3] shadow-lg transition-all text-slate-900 placeholder:text-slate-400"
-              />
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed font-dm-sans max-w-2xl">
+                Authentic guides, NMC 2021 regulatory updates, university reviews, and FMGE/NExT
+                preparation roadmaps authored by senior medical doctors and abroad consultants.
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {categories.map((cat) => {
-                const active = selectedCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                      active
-                        ? "bg-[#00c0f3] text-[#002147] shadow-sm"
-                        : "bg-white/10 text-white/90 hover:bg-white/20 border border-white/15"
-                    }`}
+            {/* Search Bar & Category Filter Pills */}
+            <div className="pt-2 space-y-4">
+              <div className="relative max-w-xl">
+                <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Search articles by topic, university, NMC, fees..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-11 pr-4 py-3 bg-white border border-white/20 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#00c0f3] shadow-lg transition-all text-slate-900 placeholder:text-slate-400"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {categories.map((cat) => {
+                  const active = selectedCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        active
+                          ? "bg-[#00c0f3] text-[#002147] shadow-sm"
+                          : "bg-white/10 text-white/90 hover:bg-white/20 border border-white/15"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Light-Colored WhatsApp & Contact Details Card (Desktop only) */}
+          <div className="hidden lg:block lg:col-span-5">
+            <div className="bg-white text-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-xl space-y-4">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-[#002147] border border-sky-200/80 text-[11px] font-bold uppercase tracking-wider">
+                  <span>Direct Counseling Desk</span>
+                </span>
+                <h2 className="font-tiempos text-xl sm:text-2xl text-[#002147]">
+                  Speak With Our MBBS Advisors
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Have questions about NMC rules, fee structure, or university seats? Connect directly on WhatsApp or call us.
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                <a
+                  href={contactPhoneHref}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#f8fafc] hover:bg-slate-100 border border-slate-200/90 transition-colors"
                 >
-                  {cat}
-                </button>
-              );
-            })}
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200/80 text-[#002147] flex items-center justify-center shrink-0">
+                      <Phone className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Helpline Number
+                      </span>
+                      <span className="block text-sm font-bold text-[#002147] truncate">
+                        {contactPhone}
+                      </span>
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold text-sky-700 shrink-0">Call Now</span>
+                </a>
+
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#f8fafc] hover:bg-slate-100 border border-slate-200/90 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200/80 text-[#002147] flex items-center justify-center shrink-0">
+                      <Mail className="w-4 h-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        Official Email
+                      </span>
+                      <span className="block text-sm font-semibold text-slate-800 truncate">
+                        {contactEmail}
+                      </span>
+                    </span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+                </a>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <a
+                  href={whatsappClean}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs sm:text-sm transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>WhatsApp Chat</span>
+                </a>
+
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#002147] border border-slate-200 font-bold text-xs sm:text-sm transition-colors"
+                >
+                  <span>Contact Form</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -282,7 +368,7 @@ export default function BlogListingClient({
                 No articles found
               </h3>
               <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                No matching posts found for "{searchQuery}". Try searching for another keyword or select "All".
+                No matching posts found for &ldquo;{searchQuery}&rdquo;. Try searching for another keyword or select &ldquo;All&rdquo;.
               </p>
               <button
                 onClick={() => {
@@ -392,7 +478,7 @@ export default function BlogListingClient({
                 Confused About Choosing the Right Medical University Abroad?
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                Connect directly with Rare Education's senior abroad counselors for a customized university fee comparison, eligibility assessment, and 100% transparent admission assistance.
+                Connect directly with Rare Education&apos;s senior abroad counselors for a customized university fee comparison, eligibility assessment, and 100% transparent admission assistance.
               </p>
             </div>
 

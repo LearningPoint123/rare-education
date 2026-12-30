@@ -62,7 +62,7 @@ const STATIC_PORTAL_PATHS = [
   "/nmc-guidelines",
   "/mbbs-fee-structures",
   "/admission-process",
-  "/our-partners",
+  "/our-partners-university",
   "/indian-hostels-mess",
   "/about",
   "/services",

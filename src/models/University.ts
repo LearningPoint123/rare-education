@@ -121,6 +121,10 @@ export interface IUniversity extends Document {
   logoUrl?: string;
   description: string;
   ranking?: string;
+  universityType?: string;
+  hospitalBeds?: string;
+  accreditations?: string[];
+  features?: string[];
   websiteUrl?: string;
   courses: ICourse[];
   isActive?: boolean;
@@ -219,6 +223,24 @@ const UniversitySchema = new Schema<IUniversity>(
     ranking: {
       type: String,
       default: "Top 5 National Medical University",
+    },
+    universityType: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    hospitalBeds: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    accreditations: {
+      type: [String],
+      default: [],
+    },
+    features: {
+      type: [String],
+      default: [],
     },
     websiteUrl: {
       type: String,

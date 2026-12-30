@@ -51,7 +51,7 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
               </li>
               <li className="group flex items-center">
                 <Link
-                  href="/#news"
+                  href="/blog"
                   className="nav-header-pill-item animated-underline leading-none"
                 >
                   <span>News</span>
@@ -59,7 +59,7 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
               </li>
               <li className="group flex items-center">
                 <Link
-                  href="/#universities"
+                  href="/universities"
                   className="nav-header-pill-item animated-underline leading-none"
                 >
                   <span>Universities</span>

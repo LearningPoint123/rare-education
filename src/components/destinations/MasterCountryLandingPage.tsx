@@ -194,7 +194,7 @@ export default function MasterCountryLandingPage({
       <SiteHeader logoUrl={logoUrl} />
 
       {/* Breadcrumb Strip */}
-      <nav aria-label="Breadcrumb" className="bg-[#f8fafc] border-b border-slate-200 py-3">
+      <nav aria-label="Breadcrumb" className="bg-[#f8fafc] border-b border-slate-200 py-2">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center text-xs sm:text-sm text-slate-600">
           <Link href="/" className="hover:text-[#002147] flex items-center gap-1 transition-colors">
             <Home className="w-3.5 h-3.5" />

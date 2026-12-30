@@ -19,7 +19,7 @@ const MENU_DATA: MenuItem[] = [
     children: [
       { title: "About Rare Education", href: "/about" },
       { title: "Why Choose Us", href: "/why-choose-us" },
-      { title: "Our Partner Universities", href: "/our-partners" },
+      { title: "Our Partner Universities", href: "/our-partners-university" },
       { title: "Director Leadership & Vision", href: "/about#director" },
     ],
   },

@@ -91,7 +91,7 @@ const KNOWN_INTERNAL_PATHS = new Set([
   "/mbbs-in-philippines",
   "/mbbs-in-uzbekistan",
   "/nmc-guidelines",
-  "/our-partners",
+  "/our-partners-university",
   "/privacy-policy",
   "/services",
   "/student-portal",
@@ -133,7 +133,7 @@ const STATIC_INTERNAL_PAGES = [
   },
   {
     title: "Official Partner Medical Universities",
-    url: "/our-partners",
+    url: "/our-partners-university",
     keywords: "partner universities colleges medical campuses who recognized",
   },
   {

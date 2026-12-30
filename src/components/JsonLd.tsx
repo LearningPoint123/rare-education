@@ -158,7 +158,7 @@ export default async function JsonLd() {
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${siteUrl}/our-partners?q={search_term_string}`,
+            urlTemplate: `${siteUrl}/our-partners-university?q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         },

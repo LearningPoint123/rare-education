@@ -41,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     // Core Admissions & Trust Pages
     {
-      url: `${baseUrl}/our-partners`,
+      url: `${baseUrl}/our-partners-university`,
       lastModified: now,
       changeFrequency: "weekly",
       priority: 0.95,

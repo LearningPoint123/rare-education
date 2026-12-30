@@ -34,7 +34,7 @@ export function revalidateDestinationContent(extraSlug?: string) {
     "/",
     "/admissions",
     "/universities",
-    "/our-partners",
+    "/our-partners-university",
     "/mbbs-fee-structures",
     "/mbbs-in-mongolia",
     "/mbbs-in-uzbekistan",

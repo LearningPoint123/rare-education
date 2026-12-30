@@ -77,7 +77,13 @@ export default function NewUniversityModal({
     logoUrl: "",
     description: "",
     ranking: "Top Government Medical University",
+    universityType: "Top Government Medical University",
+    hospitalBeds: "",
+    accreditationsText: "WHO, NMC, FAIMER, WFME",
+    featuresText: "",
     websiteUrl: "",
+    displayOrder: "0",
+    isActive: true,
   });
 
   useEffect(() => {
@@ -100,15 +106,25 @@ export default function NewUniversityModal({
         logoUrl: initialData.logoUrl || "",
         description: initialData.description || "",
         ranking: initialData.ranking || "",
+        universityType: initialData.universityType || initialData.ranking || "",
+        hospitalBeds: initialData.hospitalBeds || "",
+        accreditationsText: Array.isArray(initialData.accreditations)
+          ? initialData.accreditations.join(", ")
+          : "WHO, NMC, FAIMER",
+        featuresText: Array.isArray(initialData.features)
+          ? initialData.features.join("\n")
+          : "",
         websiteUrl: initialData.websiteUrl || "",
+        displayOrder: String(initialData.displayOrder ?? "0"),
+        isActive: initialData.isActive !== false,
       });
     } else {
       setFormData({
         name: "",
         country: "Uzbekistan",
         city: "",
-        tuitionFeePerYear: "$3,400 / yr (₹2.8 Lakhs)",
-        hostelFeePerYear: "$1,200 / yr (₹1.0 Lakh)",
+        tuitionFeePerYear: "$3,400 / yr",
+        hostelFeePerYear: "$1,200 / yr",
         courseDuration: "5.8 Years (NMC Compliant)",
         establishedYear: "1930",
         totalQuotaSeats: "150",
@@ -122,7 +138,13 @@ export default function NewUniversityModal({
         logoUrl: "",
         description: "",
         ranking: "Top Government Medical University",
+        universityType: "Top Government Medical University",
+        hospitalBeds: "1,500+ Hospital Beds",
+        accreditationsText: "WHO, NMC, FAIMER",
+        featuresText: "",
         websiteUrl: "",
+        displayOrder: "0",
+        isActive: true,
       });
     }
   }, [initialData, isOpen]);
@@ -202,14 +224,25 @@ export default function NewUniversityModal({
         : "/api/universities";
       const method = initialData?._id ? "PATCH" : "POST";
 
+      const { accreditationsText, featuresText, ...restForm } = formData;
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
+          ...restForm,
+          accreditations: accreditationsText
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+          features: featuresText
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean),
           establishedYear: Number(formData.establishedYear) || 1930,
           totalQuotaSeats: Number(formData.totalQuotaSeats) || 150,
           filledSeats: Number(formData.filledSeats) || 0,
+          displayOrder: Number(formData.displayOrder) || 0,
+          isActive: formData.isActive,
         }),
       });
 
@@ -664,22 +697,88 @@ export default function NewUniversityModal({
           </div>
 
           {/* Row 6b: National Ranking / Badge */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              National Ranking / Badge
-            </label>
-            <div className="relative">
-              <Award className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                National Ranking / Badge
+              </label>
+              <div className="relative">
+                <Award className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  placeholder="e.g. Ranked #1 Medical Academy"
+                  value={formData.ranking}
+                  onChange={(e) =>
+                    setFormData({ ...formData, ranking: e.target.value })
+                  }
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                University Type Label (Partner Directory Card)
+              </label>
               <input
                 type="text"
-                placeholder="e.g. Ranked #1 Medical Academy"
-                value={formData.ranking}
+                placeholder="e.g. Top Government University"
+                value={formData.universityType}
                 onChange={(e) =>
-                  setFormData({ ...formData, ranking: e.target.value })
+                  setFormData({ ...formData, universityType: e.target.value })
                 }
-                className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
               />
             </div>
+          </div>
+
+          {/* Row 6c: Hospital Beds & Accreditations */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Hospital Bed Capacity (Partner Card)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. 3,000+ Hospital Beds"
+                value={formData.hospitalBeds}
+                onChange={(e) =>
+                  setFormData({ ...formData, hospitalBeds: e.target.value })
+                }
+                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Accreditations (comma-separated)
+              </label>
+              <input
+                type="text"
+                placeholder="WHO, NMC, FAIMER, WFME"
+                value={formData.accreditationsText}
+                onChange={(e) =>
+                  setFormData({ ...formData, accreditationsText: e.target.value })
+                }
+                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+              />
+            </div>
+          </div>
+
+          {/* Row 6d: Partner Card Key Bullet Features */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Partner Card Key Features (One bullet point per line)
+            </label>
+            <textarea
+              rows={3}
+              placeholder={"Exclusive Rare Education Contractor Desk\n4 Separate Indian Student Hostels\nAuthentic Indian Mess with Indian Chefs\nIntegrated NExT / USMLE Coaching Classes"}
+              value={formData.featuresText}
+              onChange={(e) =>
+                setFormData({ ...formData, featuresText: e.target.value })
+              }
+              className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+            />
           </div>
 
           {/* Row 6b: Official University Website URL */}
@@ -701,7 +800,38 @@ export default function NewUniversityModal({
             </div>
           </div>
 
-          {/* Row 7: Description */}
+          {/* Row 6e: Display Order & Active Visibility */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Display Order (Homepage Slider &amp; Directory)
+              </label>
+              <input
+                type="number"
+                value={formData.displayOrder}
+                onChange={(e) =>
+                  setFormData({ ...formData, displayOrder: e.target.value })
+                }
+                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#002147]/20 focus:border-[#002147] text-slate-900"
+              />
+            </div>
+
+            <label className="flex items-center space-x-2 text-xs cursor-pointer p-3 rounded-xl bg-slate-50 border border-slate-200 mt-4 sm:mt-5">
+              <input
+                type="checkbox"
+                checked={formData.isActive}
+                onChange={(e) =>
+                  setFormData({ ...formData, isActive: e.target.checked })
+                }
+                className="rounded text-[#002147] focus:ring-[#002147]"
+              />
+              <span className="font-semibold text-slate-800">
+                Visible on Homepage &amp; Partner Directory
+              </span>
+            </label>
+          </div>
+
+          {/* Row 7: Description (Shown on Homepage Card & Detail Page) */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
               University Highlights & Clinical Facilities

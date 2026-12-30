@@ -147,7 +147,7 @@ export async function PUT(request: NextRequest) {
       revalidatePath("/privacy-policy", "page");
       revalidatePath("/cookie-statement", "page");
       revalidatePath("/terms-of-service", "page");
-      revalidatePath("/our-partners", "page");
+      revalidatePath("/our-partners-university", "page");
       revalidatePath("/nmc-guidelines", "page");
       revalidatePath("/why-choose-us", "page");
       revalidatePath("/admin", "page");

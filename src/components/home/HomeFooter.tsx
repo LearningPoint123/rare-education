@@ -298,7 +298,7 @@ export default function HomeFooter({
                   </Link>
                 </li>
                 <li>
-                  <Link href="/our-partners" className="footer-link-dm-sans-white animated-underline">
+                  <Link href="/our-partners-university" className="footer-link-dm-sans-white animated-underline">
                     <span>Our Partner Medical Universities</span>
                   </Link>
                 </li>

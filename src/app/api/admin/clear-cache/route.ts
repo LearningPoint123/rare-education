@@ -44,7 +44,7 @@ const PATH_GROUPS: Record<string, string[]> = {
   ],
   universities: [
     "/admissions",
-    "/our-partners",
+    "/our-partners-university",
     "/mbbs-in-uzbekistan",
     "/mbbs-in-mongolia",
     "/mbbs-in-philippines",

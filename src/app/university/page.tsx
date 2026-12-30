@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function UniversityPage() {
-  redirect("/our-partners");
+  redirect("/our-partners-university");
 }

@@ -771,6 +771,73 @@ export const DEFAULT_HOME_SECTIONS = [
       },
     ],
   },
+  {
+    sectionKey: "partner_universities",
+    sectionTitle: "Official Partner Medical Universities & Global Colleges",
+    linkText: "Explore Partner Universities",
+    linkHref: "/our-partners-university",
+    order: 10,
+    isActive: true,
+    pageMeta: {
+      heroBadge: "OFFICIAL AUTHORIZED ADMISSION CONTRACTOR",
+      heroSubtitle:
+        "Rare Education holds direct bilateral agreements and exclusive admission mandates with premier government medical universities across {countries}. Zero middlemen markup, direct university fee deposits, and 100% NMC 2021 Gazette compliance.",
+      stat2Value: "100%",
+      stat2Label: "NMC & WHO Recognized",
+      stat3Value: "5,000+",
+      stat3Label: "Doctors Placed",
+      bannerTitle: "Official University Authorization Stamped Letters",
+      bannerDescription:
+        "Admission letters and Ministry Telex invitations are issued directly by university rectorates with no third-party sub-agents.",
+      directoryBadge: "ACCREDITED GLOBAL DIRECTORY",
+      directoryTitle: "Explore Partner Government Medical Colleges",
+      directorySubtitle:
+        "Click on any university to view comprehensive fee structures, hostel videos, and eligibility criteria.",
+      selectionBadge: "100% REGULATORY ASSURANCE",
+      selectionTitle: "How We Select Our Partner Medical Universities",
+      selectionSubtitle:
+        "Every partner university on Rare Education's roster undergoes stringent verification according to National Medical Commission (NMC) Gazette 2021 norms.",
+      ctaBadge: "DIRECT RECTORATE ALLOTMENT",
+      ctaTitle: "Want Direct Admission in a Government Medical Seat?",
+      ctaDescription:
+        "Official university admission letters issued within 48 to 72 hours. Talk directly to our Senior Abroad Admissions Counselor.",
+    },
+    items: [
+      {
+        title: "Full NMC 2021 Gazette Compliance",
+        name: "Full NMC 2021 Gazette Compliance",
+        tag: "shield",
+        description:
+          "All institutions strictly follow the 54-month academic course duration plus 12-month clinical internship in the same teaching hospital, conducted 100% in the English medium.",
+        image: "",
+        link: "/nmc-guidelines",
+        order: 1,
+        isActive: true,
+      },
+      {
+        title: "Dedicated In-House Indian Mess & Hostels",
+        name: "Dedicated In-House Indian Mess & Hostels",
+        tag: "utensils",
+        description:
+          "Rare Education manages separate boys and girls hostels on campus with 24x7 security, Indian wardens, and authentic North & South Indian meal plans prepared by native Indian chefs.",
+        image: "",
+        link: "/indian-hostels-mess",
+        order: 2,
+        isActive: true,
+      },
+      {
+        title: "Integrated NExT / FMGE / USMLE Coaching",
+        name: "Integrated NExT / FMGE / USMLE Coaching",
+        tag: "graduation",
+        description:
+          "Students receive integrated medical licensing exam prep starting from the 1st year with leading Indian clinical faculty and specialized mock test series.",
+        image: "",
+        link: "/clinical-training",
+        order: 3,
+        isActive: true,
+      },
+    ],
+  },
 ];
 
 export async function GET(req: NextRequest) {
@@ -815,7 +882,7 @@ export async function POST(req: NextRequest) {
   try {
     await dbConnect();
     const body = await req.json();
-    const { sectionKey, sectionTitle, linkText, linkHref, items, isActive, order } = body;
+    const { sectionKey, sectionTitle, linkText, linkHref, pageMeta, items, isActive, order } = body;
 
     if (!sectionKey) {
       return NextResponse.json(
@@ -831,6 +898,7 @@ export async function POST(req: NextRequest) {
           sectionTitle,
           linkText,
           linkHref,
+          ...(pageMeta !== undefined ? { pageMeta } : {}),
           items,
           isActive: isActive !== undefined ? isActive : true,
           order: order !== undefined ? order : 0,
@@ -846,6 +914,7 @@ export async function POST(req: NextRequest) {
       revalidatePath("/clinical-training");
       revalidatePath("/admission-process");
       revalidatePath("/student-life");
+      revalidatePath("/our-partners-university");
     } catch {
       // Ignore revalidation errors outside request context
     }

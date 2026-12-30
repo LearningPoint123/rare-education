@@ -24,11 +24,32 @@ export interface IHomeSectionItem {
   isActive?: boolean;
 }
 
+export interface IHomeSectionPageMeta {
+  heroBadge?: string;
+  heroSubtitle?: string;
+  stat2Value?: string;
+  stat2Label?: string;
+  stat3Value?: string;
+  stat3Label?: string;
+  bannerTitle?: string;
+  bannerDescription?: string;
+  directoryBadge?: string;
+  directoryTitle?: string;
+  directorySubtitle?: string;
+  selectionBadge?: string;
+  selectionTitle?: string;
+  selectionSubtitle?: string;
+  ctaBadge?: string;
+  ctaTitle?: string;
+  ctaDescription?: string;
+}
+
 export interface IHomeSection extends Document {
   sectionKey: string;
   sectionTitle: string;
   linkText?: string;
   linkHref?: string;
+  pageMeta?: IHomeSectionPageMeta;
   items: IHomeSectionItem[];
   order: number;
   isActive: boolean;
@@ -41,7 +62,7 @@ const HomeSectionItemSchema = new Schema<IHomeSectionItem>(
     title: { type: String, default: "" },
     name: { type: String, default: "" },
     description: { type: String, required: true },
-    image: { type: String, required: true },
+    image: { type: String, default: "" },
     tag: { type: String, default: "" },
     badge: { type: String, default: "" },
     badgeBg: { type: String, default: "bg-[#ffdf00] text-slate-950" },
@@ -93,6 +114,10 @@ const HomeSectionSchema = new Schema<IHomeSection>(
       type: String,
       default: "",
     },
+    pageMeta: {
+      type: Schema.Types.Mixed,
+      default: {},
+    },
     items: [HomeSectionItemSchema],
     order: {
       type: Number,
@@ -107,6 +132,10 @@ const HomeSectionSchema = new Schema<IHomeSection>(
     timestamps: true,
   }
 );
+
+if (process.env.NODE_ENV === "development") {
+  delete mongoose.models.HomeSection;
+}
 
 const HomeSection: Model<IHomeSection> =
   mongoose.models.HomeSection ||

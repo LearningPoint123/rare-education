@@ -38,6 +38,7 @@ import {
   Stethoscope,
   Globe,
   Home,
+  ChevronRight,
   Check,
   Plane,
 } from "lucide-react";
@@ -252,19 +253,20 @@ export default async function UniversityDetailPage({ params }: PageProps) {
 
       <main className="flex-1">
         {/* Breadcrumb Navigation Bar */}
-        <div className="bg-[#00152e] border-b border-white/10 py-3">
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center space-x-2 text-xs text-white/70 overflow-x-auto whitespace-nowrap">
-            <Link href="/" className="hover:text-white transition-colors">
-              Home
+        <nav aria-label="Breadcrumb" className="w-full bg-white border-b border-slate-200 py-1.5 sm:py-2">
+          <div className="max-w-[1360px] mx-auto px-3 sm:px-6 md:px-10 flex items-center gap-1 sm:gap-2 text-[11px] sm:text-sm text-slate-500 min-w-0">
+            <Link href="/" className="inline-flex items-center shrink-0 hover:text-[#002147] transition-colors">
+              <Home className="w-3 h-3 sm:w-3.5 sm:h-3.5 mr-1" />
+              <span>Home</span>
             </Link>
-            <span>/</span>
-            <Link href={countryUrl} className="hover:text-white transition-colors">
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-300 shrink-0" />
+            <Link href={countryUrl} className="shrink-0 whitespace-nowrap hover:text-[#002147] transition-colors">
               MBBS in {uni.country}
             </Link>
-            <span>/</span>
-            <span className="text-[#ffdf00] font-semibold truncate">{uni.name}</span>
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-300 shrink-0" />
+            <span className="font-semibold text-[#002147] truncate min-w-0">{uni.name}</span>
           </div>
-        </div>
+        </nav>
 
         {/* Hero Banner Section */}
         <section className="bg-[#00152e] text-white py-12 sm:py-20 relative overflow-hidden">
@@ -432,7 +434,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                     <span>UNIVERSITY PROFILE &amp; RECOGNITION</span>
                   </div>
 
-                  <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl text-[#0d2139] font-tiempos">
+                  <h2 className="font-tiempos font-medium text-2xl sm:text-3xl text-[#002147] leading-tight">
                     About {uni.name}
                   </h2>
 
@@ -478,7 +480,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                     <span>ACADEMIC PROGRAMS &amp; FEE SCHEDULE</span>
                   </div>
 
-                  <h3 className="heading-tiempos-h2 text-xl sm:text-2xl text-[#0d2139] font-tiempos">
+                  <h3 className="font-tiempos font-medium text-xl sm:text-2xl text-[#002147] leading-tight">
                     Medical Courses Offered at {uni.name}
                   </h3>
 
@@ -528,7 +530,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
                     <span>BEDSIDE CLINICAL ROTATIONS</span>
                   </div>
 
-                  <h3 className="heading-tiempos-h2 text-xl sm:text-2xl text-[#0d2139] font-tiempos">
+                  <h3 className="font-tiempos font-medium text-xl sm:text-2xl text-[#002147] leading-tight">
                     Teaching Hospitals &amp; Practical Hands-on Training
                   </h3>
 
@@ -554,7 +556,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
 
                 {/* 4. Admission Process & Documentation */}
                 <div className="space-y-4">
-                  <h3 className="heading-tiempos-h2 text-xl sm:text-2xl text-[#0d2139] font-tiempos">
+                  <h3 className="font-tiempos font-medium text-xl sm:text-2xl text-[#002147] leading-tight">
                     Admission Roadmap for {uni.name}
                   </h3>
 

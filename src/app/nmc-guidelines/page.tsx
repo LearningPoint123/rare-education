@@ -236,7 +236,7 @@ export default async function NmcGuidelinesPage() {
           <div className="absolute top-0 right-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#ffdf00]/5 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 relative z-10">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 relative z-10 space-y-6">
             <div className="max-w-3xl space-y-4">
               <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#ffdf00]/15 border border-[#ffdf00]/30 text-[#ffdf00] text-xs font-bold uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4" />
@@ -253,9 +253,10 @@ export default async function NmcGuidelinesPage() {
               <p className="text-white/80 text-sm sm:text-base leading-relaxed">
                 The National Medical Commission (Foreign Medical Graduate Licentiate - FMGL) Regulations 2021 established strict benchmarks for Indian citizens studying medicine overseas. Every partner university affiliated with Rare Education is 100% compliant with these regulations.
               </p>
+            </div>
 
-              {/* Fast Regulatory Checklist */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+            {/* Fast Regulatory Checklist */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                 <div className="bg-white/5 border border-white/10 rounded-xl p-3 text-center">
                   <div className="text-xl sm:text-2xl font-bold text-[#ffdf00]">54 Mo</div>
                   <div className="text-[11px] text-white/70 mt-0.5">Min Course Duration</div>
@@ -272,7 +273,6 @@ export default async function NmcGuidelinesPage() {
                   <div className="text-xl sm:text-2xl font-bold text-[#ffdf00]">3 Yrs</div>
                   <div className="text-[11px] text-white/70 mt-0.5">NEET Validity</div>
                 </div>
-              </div>
             </div>
           </div>
         </section>
@@ -284,7 +284,7 @@ export default async function NmcGuidelinesPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
                 OFFICIAL GAZETTE NOTIFICATION
               </span>
-              <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl md:text-4xl text-slate-900 mt-3 font-tiempos">
+              <h2 className="font-tiempos font-medium text-2xl sm:text-3xl md:text-4xl text-[#002147] mt-3 leading-tight">
                 The 6 Mandatory Pillars of NMC FMGL 2021
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-2 font-dm-sans">
@@ -292,28 +292,30 @@ export default async function NmcGuidelinesPage() {
               </p>
             </div>
 
-            <div className="space-y-6 max-w-4xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {NMC_CLAUSES.map((clause, i) => (
                 <div
                   key={i}
-                  className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs space-y-3 hover:border-[#002147]/40 transition-all"
+                  className="bg-[#F8FAFC] border border-slate-200 rounded-2xl p-6 sm:p-7 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#002147]/40 transition-all"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-200 font-mono">
-                      {clause.clause}
-                    </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
-                      {clause.status}
-                    </span>
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-200 font-mono">
+                        {clause.clause}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                        {clause.status}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg sm:text-xl font-bold text-slate-900 font-tiempos">
+                      {clause.title}
+                    </h3>
+
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-dm-sans">
+                      {clause.description}
+                    </p>
                   </div>
-
-                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 font-tiempos">
-                    {clause.title}
-                  </h3>
-
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-dm-sans">
-                    {clause.description}
-                  </p>
 
                   <div className="pt-2 text-xs font-semibold text-emerald-900 bg-emerald-50/80 p-3 rounded-xl border border-emerald-200 flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -335,7 +337,7 @@ export default async function NmcGuidelinesPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                 AUDIT MATRIX
               </span>
-              <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl text-slate-900 mt-3 font-tiempos">
+              <h2 className="font-tiempos font-medium text-2xl sm:text-3xl text-[#002147] mt-3 leading-tight">
                 Country-by-Country NMC Compliance Status
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-2 font-dm-sans">
@@ -343,7 +345,7 @@ export default async function NmcGuidelinesPage() {
               </p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden max-w-5xl mx-auto">
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden w-full">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>

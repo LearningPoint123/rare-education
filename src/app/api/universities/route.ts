@@ -445,8 +445,17 @@ export async function POST(request: NextRequest) {
       logoUrl: body.logoUrl || "",
       description: body.description || "",
       ranking: body.ranking || "Recognized Government Medical University",
+      universityType: body.universityType || "",
+      hospitalBeds: body.hospitalBeds || "",
+      accreditations: Array.isArray(body.accreditations)
+        ? body.accreditations.map((s: unknown) => String(s).trim()).filter(Boolean)
+        : [],
+      features: Array.isArray(body.features)
+        ? body.features.map((s: unknown) => String(s).trim()).filter(Boolean)
+        : [],
       websiteUrl: body.websiteUrl || "",
       courses: Array.isArray(body.courses) ? body.courses : [],
+      displayOrder: Number(body.displayOrder) || 0,
       isActive: body.isActive !== false,
     });
 

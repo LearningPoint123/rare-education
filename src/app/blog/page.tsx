@@ -90,6 +90,8 @@ export default async function BlogIndexPage() {
   ]);
 
   const logoUrl = settings?.logoUrl || "/images/logo/main-logo.webp";
+  const contactPhone = settings?.contactPhone || "+919667644116";
+  const contactEmail = settings?.contactEmail || "info@rareeducation.in";
   const socialLinks = settings?.socialLinks || {
     whatsapp: "+919667644116",
     facebook: "https://facebook.com/rareeducation",
@@ -115,6 +117,8 @@ export default async function BlogIndexPage() {
           initialBlogs={blogs}
           categories={categories}
           whatsappClean={whatsappClean}
+          contactPhone={contactPhone}
+          contactEmail={contactEmail}
         />
       </main>
 

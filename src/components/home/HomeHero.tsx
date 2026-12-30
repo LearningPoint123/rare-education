@@ -169,12 +169,12 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
               </Link>
             </li>
             <li className="group flex items-center">
-              <Link href="#news" className="nav-header-pill-item animated-underline leading-none">
+              <Link href="/blog" className="nav-header-pill-item animated-underline leading-none">
                 <span>News</span>
               </Link>
             </li>
             <li className="group flex items-center">
-              <Link href="#universities" className="nav-header-pill-item animated-underline leading-none">
+              <Link href="/universities" className="nav-header-pill-item animated-underline leading-none">
                 <span>Universities</span>
               </Link>
             </li>

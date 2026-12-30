@@ -258,7 +258,7 @@ export default async function AdmissionProcessPage() {
 
       <main className="flex-1">
         {/* Breadcrumb Navigation Bar */}
-        <div className="bg-[#00152e] border-b border-white/10 py-3">
+        <div className="bg-[#00152e] border-b border-white/10 py-2">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 md:px-10 flex items-center space-x-2 text-xs text-white/70">
             <Link href="/" className="hover:text-white transition-colors">
               Home
@@ -321,7 +321,7 @@ export default async function AdmissionProcessPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
                 OFFICIAL APPLICATION TIMELINE
               </span>
-              <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl md:text-4xl text-slate-900 mt-3 font-tiempos">
+              <h2 className="font-tiempos font-medium text-2xl sm:text-3xl md:text-4xl text-[#002147] mt-3 leading-tight">
                 Your 7-Step Journey to Medical College
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-2 font-dm-sans">
@@ -380,7 +380,7 @@ export default async function AdmissionProcessPage() {
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
                 PREPARATION CHECKLIST
               </span>
-              <h2 className="heading-tiempos-h2 text-2xl sm:text-3xl text-slate-900 mt-3 font-tiempos">
+              <h2 className="font-tiempos font-medium text-2xl sm:text-3xl text-[#002147] mt-3 leading-tight">
                 Essential Documents Required for Admission
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-2 font-dm-sans">

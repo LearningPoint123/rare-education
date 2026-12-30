@@ -36,10 +36,22 @@ interface HierarchyCourse {
 
 interface HierarchyUniversity {
   _id: string;
+  slug?: string;
   name: string;
   city: string;
   imageUrl?: string;
   courses: HierarchyCourse[];
+}
+
+function getUniversityHref(uni: { slug?: string; name: string }): string {
+  const clean =
+    (uni.slug || "").trim() ||
+    uni.name
+      .toLowerCase()
+      .replace(/\(.*?\)/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  return `/university/${clean}`;
 }
 
 interface HierarchyCountry {
@@ -575,7 +587,7 @@ export default function CourseSearch() {
             subtitle: `${u.city}, ${c.country} • ${totalCourses > 0 ? `${totalCourses} Programs` : "Government Medical College"}`,
             badge: "University",
             flag: c.flag || "🌐",
-            link: `${cleanSlug}#universities`,
+            link: getUniversityHref(u),
             level: "All",
             meta: `${u.name} ${u.city} ${c.country} campus university college institute`,
           });
@@ -1104,7 +1116,7 @@ export default function CourseSearch() {
                             c.universities.map((uni, uIdx) => (
                               <Link
                                 key={uni._id || uIdx}
-                                href={`/${c.slug || `mbbs-in-${c.country.toLowerCase()}`}#universities`}
+                                href={getUniversityHref(uni)}
                                 onClick={(e) => {
                                   if (hasDragged) {
                                     e.preventDefault();

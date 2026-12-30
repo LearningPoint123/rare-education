@@ -191,12 +191,14 @@ export default async function Home() {
       />
 
       {/* 4. Our Top Medical Universities for Studying Abroad (Live from Admin DB) */}
-      <TopUniversities
-        title={topUniversitiesTitle}
-        linkText={universitiesSec?.linkText || "Explore all universities"}
-        linkHref="/universities"
-        items={liveAbroadUniversities.length > 0 ? liveAbroadUniversities : undefined}
-      />
+      {universitiesSec?.isActive !== false && (
+        <TopUniversities
+          title={topUniversitiesTitle}
+          linkText={universitiesSec?.linkText || "Explore all universities"}
+          linkHref={universitiesSec?.linkHref || "/universities"}
+          items={liveAbroadUniversities.length > 0 ? liveAbroadUniversities : undefined}
+        />
+      )}
 
       {/* 5. Student Life Across Our Partner Countries (Dynamic Slider) */}
       <StudentLife

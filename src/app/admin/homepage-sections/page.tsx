@@ -47,6 +47,7 @@ import {
 import { resolveStudentLifeHref } from "@/data/studentLifePages";
 import { resolveClinicalSlug } from "@/data/clinicalTrainingPages";
 import { resolveAdmissionStepSlug } from "@/data/admissionStepPages";
+import NewUniversityModal from "@/components/admin/NewUniversityModal";
 
 interface SectionCard {
   _id?: string;
@@ -73,12 +74,33 @@ interface SectionCard {
   isActive?: boolean;
 }
 
+interface PartnerPageMeta {
+  heroBadge?: string;
+  heroSubtitle?: string;
+  stat2Value?: string;
+  stat2Label?: string;
+  stat3Value?: string;
+  stat3Label?: string;
+  bannerTitle?: string;
+  bannerDescription?: string;
+  directoryBadge?: string;
+  directoryTitle?: string;
+  directorySubtitle?: string;
+  selectionBadge?: string;
+  selectionTitle?: string;
+  selectionSubtitle?: string;
+  ctaBadge?: string;
+  ctaTitle?: string;
+  ctaDescription?: string;
+}
+
 interface SectionData {
   _id?: string;
   sectionKey: string;
   sectionTitle: string;
   linkText?: string;
   linkHref?: string;
+  pageMeta?: PartnerPageMeta;
   items: SectionCard[];
   order?: number;
   isActive?: boolean;
@@ -88,6 +110,7 @@ const SECTION_TABS = [
   { key: "why_choose_us", label: "Why Choose Us", icon: HeartHandshake, badge: "Promises" },
   { key: "clinical_training", label: "Clinical & Licensing", icon: GraduationCap, badge: "Training" },
   { key: "top_universities", label: "Top Universities", icon: Building2, badge: "Universities" },
+  { key: "partner_universities", label: "Partner Universities Page", icon: Building2, badge: "Partners CMS" },
   { key: "latest_news", label: "News & Announcements", icon: Newspaper, badge: "News" },
   { key: "explore_campuses", label: "Explore Campuses", icon: Compass, badge: "Campuses" },
   { key: "admission_process", label: "Admission Steps", icon: CheckSquare, badge: "Process" },
@@ -141,6 +164,57 @@ export default function HomepageSectionsCMSPage() {
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [adminFilter, setAdminFilter] = useState<"all" | "student" | "agent" | "video" | "text">("all");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+
+  // Live Universities Synced from /admin/universities (Single Source of Truth)
+  interface SyncedUniversityItem {
+    _id: string;
+    name: string;
+    country: string;
+    city: string;
+    description: string;
+    imageUrl: string;
+    logoUrl?: string;
+    tuitionFeePerYear: string;
+    hostelFeePerYear: string;
+    courseDuration: string;
+    establishedYear: number;
+    totalQuotaSeats: number;
+    filledSeats: number;
+    nmcApproved: boolean;
+    whoRecognized: boolean;
+    mediumOfInstruction: string;
+    indianMessAvailable: boolean;
+    ranking?: string;
+    universityType?: string;
+    hospitalBeds?: string;
+    accreditations?: string[];
+    features?: string[];
+    websiteUrl?: string;
+    countrySlug?: string;
+    displayOrder?: number;
+    isActive?: boolean;
+  }
+  const [syncedUniversities, setSyncedUniversities] = useState<SyncedUniversityItem[]>([]);
+  const [loadingUniversities, setLoadingUniversities] = useState(false);
+  const [uniModalOpen, setUniModalOpen] = useState(false);
+  const [editingSyncedUni, setEditingSyncedUni] = useState<SyncedUniversityItem | null>(null);
+
+  const fetchSyncedUniversities = async () => {
+    setLoadingUniversities(true);
+    try {
+      const res = await fetch("/api/universities", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        const list = (data.universities || []) as SyncedUniversityItem[];
+        list.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+        setSyncedUniversities(list);
+      }
+    } catch {
+      // Ignore transient errors
+    } finally {
+      setLoadingUniversities(false);
+    }
+  };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -264,6 +338,7 @@ export default function HomepageSectionsCMSPage() {
 
   useEffect(() => {
     fetchSections();
+    fetchSyncedUniversities();
   }, []);
 
   useEffect(() => {
@@ -359,8 +434,11 @@ export default function HomepageSectionsCMSPage() {
         title: "",
         name: "",
         description: "",
-        image: "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
-        tag: "FEATURE",
+        image:
+          activeKey === "partner_universities"
+            ? ""
+            : "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop",
+        tag: activeKey === "partner_universities" ? "shield" : "FEATURE",
         badge: "NEW",
         badgeBg: "bg-[#ffdf00] text-slate-950",
         date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
@@ -376,6 +454,8 @@ export default function HomepageSectionsCMSPage() {
             ? "/admission-process/"
             : activeKey === "student_life"
             ? "/student-life/"
+            : activeKey === "partner_universities"
+            ? "/nmc-guidelines"
             : "#",
         slug: "",
         detailSummary: "",
@@ -710,7 +790,427 @@ export default function HomepageSectionsCMSPage() {
             </div>
           </div>
 
-          {/* Cards / Items Manager */}
+          {/* Partner Universities Page Extra CMS Fields */}
+          {activeKey === "partner_universities" && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                    <Building2 className="w-4 h-4 text-[#002147]" />
+                    <span>/our-partners-university Page Copy, Banners &amp; Headings</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Edit every badge, heading, guarantee banner, and CTA text shown on /our-partners-university. University cards are synced live from{" "}
+                    <Link href="/admin/universities" className="font-semibold text-[#002147] underline">
+                      CMS → Countries &amp; Universities
+                    </Link>
+                    .
+                  </p>
+                </div>
+                <Link
+                  href="/our-partners-university"
+                  target="_blank"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#002147] shrink-0"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>View Live Page</span>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Hero Badge Pill:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.heroBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), heroBadge: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                    placeholder="OFFICIAL AUTHORIZED ADMISSION CONTRACTOR"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">Stat #2 Value / Label:</label>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={currentSection.pageMeta?.stat2Value || ""}
+                        onChange={(e) =>
+                          setCurrentSection({
+                            ...currentSection,
+                            pageMeta: { ...(currentSection.pageMeta || {}), stat2Value: e.target.value },
+                          })
+                        }
+                        className="w-20 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                        placeholder="100%"
+                      />
+                      <input
+                        type="text"
+                        value={currentSection.pageMeta?.stat2Label || ""}
+                        onChange={(e) =>
+                          setCurrentSection({
+                            ...currentSection,
+                            pageMeta: { ...(currentSection.pageMeta || {}), stat2Label: e.target.value },
+                          })
+                        }
+                        className="flex-1 min-w-0 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                        placeholder="NMC & WHO Recognized"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-semibold text-slate-700">Stat #3 Value / Label:</label>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={currentSection.pageMeta?.stat3Value || ""}
+                        onChange={(e) =>
+                          setCurrentSection({
+                            ...currentSection,
+                            pageMeta: { ...(currentSection.pageMeta || {}), stat3Value: e.target.value },
+                          })
+                        }
+                        className="w-20 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                        placeholder="5,000+"
+                      />
+                      <input
+                        type="text"
+                        value={currentSection.pageMeta?.stat3Label || ""}
+                        onChange={(e) =>
+                          setCurrentSection({
+                            ...currentSection,
+                            pageMeta: { ...(currentSection.pageMeta || {}), stat3Label: e.target.value },
+                          })
+                        }
+                        className="flex-1 min-w-0 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                        placeholder="Doctors Placed"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Hero Description (use {"{countries}"} to auto-insert active DB countries):
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={currentSection.pageMeta?.heroSubtitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), heroSubtitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Guarantee Banner Title:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.bannerTitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), bannerTitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Guarantee Banner Description:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.bannerDescription || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), bannerDescription: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Universities Directory Badge:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.directoryBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), directoryBadge: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Universities Directory Heading:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.directoryTitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), directoryTitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Universities Directory Subtitle:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.directorySubtitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), directorySubtitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Selection Section Badge:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.selectionBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), selectionBadge: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Selection Section Heading:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.selectionTitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), selectionTitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Selection Section Subtitle:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.selectionSubtitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), selectionSubtitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Bottom CTA Badge:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.ctaBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), ctaBadge: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Bottom CTA Title:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.ctaTitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), ctaTitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Bottom CTA Description:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.ctaDescription || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), ctaDescription: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Cards / Items Manager (Synced Live from /admin/universities when activeKey === "top_universities") */}
+          {activeKey === "top_universities" ? (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-3">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                    <Building2 className="w-4 h-4 text-[#002147]" />
+                    <span>Live Synced Universities ({syncedUniversities.length} Universities)</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Single source of truth: Yeh same universities Homepage (&ldquo;Our Top Medical Universities for Studying Abroad&rdquo;),{" "}
+                    <Link href="/our-partners-university" target="_blank" className="underline font-semibold text-[#002147]">
+                      /our-partners-university
+                    </Link>
+                    , aur Country pages par dikhti hain. Yahan ya{" "}
+                    <Link href="/admin/universities" className="underline font-semibold text-[#002147]">
+                      CMS → Countries &amp; Universities
+                    </Link>{" "}
+                    se edit karne par sab jagah ek saath update hota hai.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link
+                    href="/admin/universities"
+                    className="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-xl transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Full Universities CMS</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingSyncedUni(null);
+                      setUniModalOpen(true);
+                    }}
+                    className="inline-flex items-center space-x-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>+ Add University</span>
+                  </button>
+                </div>
+              </div>
+
+              {loadingUniversities ? (
+                <div className="py-12 text-center">
+                  <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#002147] mb-2" />
+                  <p className="text-xs text-slate-500">Loading live universities...</p>
+                </div>
+              ) : syncedUniversities.length === 0 ? (
+                <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                  <Building2 className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                  <p className="text-xs font-semibold text-slate-700">No universities found in database</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {syncedUniversities.map((uni) => {
+                    const uniSlug =
+                      (uni.name || "")
+                        .toLowerCase()
+                        .replace(/\(.*?\)/g, "")
+                        .replace(/[^a-z0-9]+/g, "-")
+                        .replace(/^-+|-+$/g, "");
+                    return (
+                      <div
+                        key={uni._id}
+                        className={`rounded-xl border overflow-hidden flex flex-col justify-between transition-all ${
+                          uni.isActive === false
+                            ? "border-slate-200 bg-slate-100/70 opacity-65"
+                            : "border-slate-200 bg-slate-50/60 hover:bg-white hover:shadow-md"
+                        }`}
+                      >
+                        <div>
+                          <div className="relative h-32 w-full bg-slate-200 overflow-hidden">
+                            <Image
+                              src={uni.imageUrl || "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800"}
+                              alt={uni.name}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                              sizes="(max-width: 768px) 100vw, 33vw"
+                            />
+                            <div className="absolute top-2 left-2 flex items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded bg-[#002147]/90 text-white text-[10px] font-bold">
+                                #{uni.displayOrder ?? 0} · {uni.country}
+                              </span>
+                              {uni.isActive === false && (
+                                <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">
+                                  Hidden
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="p-3.5 space-y-1.5">
+                            <h3 className="text-xs font-bold text-slate-900 line-clamp-1">{uni.name}</h3>
+                            <p className="text-[11px] text-slate-500 font-medium">{uni.city}, {uni.country}</p>
+                            <p className="text-[11px] text-slate-600 line-clamp-3 leading-relaxed">
+                              {uni.description}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="px-3.5 py-2.5 bg-white border-t border-slate-200/80 flex items-center justify-between gap-2">
+                          <Link
+                            href={`/university/${uniSlug}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline"
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                            <span>View Live</span>
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingSyncedUni(uni);
+                              setUniModalOpen(true);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#002147] hover:bg-[#0c396d] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>Edit University</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
           <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-3">
               <div>
@@ -1210,8 +1710,22 @@ export default function HomepageSectionsCMSPage() {
               );
             })()}
           </div>
+          )}
         </div>
       )}
+
+      {/* Synced University Editor Modal (Directly updates /admin/universities DB) */}
+      <NewUniversityModal
+        isOpen={uniModalOpen}
+        onClose={() => {
+          setUniModalOpen(false);
+          setEditingSyncedUni(null);
+        }}
+        onSaved={() => {
+          fetchSyncedUniversities();
+        }}
+        initialData={editingSyncedUni}
+      />
 
       {/* 4. Edit/Add Card Modal */}
       {modalOpen && (
@@ -1638,7 +2152,7 @@ export default function HomepageSectionsCMSPage() {
                         <div className="relative flex-1 min-w-0">
                           <input
                             type="text"
-                            required
+                            required={activeKey !== "partner_universities"}
                             value={cardForm.image || ""}
                             onChange={(e) => setCardForm({ ...cardForm, image: e.target.value })}
                             placeholder="Or paste external image URL (e.g. https://...)"
