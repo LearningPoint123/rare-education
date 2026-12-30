@@ -50,6 +50,8 @@ export default function AdminBannersPage() {
   } | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [confirmDeleteIdx, setConfirmDeleteIdx] = useState<number | null>(null);
+  const [deletingIdx, setDeletingIdx] = useState<number | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [targetUploadIndex, setTargetUploadIndex] = useState<number | null>(null);
@@ -65,7 +67,7 @@ export default function AdminBannersPage() {
   useEffect(() => {
     async function loadSettings() {
       try {
-        const res = await fetch("/api/settings");
+        const res = await fetch("/api/settings", { cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           if (data.settings) {
@@ -129,27 +131,58 @@ export default function AdminBannersPage() {
     setStatusMessage({ type: "success", text: `Slide #${index + 1} duplicated successfully!` });
   };
 
-  // Remove a slide
-  const handleRemoveSlide = (index: number) => {
+  // Remove a slide and immediately persist to MongoDB
+  const handleRemoveSlide = async (index: number) => {
     if (slides.length <= 1) {
-      alert("At least 1 banner slide must be maintained.");
+      setStatusMessage({
+        type: "error",
+        text: "At least 1 active banner is required on the homepage. Add another banner first or edit this banner.",
+      });
+      setConfirmDeleteIdx(null);
       return;
     }
-    if (!confirm(`Are you sure you want to delete Banner #${index + 1}?`)) {
-      return;
-    }
+
     const updated = slides.filter((_, i) => i !== index);
-    setSlides(updated);
-    if (activeSlideIdx >= updated.length) {
-      setActiveSlideIdx(updated.length - 1);
+    setDeletingIdx(index);
+    setStatusMessage(null);
+
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          heroSlides: updated,
+          heroBannerHeight: bannerHeight,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete banner from database.");
+      }
+
+      setSlides(updated);
+      setConfirmDeleteIdx(null);
+      if (activeSlideIdx >= updated.length) {
+        setActiveSlideIdx(updated.length - 1);
+      }
+      if (editingSlideIdx === index) {
+        setEditingSlideIdx(null);
+      } else if (editingSlideIdx !== null && editingSlideIdx > index) {
+        setEditingSlideIdx(editingSlideIdx - 1);
+      }
+      setHasUnsavedChanges(false);
+      setStatusMessage({
+        type: "success",
+        text: `Banner #${index + 1} permanently deleted & saved!`,
+      });
+    } catch (err) {
+      setStatusMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to delete banner.",
+      });
+    } finally {
+      setDeletingIdx(null);
     }
-    if (editingSlideIdx === index) {
-      setEditingSlideIdx(null);
-    } else if (editingSlideIdx !== null && editingSlideIdx > index) {
-      setEditingSlideIdx(editingSlideIdx - 1);
-    }
-    setHasUnsavedChanges(true);
-    setStatusMessage({ type: "success", text: `Banner #${index + 1} removed.` });
   };
 
   // Move slide up
@@ -782,19 +815,50 @@ export default function AdminBannersPage() {
                     <Copy className="w-3.5 h-3.5" />
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSlide(index)}
-                    disabled={slides.length <= 1}
-                    className={`p-2 text-xs font-semibold rounded-lg transition-colors ${
-                      slides.length <= 1
-                        ? "text-slate-300 cursor-not-allowed"
-                        : "text-rose-600 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
-                    }`}
-                    title="Delete Slide"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {confirmDeleteIdx === index ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSlide(index)}
+                        disabled={deletingIdx === index}
+                        className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center gap-1"
+                      >
+                        {deletingIdx === index ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3 h-3" />
+                        )}
+                        <span>{deletingIdx === index ? "Deleting..." : "Confirm Delete"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteIdx(null)}
+                        disabled={deletingIdx === index}
+                        className="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (slides.length <= 1) {
+                          handleRemoveSlide(index);
+                        } else {
+                          setConfirmDeleteIdx(index);
+                        }
+                      }}
+                      className={`p-2 text-xs font-semibold rounded-lg transition-colors ${
+                        slides.length <= 1
+                          ? "text-slate-400 hover:bg-amber-50 hover:text-amber-700 cursor-pointer"
+                          : "text-rose-600 hover:bg-rose-50 hover:text-rose-700 cursor-pointer"
+                      }`}
+                      title={slides.length <= 1 ? "At least 1 banner is required" : "Delete Slide"}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             );

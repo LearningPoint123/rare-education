@@ -29,11 +29,11 @@ const UNIVERSITIES: UniversityItem[] = [
     link: "/university/tashkent-state-medical-university",
   },
   {
-    name: "Bukhara State University (BSU)",
+    name: "Bukhara State Medical Institute",
     description:
       "Historic university named after Avicenna in Bukhara, featuring modern clinical dissection labs, smart hospital wards, and high clinical patient exposure.",
     image: "/images/campus.webp",
-    link: "/university/bukhara-state-university",
+    link: "/university/bukhara-state-medical-institute",
   },
   {
     name: "Andijan State Medical Institute",

@@ -139,7 +139,11 @@ export async function PUT(request: NextRequest) {
 
     // 3. Purge cache on homepage, public pages, and admin routes immediately
     try {
-      revalidateTag("site-settings", "max");
+      try {
+        revalidateTag("site-settings", { expire: 0 });
+      } catch {
+        revalidateTag("site-settings", "max");
+      }
       revalidatePath("/", "page");
       revalidatePath("/contact", "page");
       revalidatePath("/about", "page");

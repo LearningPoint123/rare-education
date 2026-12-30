@@ -36,7 +36,7 @@ const MENU_DATA: MenuItem[] = [
           { title: "Andijan State Medical Institute", href: "/university/andijan-state-medical-institute" },
           { title: "Tashkent State Medical University", href: "/university/tashkent-state-medical-university" },
           { title: "Kursk State Medical University (KSMU)", href: "/university/kursk-state-medical-university" },
-          { title: "Bukhara State University (BSU)", href: "/university/bukhara-state-university" },
+          { title: "Bukhara State Medical Institute", href: "/university/bukhara-state-medical-institute" },
         ],
       },
       {

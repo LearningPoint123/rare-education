@@ -180,7 +180,7 @@ const FALLBACK_COUNTRIES: HierarchyCountry[] = [
       },
       {
         _id: "u5",
-        name: "Bukhara State University (BSU)",
+        name: "Bukhara State Medical Institute",
         city: "Bukhara",
         courses: [
           {

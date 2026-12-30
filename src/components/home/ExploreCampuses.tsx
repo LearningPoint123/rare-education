@@ -44,7 +44,7 @@ const PARTNER_CAMPUSES: CampusItem[] = [
       "Integrated medical campus featuring on-site hostels, clinics, sports complexes, and extensive medical libraries.",
     image:
       "https://images.unsplash.com/photo-1581056771107-24ca5f033842?q=80&w=800&auto=format&fit=crop",
-    link: "/university/bukhara-state-university",
+    link: "/university/bukhara-state-medical-institute",
   },
   {
     name: "Andijan State Medical Institute",

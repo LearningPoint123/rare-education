@@ -62,18 +62,24 @@ async function getUniversity(slugParam: string) {
   await dbConnect();
   const decoded = decodeURIComponent(slugParam).trim();
 
+  // Legacy slug aliases (automatically 308 permanentRedirect to canonical slug)
+  const LEGACY_SLUG_ALIASES: Record<string, string> = {
+    "bukhara-state-university": "bukhara-state-medical-institute",
+  };
+  const lookupSlug = LEGACY_SLUG_ALIASES[decoded] || decoded;
+
   // Try finding by exact slug
-  let uni = await University.findOne({ slug: decoded }).lean();
+  let uni = await University.findOne({ slug: lookupSlug }).lean();
 
   // If not found, try finding by MongoDB _id (if valid ObjectId)
-  if (!uni && decoded.match(/^[0-9a-fA-F]{24}$/)) {
-    uni = await University.findById(decoded).lean();
+  if (!uni && lookupSlug.match(/^[0-9a-fA-F]{24}$/)) {
+    uni = await University.findById(lookupSlug).lean();
   }
 
   // If still not found, search all and compare generated slug
   if (!uni) {
     const allUnis = await University.find({}).lean();
-    uni = allUnis.find((u: any) => cleanSlug(u.name) === decoded || u.slug === decoded) || null;
+    uni = allUnis.find((u: any) => cleanSlug(u.name) === lookupSlug || u.slug === lookupSlug) || null;
   }
 
   return uni ? JSON.parse(JSON.stringify(uni)) : null;
@@ -540,7 +546,7 @@ export default async function UniversityDetailPage({ params }: PageProps) {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center">
-                      <div className="text-xl font-bold text-[#0d2139]">2,500+</div>
+                      <div className="text-xl font-bold text-[#0d2139]">{uni.hospitalBeds || "2,500+"}</div>
                       <div className="text-[11px] text-slate-500 mt-0.5">Hospital Beds</div>
                     </div>
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center">

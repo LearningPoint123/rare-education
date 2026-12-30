@@ -67,7 +67,7 @@ const DEFAULT_UNIVERSITIES: FooterUniversity[] = [
   { name: "Andijan State Medical Institute", slug: "andijan-state-medical-institute", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
   { name: "Tashkent State Medical University", slug: "tashkent-state-medical-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
   { name: "Karshi State University", slug: "karshi-state-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
-  { name: "Bukhara State University (BSU)", slug: "bukhara-state-university", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
+  { name: "Bukhara State Medical Institute", slug: "bukhara-state-medical-institute", country: "Uzbekistan", countrySlug: "mbbs-in-uzbekistan" },
   { name: "Mongolian National University", slug: "mongolian-national-university", country: "Mongolia", countrySlug: "mbbs-in-mongolia" },
   { name: "Ikh Zasag International University", slug: "ikh-zasag-international-university", country: "Mongolia", countrySlug: "mbbs-in-mongolia" },
   { name: "AMA School of Medicine", slug: "ama-school-of-medicine", country: "Philippines", countrySlug: "mbbs-in-philippines" },
