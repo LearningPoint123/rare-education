@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import dbConnect from "@/lib/dbConnect";
 import HomeSection from "@/models/HomeSection";
+import {
+  DEFAULT_NEWS_UPDATES_ITEMS,
+  DEFAULT_NEWS_UPDATES_META,
+} from "@/data/newsUpdatesData";
 
 export const DEFAULT_HOME_SECTIONS = [
   {
@@ -838,6 +842,16 @@ export const DEFAULT_HOME_SECTIONS = [
       },
     ],
   },
+  {
+    sectionKey: "news_updates",
+    sectionTitle: "Rare Education News & Official Updates",
+    linkText: "Explore all updates",
+    linkHref: "/news-updates",
+    order: 9,
+    isActive: true,
+    pageMeta: DEFAULT_NEWS_UPDATES_META,
+    items: DEFAULT_NEWS_UPDATES_ITEMS,
+  },
 ];
 
 export async function GET(req: NextRequest) {
@@ -908,13 +922,24 @@ export async function POST(req: NextRequest) {
     );
 
     try {
-      revalidateTag("home-sections", "max");
+      revalidateTag("home-sections", { expire: 0 });
       revalidatePath("/");
       revalidatePath("/why-rare-education");
       revalidatePath("/clinical-training");
       revalidatePath("/admission-process");
       revalidatePath("/student-life");
       revalidatePath("/our-partners-university");
+      revalidatePath("/news-updates");
+      revalidatePath("/news-updates/[slug]", "page");
+      if (sectionKey === "news_updates" && Array.isArray(items)) {
+        for (const item of items) {
+          const itemSlug =
+            typeof item?.slug === "string" ? item.slug.trim() : "";
+          if (itemSlug) {
+            revalidatePath(`/news-updates/${itemSlug}`);
+          }
+        }
+      }
     } catch {
       // Ignore revalidation errors outside request context
     }

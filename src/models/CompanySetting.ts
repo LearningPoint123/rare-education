@@ -31,6 +31,7 @@ export interface ICompanySetting extends Document {
   feeReceiptPrefix: string;
   financialYear: string;
   hostelActiveStudents?: number;
+  staffDesignations?: string[];
   smtpConfig?: {
     enabled: boolean;
     mode: "gmail_app_password" | "custom_smtp" | "https_api";
@@ -46,6 +47,16 @@ export interface ICompanySetting extends Document {
     lastTestedAt?: Date | null;
     lastTestStatus?: "success" | "failed" | "";
     lastTestMessage?: string;
+    autoReply?: {
+      enabled: boolean;
+      notifyAdmin?: boolean;
+      adminEmail?: string;
+      badgeText?: string;
+      subject: string;
+      heading: string;
+      body: string;
+      footerNote?: string;
+    };
   };
   runtimeEnvConfig?: {
     siteUrl?: string;
@@ -208,6 +219,23 @@ const CompanySettingSchema: Schema = new Schema(
       lastTestedAt: { type: Date, default: null },
       lastTestStatus: { type: String, enum: ["success", "failed", ""], default: "" },
       lastTestMessage: { type: String, default: "" },
+      autoReply: {
+        enabled: { type: Boolean, default: true },
+        notifyAdmin: { type: Boolean, default: false },
+        adminEmail: { type: String, default: "" },
+        badgeText: { type: String, default: "RARE EDUCATION • ADMISSIONS DESK" },
+        subject: {
+          type: String,
+          default:
+            "Thank You for Your MBBS Abroad Inquiry, {{name}} – Rare Education",
+        },
+        heading: {
+          type: String,
+          default: "We Have Received Your Admission Inquiry",
+        },
+        body: { type: String, default: "" },
+        footerNote: { type: String, default: "" },
+      },
     },
     runtimeEnvConfig: {
       siteUrl: { type: String, default: "" },
@@ -225,6 +253,10 @@ const CompanySettingSchema: Schema = new Schema(
       },
       lastCloudinaryTestMessage: { type: String, default: "" },
     },
+    staffDesignations: {
+      type: [String],
+      default: [],
+    },
   },
   { timestamps: true }
 );
@@ -232,7 +264,9 @@ const CompanySettingSchema: Schema = new Schema(
 if (
   mongoose.models.CompanySetting &&
   (!mongoose.models.CompanySetting.schema.path("smtpConfig.apiProvider") ||
-    !mongoose.models.CompanySetting.schema.path("runtimeEnvConfig.siteUrl"))
+    !mongoose.models.CompanySetting.schema.path("smtpConfig.autoReply.subject") ||
+    !mongoose.models.CompanySetting.schema.path("runtimeEnvConfig.siteUrl") ||
+    !mongoose.models.CompanySetting.schema.path("staffDesignations"))
 ) {
   delete mongoose.models.CompanySetting;
 }

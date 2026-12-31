@@ -18,7 +18,14 @@ import {
   CloudLightning,
   Copy,
   Check,
+  MessageSquareText,
+  RotateCcw,
 } from "lucide-react";
+import {
+  AUTO_REPLY_PLACEHOLDERS,
+  DEFAULT_LEAD_AUTO_REPLY,
+  type LeadAutoReplyConfig,
+} from "@/lib/email/leadAutoReplyMailer";
 
 type SmtpMode = "gmail_app_password" | "custom_smtp" | "https_api";
 type HttpsEmailProvider = "google_apps_script" | "brevo_api" | "resend_api";
@@ -39,6 +46,7 @@ interface SmtpFormState {
   lastTestedAt: string | null;
   lastTestStatus: "success" | "failed" | "";
   lastTestMessage: string;
+  autoReply: LeadAutoReplyConfig;
 }
 
 interface EnvStatus {
@@ -113,6 +121,7 @@ export default function SmtpSettingsPanel({
     lastTestedAt: null,
     lastTestStatus: "",
     lastTestMessage: "",
+    autoReply: DEFAULT_LEAD_AUTO_REPLY,
   });
 
   const [testTo, setTestTo] = useState("");
@@ -167,6 +176,10 @@ export default function SmtpSettingsPanel({
             lastTestedAt: sc.lastTestedAt || null,
             lastTestStatus: sc.lastTestStatus || "",
             lastTestMessage: sc.lastTestMessage || "",
+            autoReply: {
+              ...DEFAULT_LEAD_AUTO_REPLY,
+              ...(sc.autoReply || {}),
+            },
           }));
           if (data.envStatus) setEnvStatus(data.envStatus);
           if (data.defaultTestRecipient) setTestTo(data.defaultTestRecipient);
@@ -269,6 +282,7 @@ export default function SmtpSettingsPanel({
           fromName: form.fromName,
           fromEmail: form.fromEmail,
           replyTo: form.replyTo,
+          autoReply: form.autoReply,
         }),
       });
       const data = await res.json();
@@ -281,6 +295,10 @@ export default function SmtpSettingsPanel({
           ...sc,
           pass: "",
           hasPassword: Boolean(sc.hasPassword),
+          autoReply: {
+            ...DEFAULT_LEAD_AUTO_REPLY,
+            ...(sc.autoReply || prev.autoReply),
+          },
         }));
         setBanner({
           type: "ok",
@@ -294,7 +312,7 @@ export default function SmtpSettingsPanel({
     }
   };
 
-  const handleRunTest = async (useSavedActive: boolean) => {
+  const handleRunTest = async (useSavedActive: boolean, testAutoReply = false) => {
     if (!testTo.trim() || !testTo.includes("@")) {
       setBanner({ type: "err", text: "Please enter a valid recipient email for testing." });
       return;
@@ -308,6 +326,7 @@ export default function SmtpSettingsPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           useSavedActive,
+          testAutoReply,
           to: testTo.trim(),
           subject: testSubject.trim(),
           message: testMessage.trim(),
@@ -321,6 +340,7 @@ export default function SmtpSettingsPanel({
           fromName: form.fromName,
           fromEmail: form.fromEmail,
           replyTo: form.replyTo,
+          autoReply: form.autoReply,
         }),
       });
       const data = await res.json();
@@ -1139,6 +1159,221 @@ export default function SmtpSettingsPanel({
           </div>
         )}
 
+        {/* ================= DYNAMIC AUTO-REPLY EMAIL SETTINGS ================= */}
+        <div className="rounded-xl border border-indigo-200/90 bg-indigo-50/35 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-indigo-200/70">
+            <div className="space-y-0.5">
+              <h3 className="text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                <MessageSquareText className="w-4 h-4 text-indigo-700" />
+                <span>Automatic Reply Email Settings (Website Lead &amp; Contact Forms)</span>
+              </h3>
+              <p className="text-[11px] text-slate-600">
+                Whenever a student or visitor submits any inquiry form with an email address, this automated reply is sent from your active Gmail / SMTP configuration.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((p) => ({
+                    ...p,
+                    autoReply: { ...DEFAULT_LEAD_AUTO_REPLY, enabled: p.autoReply.enabled },
+                  }))
+                }
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-medium text-slate-700 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset Default</span>
+              </button>
+              <label className="inline-flex items-center gap-2 cursor-pointer px-3 py-1.5 rounded-lg bg-white border border-indigo-200">
+                <input
+                  type="checkbox"
+                  checked={form.autoReply.enabled}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      autoReply: { ...p.autoReply, enabled: e.target.checked },
+                    }))
+                  }
+                  className="w-3.5 h-3.5 accent-indigo-700"
+                />
+                <span className="text-[11px] font-semibold text-slate-800">
+                  Auto-Reply Active
+                </span>
+              </label>
+            </div>
+          </div>
+
+          {/* Optional Admin Alert Toggle */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end bg-white/80 border border-indigo-100 rounded-xl p-3.5">
+            <div className="md:col-span-5 flex items-center gap-2.5">
+              <input
+                id="notifyAdminToggle"
+                type="checkbox"
+                checked={form.autoReply.notifyAdmin}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    autoReply: { ...p.autoReply, notifyAdmin: e.target.checked },
+                  }))
+                }
+                className="w-4 h-4 accent-indigo-700 cursor-pointer"
+              />
+              <label htmlFor="notifyAdminToggle" className="cursor-pointer">
+                <span className="block text-xs font-semibold text-slate-800">
+                  Also Email Admin on Every New Inquiry
+                </span>
+                <span className="block text-[10.5px] text-slate-500">
+                  Receive instant copy of new lead details in your inbox.
+                </span>
+              </label>
+            </div>
+
+            <div className="md:col-span-7 space-y-1">
+              <label className="block text-[11px] font-medium text-slate-700">
+                Admin Notification Email (Optional — defaults to Gmail / Reply-To)
+              </label>
+              <input
+                type="email"
+                value={form.autoReply.adminEmail}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    autoReply: { ...p.autoReply, adminEmail: e.target.value },
+                  }))
+                }
+                placeholder={form.replyTo || form.user || "admissions@rareeducation.in"}
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+              />
+            </div>
+          </div>
+
+          {/* Dynamic Variables Helper Chips */}
+          <div className="space-y-1.5">
+            <span className="block text-[11px] font-semibold text-slate-700">
+              Click any variable below to append it into the Auto-Reply Message Body:
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {AUTO_REPLY_PLACEHOLDERS.map((ph) => (
+                <button
+                  key={ph.token}
+                  type="button"
+                  title={ph.description}
+                  onClick={() =>
+                    setForm((p) => ({
+                      ...p,
+                      autoReply: {
+                        ...p.autoReply,
+                        body: p.autoReply.body
+                          ? `${p.autoReply.body} ${ph.token}`
+                          : ph.token,
+                      },
+                    }))
+                  }
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white hover:bg-indigo-100 border border-indigo-200 text-[11px] font-mono text-indigo-800 cursor-pointer transition-colors"
+                >
+                  <span>{ph.token}</span>
+                  <span className="text-[10px] font-sans text-slate-500">({ph.description})</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-slate-700">
+                Email Top Badge Text
+              </label>
+              <input
+                type="text"
+                value={form.autoReply.badgeText}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    autoReply: { ...p.autoReply, badgeText: e.target.value },
+                  }))
+                }
+                placeholder="RARE EDUCATION • ADMISSIONS DESK"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs font-medium text-slate-700">
+                Email Banner Heading
+              </label>
+              <input
+                type="text"
+                value={form.autoReply.heading}
+                onChange={(e) =>
+                  setForm((p) => ({
+                    ...p,
+                    autoReply: { ...p.autoReply, heading: e.target.value },
+                  }))
+                }
+                placeholder="We Have Received Your Admission Inquiry"
+                className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-slate-700">
+              Auto-Reply Email Subject *
+            </label>
+            <input
+              type="text"
+              required={form.autoReply.enabled}
+              value={form.autoReply.subject}
+              onChange={(e) =>
+                setForm((p) => ({
+                  ...p,
+                  autoReply: { ...p.autoReply, subject: e.target.value },
+                }))
+              }
+              placeholder="Thank You for Your MBBS Abroad Inquiry, {{name}} – Rare Education"
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-slate-700">
+              Dynamic Auto-Reply Message Body (Blank line starts a new paragraph) *
+            </label>
+            <textarea
+              rows={7}
+              required={form.autoReply.enabled}
+              value={form.autoReply.body}
+              onChange={(e) =>
+                setForm((p) => ({
+                  ...p,
+                  autoReply: { ...p.autoReply, body: e.target.value },
+                }))
+              }
+              className="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 leading-relaxed"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-medium text-slate-700">
+              Footer Note / Helpline Disclaimer
+            </label>
+            <input
+              type="text"
+              value={form.autoReply.footerNote}
+              onChange={(e) =>
+                setForm((p) => ({
+                  ...p,
+                  autoReply: { ...p.autoReply, footerNote: e.target.value },
+                }))
+              }
+              placeholder="This is an automated confirmation email from Rare Education Consultancy Pvt Ltd."
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900"
+            />
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-[11px] text-slate-500">
             {form.lastTestedAt ? (
@@ -1246,11 +1481,21 @@ export default function SmtpSettingsPanel({
           <button
             type="button"
             disabled={testing}
-            onClick={() => handleRunTest(true)}
+            onClick={() => handleRunTest(true, false)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-medium cursor-pointer disabled:opacity-50 transition-colors"
           >
             <Mail className="w-3.5 h-3.5 text-emerald-600" />
             <span>Test Active Saved Server Config</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={testing}
+            onClick={() => handleRunTest(false, true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium cursor-pointer disabled:opacity-50 transition-colors"
+          >
+            <MessageSquareText className="w-3.5 h-3.5" />
+            <span>Send Auto-Reply Template Test</span>
           </button>
         </div>
 

@@ -36,7 +36,19 @@ export default function AdminEmailSettingsPage() {
       </div>
 
       {/* Connected Automated Emails Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4 flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-indigo-100 text-indigo-700 shrink-0">
+            <Mail className="w-4 h-4" />
+          </div>
+          <div>
+            <p className="text-xs font-semibold text-slate-900">Website Inquiry Auto-Reply</p>
+            <p className="text-[11px] text-slate-500 mt-0.5">
+              Dynamic instant reply to students &amp; optional admin alert whenever any admission/contact form is submitted.
+            </p>
+          </div>
+        </div>
+
         <div className="bg-white rounded-xl border border-slate-200 p-4 flex items-start gap-3">
           <div className="p-2 rounded-lg bg-rose-50 text-rose-600 shrink-0">
             <MessageSquareWarning className="w-4 h-4" />

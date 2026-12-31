@@ -54,7 +54,7 @@ export default function SiteHeader({ logoUrl }: SiteHeaderProps) {
                   href="/blog"
                   className="nav-header-pill-item animated-underline leading-none"
                 >
-                  <span>News</span>
+                  <span>Blogs</span>
                 </Link>
               </li>
               <li className="group flex items-center">

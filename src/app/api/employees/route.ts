@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import StaffSalary from "@/models/StaffSalary";
+import CompanySetting from "@/models/CompanySetting";
 import ActivityLog from "@/models/ActivityLog";
 import bcrypt from "bcryptjs";
 import { ALL_PERMISSION_KEYS } from "@/lib/permissions";
@@ -190,7 +191,7 @@ export async function POST(request: NextRequest) {
       permissions: assignedPermissions,
       phone: body.phone || "",
       designation:
-        body.designation ||
+        (typeof body.designation === "string" && body.designation.trim()) ||
         (accountType === "partner" ? "Official Partner / Agent" : "Staff Consultant"),
       isActive: body.isActive !== undefined ? body.isActive : true,
       baseSalary: Number(body.baseSalary) || 0,
@@ -213,6 +214,14 @@ export async function POST(request: NextRequest) {
     });
 
     try {
+      const savedDesignation = String(user.designation || "").trim();
+      if (savedDesignation && accountType !== "partner") {
+        await CompanySetting.findOneAndUpdate(
+          {},
+          { $addToSet: { staffDesignations: savedDesignation } },
+          { upsert: true }
+        );
+      }
       const entityLabel = accountType === "partner" ? "Official Partner / Agent" : "employee";
       await ActivityLog.create({
         user_name: "Super Admin",
@@ -265,7 +274,17 @@ export async function PUT(request: NextRequest) {
         user.accountType = body.accountType;
       }
       if (body.phone !== undefined) user.phone = body.phone;
-      if (body.designation !== undefined) user.designation = body.designation;
+      if (body.designation !== undefined) {
+        const cleanDesignation = String(body.designation || "").trim();
+        user.designation = cleanDesignation || user.designation;
+        if (cleanDesignation && user.accountType !== "partner") {
+          await CompanySetting.findOneAndUpdate(
+            {},
+            { $addToSet: { staffDesignations: cleanDesignation } },
+            { upsert: true }
+          ).catch(() => {});
+        }
+      }
       if (body.role) user.role = body.role;
       if (Array.isArray(body.permissions)) {
         user.permissions =

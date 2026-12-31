@@ -12,6 +12,10 @@ import {
   SmtpMode,
   SmtpRuntimeOverride,
 } from "@/lib/email/smtp";
+import {
+  buildAutoReplyEmailPayload,
+  sanitizeAutoReplyConfig,
+} from "@/lib/email/leadAutoReplyMailer";
 
 function parseMode(raw: unknown): SmtpMode {
   if (raw === "custom_smtp") return "custom_smtp";
@@ -45,6 +49,7 @@ function sanitizeSmtpResponse(rawSmtp: Record<string, unknown> | undefined | nul
     lastTestedAt: sc.lastTestedAt || null,
     lastTestStatus: sc.lastTestStatus || "",
     lastTestMessage: typeof sc.lastTestMessage === "string" ? sc.lastTestMessage : "",
+    autoReply: sanitizeAutoReplyConfig(sc.autoReply),
   };
 }
 
@@ -217,6 +222,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const nextAutoReply = sanitizeAutoReplyConfig(
+      body.autoReply !== undefined ? body.autoReply : prevSmtp.autoReply
+    );
+
     const nextSmtpConfig = {
       enabled,
       mode,
@@ -232,6 +241,7 @@ export async function POST(req: NextRequest) {
       lastTestedAt: prevSmtp.lastTestedAt || null,
       lastTestStatus: prevSmtp.lastTestStatus || "",
       lastTestMessage: prevSmtp.lastTestMessage || "",
+      autoReply: nextAutoReply,
     };
 
     await CompanySetting.collection.updateOne(
@@ -362,7 +372,10 @@ export async function PUT(req: NextRequest) {
     }
 
     const testedAt = new Date();
-    const text = [
+    const isAutoReplyTest = Boolean(body.testAutoReply);
+
+    let finalSubject = subject;
+    let text = [
       "Rare Education — Email Configuration Test",
       "",
       customNote,
@@ -372,7 +385,7 @@ export async function PUT(req: NextRequest) {
       `Timestamp (UTC): ${testedAt.toISOString()}`,
     ].join("\n");
 
-    const html = `
+    let html = `
       <!DOCTYPE html>
       <html>
         <body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
@@ -396,9 +409,26 @@ export async function PUT(req: NextRequest) {
       </html>
     `;
 
+    if (isAutoReplyTest) {
+      const previewConfig = sanitizeAutoReplyConfig(body.autoReply);
+      const rendered = buildAutoReplyEmailPayload(previewConfig, {
+        fullName: "Rahul Sharma",
+        phone: "+91 98765 43210",
+        email: to,
+        targetCountry: "Uzbekistan",
+        targetUniversity: "Samarkand State Medical University",
+        city: "New Delhi",
+        state: "Delhi",
+        intakeYear: "2026-2027",
+      });
+      finalSubject = `[TEST PREVIEW] ${rendered.subject}`;
+      text = rendered.text;
+      html = rendered.html;
+    }
+
     const result = await sendMailSafely({
       to,
-      subject,
+      subject: finalSubject,
       text,
       html,
       overrideConfig,

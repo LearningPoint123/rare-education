@@ -170,10 +170,15 @@ export function CareerClientView({ jobs }: { jobs: CareerJobView[] }) {
   const [experienceNote, setExperienceNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim()) return;
+    setErrorMsg("");
+    if (!fullName.trim() || !phone.trim()) {
+      setErrorMsg("Please enter your full name and phone number.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/leads", {
@@ -186,19 +191,33 @@ export function CareerClientView({ jobs }: { jobs: CareerJobView[] }) {
           city: city.trim(),
           state: city.trim() || "India",
           targetCountry: "Career Application",
+          targetUniversity: selectedJob,
           notes: `[Career Application — ${selectedJob}]: ${experienceNote || "Submitted via /career page"}`,
           stage: "New Inquiry",
           counselor: "HR & Operations Desk",
         }),
       });
-      if (res.ok) {
-        setSubmitted(true);
-        setFullName("");
-        setPhone("");
-        setEmail("");
-        setCity("");
-        setExperienceNote("");
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.success) {
+        throw new Error(
+          data.error || "Unable to submit application right now. Please try again."
+        );
       }
+      setSubmitted(true);
+      setFullName("");
+      setPhone("");
+      setEmail("");
+      setCity("");
+      setExperienceNote("");
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : "Network error while submitting application. Please try again."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -286,16 +305,28 @@ export function CareerClientView({ jobs }: { jobs: CareerJobView[] }) {
         </div>
 
         {submitted ? (
-          <div className="p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+          <div className="p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-center space-y-2.5">
             <CheckCircle2 className="w-9 h-9 text-emerald-600 mx-auto" />
             <h4 className="text-sm font-bold text-emerald-900">Application Received!</h4>
             <p className="text-xs text-emerald-700">
               Thank you for applying for <strong>{selectedJob}</strong>. Our HR team will review your
               profile and contact you shortly.
             </p>
+            <button
+              type="button"
+              onClick={() => setSubmitted(false)}
+              className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+            >
+              Submit another application
+            </button>
           </div>
         ) : (
           <form onSubmit={handleApply} className="space-y-3.5 text-xs">
+            {errorMsg && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                {errorMsg}
+              </div>
+            )}
             <div>
               <label className="block font-bold text-slate-700 mb-1">Position Applying For</label>
               <select

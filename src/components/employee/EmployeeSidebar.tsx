@@ -79,7 +79,7 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
   const showFeesSection =
     !isPartner || isAdmin || can("university_fees") || can("fee_structures");
   const showWorkSection =
-    !isPartner || isAdmin || can("self_attendance") || can("notifications");
+    !isPartner || isAdmin || can("notifications");
 
   const extraPermittedModules = ADMIN_PERMISSIONS.filter(
     (p) => !SIDEBAR_CORE_KEYS.has(p.key) && can(p.key) && p.routes.length > 0
@@ -357,22 +357,6 @@ export default function EmployeeSidebar({ user, onLogout }: EmployeeSidebarProps
 
               {workOpen && (
                 <nav className="mt-1 pl-4 space-y-1 border-l-2 border-[#27272a] ml-4">
-                  {(!isPartner || isAdmin || can("self_attendance")) && (
-                    <Link
-                      href="/admin/attendance"
-                      onClick={() => setMobileOpen(false)}
-                      className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-slate-300 hover:text-white hover:bg-[#18181b] transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                        <span>My Attendance</span>
-                      </div>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">
-                        Punch
-                      </span>
-                    </Link>
-                  )}
-
                   {(!isPartner || isAdmin || can("notifications")) && (
                     <Link
                       href="/admin/notifications"

@@ -29,6 +29,7 @@ export default function HeroAdmissionForm({
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
   const [targetCountry, setTargetCountry] = useState(countryOptions[0] || "");
   const [targetUniversity, setTargetUniversity] = useState("");
@@ -82,6 +83,7 @@ export default function HeroAdmissionForm({
         body: JSON.stringify({
           fullName: fullName.trim(),
           phone: phone.trim(),
+          email: email.trim(),
           city: city.trim(),
           state: "India",
           targetCountry: chosenCountry,
@@ -165,6 +167,7 @@ export default function HeroAdmissionForm({
                 setSubmitted(false);
                 setFullName("");
                 setPhone("");
+                setEmail("");
                 setCity("");
                 setNeetScore("");
               }}
@@ -225,6 +228,19 @@ export default function HeroAdmissionForm({
                 className={inputClassName}
               />
             </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-[11px] font-medium text-slate-500 block">
+              Email Address (For Confirmation Mail)
+            </label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="student@email.com"
+              className={inputClassName}
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

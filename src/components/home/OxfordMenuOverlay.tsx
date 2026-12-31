@@ -67,6 +67,10 @@ const MENU_DATA: MenuItem[] = [
     href: "/admissions",
   },
   {
+    title: "Blogs",
+    href: "/blog",
+  },
+  {
     title: "Resources",
     href: "/blog",
     children: [
@@ -76,6 +80,7 @@ const MENU_DATA: MenuItem[] = [
       { title: "Indian Hostels & Homely Mess", href: "/indian-hostels-mess" },
       { title: "Our Services", href: "/services" },
       { title: "Blogs & Study Guides", href: "/blog" },
+      { title: "News & Updates", href: "/news-updates" },
       { title: "Events & Seminars", href: "/events" },
       { title: "Student & Partner Testimonials", href: "/testimonials" },
       { title: "Photo Gallery", href: "/gallery" },

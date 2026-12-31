@@ -348,6 +348,11 @@ export default function HomeFooter({
                   </Link>
                 </li>
                 <li>
+                  <Link href="/news-updates" className="footer-link-dm-sans-white animated-underline">
+                    <span>News &amp; Official Updates</span>
+                  </Link>
+                </li>
+                <li>
                   <Link href="/admin/login" rel="nofollow" className="footer-link-dm-sans-white font-semibold animated-underline">
                     <span>Admin Portal Login</span>
                   </Link>

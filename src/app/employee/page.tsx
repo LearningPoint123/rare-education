@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   UserPlus,
   ShieldCheck,
-  Clock,
   Users,
   CheckCircle2,
   XCircle,
@@ -69,6 +68,7 @@ interface RegisteredStudentItem {
 export default function EmployeeDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [userName, setUserName] = useState("Employee");
+  const [userDesignation, setUserDesignation] = useState("");
   const [userRole, setUserRole] = useState("user");
   const [accountType, setAccountType] = useState<"staff" | "partner">("staff");
   const [agencyName, setAgencyName] = useState("");
@@ -100,6 +100,7 @@ export default function EmployeeDashboardPage() {
   const applyDashboardData = (data: Awaited<ReturnType<typeof fetchDashboardData>>) => {
     const { meData, feeData, stuData } = data;
     if (meData?.user?.name) setUserName(meData.user.name);
+    if (meData?.user?.designation) setUserDesignation(meData.user.designation);
     if (meData?.user?.role) setUserRole(meData.user.role);
     if (meData?.user?.accountType) setAccountType(meData.user.accountType);
     if (meData?.user?.agencyName) setAgencyName(meData.user.agencyName);
@@ -201,13 +202,6 @@ export default function EmployeeDashboardPage() {
       icon: Users,
       accent: "bg-indigo-50 text-indigo-700",
     },
-    {
-      title: "My Attendance",
-      desc: "Daily Punch-In / Punch-Out, work mode & leave requests.",
-      href: "/admin/attendance",
-      icon: Clock,
-      accent: "bg-amber-50 text-amber-700",
-    },
   ];
 
   const workflowCards = isPartner ? partnerWorkflowCards : defaultStaffCards;
@@ -220,7 +214,9 @@ export default function EmployeeDashboardPage() {
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ffdf00]/15 text-[#ffdf00] text-[10px] font-bold uppercase tracking-wider mb-2">
             {isPartner && <Handshake className="w-3 h-3" />}
             <span>
-              {isPartner ? "Official Partner Desk" : "Employee Operations Desk"}
+              {isPartner
+                ? userDesignation || "Official Partner Desk"
+                : userDesignation || "Employee Operations Desk"}
             </span>
           </span>
           <h1 className="text-xl sm:text-2xl font-extrabold">

@@ -45,8 +45,6 @@ import {
   MessageSquareQuote,
   HelpCircle,
   Sparkles,
-  Clock,
-  CalendarCheck,
   Image as ImageIcon,
   Receipt,
   MessageSquareWarning,
@@ -61,6 +59,7 @@ export default function AdminSidebar() {
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [adminName, setAdminName] = useState("Rare Admin");
+  const [adminDesignation, setAdminDesignation] = useState("");
   const [role, setRole] = useState("admin");
   const [staffSource, setStaffSource] = useState<"user" | "complaint_staff">("user");
   const [accountType, setAccountType] = useState<"staff" | "partner">("staff");
@@ -99,6 +98,7 @@ export default function AdminSidebar() {
         if (meRes.ok) {
           const meData = await meRes.json();
           if (meData.user?.name) setAdminName(meData.user.name);
+          if (meData.user?.designation) setAdminDesignation(meData.user.designation);
           if (meData.user?.role) setRole(meData.user.role);
           if (meData.user?.staffSource) setStaffSource(meData.user.staffSource);
           if (meData.user?.accountType) setAccountType(meData.user.accountType);
@@ -310,31 +310,6 @@ export default function AdminSidebar() {
                 ) : (
                   <span className="text-[10px] text-slate-500 font-normal">Home</span>
                 )}
-              </Link>
-            </div>
-            )}
-
-            {/* ========================================== */}
-            {/* MY ATTENDANCE (HR / CORE STAFF & ADMIN)    */}
-            {/* ========================================== */}
-            {staffSource !== "complaint_staff" && (
-            <div>
-              <Link
-                href="/admin/attendance"
-                onClick={() => setMobileOpen(false)}
-                className={`w-full px-3 py-2 flex items-center justify-between group cursor-pointer rounded-xl transition-all ${
-                  pathname === "/admin/attendance"
-                    ? "bg-[#2563eb] text-white shadow-xs"
-                    : "hover:bg-[#18181b] text-slate-200"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Clock className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="text-xs font-medium tracking-tight">My Attendance</span>
-                </div>
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
-                  Punch
-                </span>
               </Link>
             </div>
             )}
@@ -1019,7 +994,7 @@ export default function AdminSidebar() {
             {/* ========================================== */}
             {/* SECTION 5: STAFF, ROLES & PAYROLL DROPDOWN */}
             {/* ========================================== */}
-            {(can("employees") || can("attendance") || can("salaries") || can("activity_logs")) && (
+            {(can("employees") || can("salaries") || can("activity_logs")) && (
             <div>
               <button
                 type="button"
@@ -1052,22 +1027,6 @@ export default function AdminSidebar() {
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     <span>Staff &amp; Permissions</span>
-                  </Link>
-                  )}
-
-                  {/* 1b. Team Attendance & Leaves Manager */}
-                  {(can("attendance") || can("employees")) && (
-                  <Link
-                    href="/admin/attendance?tab=team"
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-normal transition-colors ${
-                      pathname === "/admin/attendance"
-                        ? "bg-[#18181b] text-white font-medium border border-[#27272a]"
-                        : "text-slate-300 hover:text-white hover:bg-[#18181b]"
-                    }`}
-                  >
-                    <CalendarCheck className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-                    <span>Team Attendance &amp; Leaves</span>
                   </Link>
                   )}
 
@@ -1307,6 +1266,25 @@ export default function AdminSidebar() {
                     <span>Homepage Sections</span>
                   </Link>
                   )}
+                  {can("cms_homepage") && (
+                  <Link
+                    href="/admin/homepage-sections?section=news_updates"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      if (typeof window !== "undefined") {
+                        window.dispatchEvent(
+                          new CustomEvent("cms-select-section", {
+                            detail: "news_updates",
+                          })
+                        );
+                      }
+                    }}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-normal text-slate-300 hover:text-white hover:bg-[#18181b]/70 transition-all"
+                  >
+                    <Newspaper className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>News &amp; Updates Page</span>
+                  </Link>
+                  )}
 
                   {can("cms_homepage") && (
                   <Link
@@ -1539,16 +1517,17 @@ export default function AdminSidebar() {
                 <p className="text-xs font-medium text-white truncate max-w-[110px]" title={adminName}>
                   {adminName}
                 </p>
-                <span className="inline-block px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-400 text-slate-950 mt-0.5 uppercase tracking-wider">
+                <span
+                  className="inline-block px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-400 text-slate-950 mt-0.5 uppercase tracking-wider truncate max-w-[130px]"
+                  title={adminDesignation || undefined}
+                >
                   {role === "admin"
-                    ? "Super Admin"
+                    ? adminDesignation || "Super Admin"
                     : staffSource === "complaint_staff"
-                    ? teamType === "india"
-                      ? "India Support"
-                      : "University Support"
+                    ? adminDesignation || (teamType === "india" ? "India Support" : "University Support")
                     : accountType === "partner"
-                    ? "Official Partner"
-                    : "Employee"}
+                    ? adminDesignation || "Official Partner"
+                    : adminDesignation || "Employee"}
                 </span>
               </div>
             </div>

@@ -27,9 +27,10 @@ import {
   Eye,
   EyeOff,
   Copy,
-  CalendarCheck,
   Landmark,
   FileText,
+  Briefcase,
+  Plus,
 } from "lucide-react";
 import {
   ADMIN_PERMISSIONS,
@@ -82,6 +83,19 @@ interface Employee {
 
 const DEFAULT_COUNTRIES = ["Uzbekistan", "Mongolia", "Philippines"];
 
+const DEFAULT_DESIGNATIONS = [
+  "Local Coordinator",
+  "Hostel Warden",
+  "Senior Counselor",
+  "University Liaison",
+  "Admission Officer",
+  "Faculty / FMGE Mentor",
+  "Branch Manager",
+  "HR Manager",
+  "Accounts Executive",
+  "Operations Executive",
+];
+
 const DEFAULT_UNIVERSITIES_BY_COUNTRY: Record<string, string[]> = {
   Uzbekistan: [
     "Samarkand State Medical University",
@@ -118,6 +132,16 @@ export default function EmployeesPage() {
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [countryFilter, setCountryFilter] = useState("All");
+  const [designationFilter, setDesignationFilter] = useState("All");
+
+  // Dynamic Designations State (DB-backed)
+  const [designations, setDesignations] = useState<string[]>(DEFAULT_DESIGNATIONS);
+  const [customDesignations, setCustomDesignations] = useState<string[]>([]);
+  const [showInlineAddDesignation, setShowInlineAddDesignation] = useState(false);
+  const [inlineNewDesignation, setInlineNewDesignation] = useState("");
+  const [savingDesignation, setSavingDesignation] = useState(false);
+  const [designationModalOpen, setDesignationModalOpen] = useState(false);
+  const [modalNewDesignation, setModalNewDesignation] = useState("");
 
   // Add / Edit Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -199,6 +223,77 @@ export default function EmployeesPage() {
     [fetchEmployeesPayload]
   );
 
+  const handleCreateDesignation = async (rawName: string, selectInForm = false) => {
+    const clean = rawName.trim();
+    if (!clean) return;
+    setSavingDesignation(true);
+    try {
+      const res = await fetch("/api/employees/designations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ designation: clean }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to add designation");
+      }
+      if (Array.isArray(data.designations)) {
+        setDesignations(data.designations);
+        setCustomDesignations(Array.isArray(data.customDesignations) ? data.customDesignations : []);
+      }
+      if (selectInForm) {
+        setDesignation(clean);
+        setInlineNewDesignation("");
+        setShowInlineAddDesignation(false);
+      } else {
+        setModalNewDesignation("");
+      }
+      notify("ok", `Designation "${clean}" added!`);
+    } catch (err) {
+      notify("err", err instanceof Error ? err.message : "Failed to add designation");
+    } finally {
+      setSavingDesignation(false);
+    }
+  };
+
+  const handleDeleteCustomDesignation = async (nameToRemove: string) => {
+    setSavingDesignation(true);
+    try {
+      const res = await fetch(`/api/employees/designations?name=${encodeURIComponent(nameToRemove)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to remove designation");
+      }
+      if (Array.isArray(data.designations)) {
+        setDesignations(data.designations);
+        setCustomDesignations(Array.isArray(data.customDesignations) ? data.customDesignations : []);
+      }
+      notify("ok", `Custom designation "${nameToRemove}" removed from saved list.`);
+    } catch (err) {
+      notify("err", err instanceof Error ? err.message : "Failed to remove designation");
+    } finally {
+      setSavingDesignation(false);
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/employees/designations", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled && data?.success && Array.isArray(data.designations)) {
+          setDesignations(data.designations);
+          setCustomDesignations(Array.isArray(data.customDesignations) ? data.customDesignations : []);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     Promise.all([
       fetch("/api/destinations").then((r) => r.json()).catch(() => null),
@@ -265,12 +360,35 @@ export default function EmployeesPage() {
     };
   }, [roleFilter, statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const availableDesignations = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    const add = (val?: string) => {
+      const clean = String(val || "").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(clean);
+      }
+    };
+    designations.forEach(add);
+    employees.forEach((e) => add(e.designation));
+    add(designation);
+    return list;
+  }, [designations, employees, designation]);
+
   const filteredEmployees = useMemo(() => {
-    if (countryFilter === "All") return employees;
-    return employees.filter(
-      (e) => (e.assignedCountry || "India").toLowerCase() === countryFilter.toLowerCase()
-    );
-  }, [employees, countryFilter]);
+    return employees.filter((e) => {
+      const matchCountry =
+        countryFilter === "All" ||
+        (e.assignedCountry || "India").toLowerCase() === countryFilter.toLowerCase();
+      const matchDesignation =
+        designationFilter === "All" ||
+        (e.designation || "Consultant / Staff").toLowerCase() === designationFilter.toLowerCase();
+      return matchCountry && matchDesignation;
+    });
+  }, [employees, countryFilter, designationFilter]);
 
   const superAdminCount = useMemo(
     () => employees.filter((e) => e.role === "admin").length,
@@ -298,7 +416,9 @@ export default function EmployeesPage() {
     setRole("user");
     setPermissions(["dashboard", "students", "notifications"]);
     setPhone("");
-    setDesignation("Local Coordinator");
+    setDesignation(availableDesignations[0] || "Local Coordinator");
+    setShowInlineAddDesignation(false);
+    setInlineNewDesignation("");
     setBaseSalary(30000);
     setPaidLeavePerMonth(0);
     setAssignedCountry(defaultCountry);
@@ -329,6 +449,8 @@ export default function EmployeesPage() {
     );
     setPhone(emp.phone || "");
     setDesignation(emp.designation || "Local Coordinator");
+    setShowInlineAddDesignation(false);
+    setInlineNewDesignation("");
     setBaseSalary(emp.baseSalary || 0);
     setPaidLeavePerMonth(emp.paidLeavePerMonth || 0);
     const c = emp.assignedCountry || "Uzbekistan";
@@ -537,19 +659,20 @@ export default function EmployeesPage() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
-              href="/admin/attendance?tab=team"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors"
-            >
-              <CalendarCheck className="w-3.5 h-3.5 text-slate-500" />
-              <span>Team Attendance</span>
-            </Link>
-            <Link
               href="/admin/salaries"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors"
             >
               <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
               <span>Payroll &amp; Slips</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setDesignationModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+            >
+              <Briefcase className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Designations</span>
+            </button>
             <button
               type="button"
               onClick={handleOpenAdd}
@@ -721,6 +844,19 @@ export default function EmployeesPage() {
           </select>
 
           <select
+            value={designationFilter}
+            onChange={(e) => setDesignationFilter(e.target.value)}
+            className="px-2.5 py-2 border border-slate-200 rounded-lg bg-slate-50/70 text-slate-700 font-medium"
+          >
+            <option value="All">All Designations</option>
+            {availableDesignations.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+
+          <select
             value={roleFilter}
             onChange={(e) => {
               setLoading(true);
@@ -834,9 +970,10 @@ export default function EmployeesPage() {
 
                       {/* 2. Posting & Permissions */}
                       <td className="py-3.5 px-4 min-w-[220px]">
-                        <p className="font-medium text-slate-900">
-                          {emp.designation || "Consultant / Staff"}
-                        </p>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-900 border border-slate-200/80">
+                          <Briefcase className="w-3 h-3 text-indigo-600 shrink-0" />
+                          <span>{emp.designation || "Consultant / Staff"}</span>
+                        </span>
                         <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
                           <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
                           <span className="truncate max-w-[210px]">
@@ -1059,20 +1196,57 @@ export default function EmployeesPage() {
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="font-medium text-slate-700">Designation *</label>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="font-medium text-slate-700">Designation *</label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowInlineAddDesignation((prev) => !prev);
+                          setInlineNewDesignation("");
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{showInlineAddDesignation ? "Cancel" : "Add Designation"}</span>
+                      </button>
+                    </div>
                     <select
                       value={designation}
                       onChange={(e) => setDesignation(e.target.value)}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white text-slate-900 font-medium"
                     >
-                      <option value="Local Coordinator">Local Coordinator (On-Ground)</option>
-                      <option value="Hostel Warden">Hostel Warden (Indian Mess / Hostels)</option>
-                      <option value="Senior Counselor">Senior Counselor (Admissions)</option>
-                      <option value="University Liaison">University Liaison (Dean Office)</option>
-                      <option value="Admission Officer">Admission Officer (Documentation)</option>
-                      <option value="Faculty / FMGE Mentor">Faculty / FMGE Mentor</option>
+                      {availableDesignations.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
                     </select>
+                    {showInlineAddDesignation && (
+                      <div className="flex items-center gap-1.5 pt-1">
+                        <input
+                          type="text"
+                          value={inlineNewDesignation}
+                          onChange={(e) => setInlineNewDesignation(e.target.value)}
+                          placeholder="e.g. Regional Head, Visa Officer..."
+                          className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-indigo-200 rounded-lg bg-indigo-50/40 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleCreateDesignation(inlineNewDesignation, true);
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={savingDesignation || !inlineNewDesignation.trim()}
+                          onClick={() => handleCreateDesignation(inlineNewDesignation, true)}
+                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer shrink-0"
+                        >
+                          {savingDesignation ? "Saving..." : "Save"}
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1">
@@ -1724,6 +1898,116 @@ export default function EmployeesPage() {
                   <span>{permSaving ? "Saving..." : "Save Permissions"}</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          MODAL 3: MANAGE STAFF DESIGNATIONS
+          ======================================================== */}
+      {designationModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+                  <Briefcase className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">Manage Staff Designations</h2>
+                  <p className="text-[11px] text-slate-500">
+                    Add custom roles/designations for employees &amp; filter directory
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDesignationModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-y-auto flex-1">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={modalNewDesignation}
+                  onChange={(e) => setModalNewDesignation(e.target.value)}
+                  placeholder="Enter new designation (e.g. Country Head, Visa Manager)"
+                  className="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleCreateDesignation(modalNewDesignation, false);
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  disabled={savingDesignation || !modalNewDesignation.trim()}
+                  onClick={() => handleCreateDesignation(modalNewDesignation, false)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{savingDesignation ? "Adding..." : "Add"}</span>
+                </button>
+              </div>
+
+              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                {availableDesignations.map((desig) => {
+                  const staffCount = employees.filter(
+                    (e) => (e.designation || "").toLowerCase() === desig.toLowerCase()
+                  ).length;
+                  const isCustom = customDesignations.some(
+                    (c) => c.toLowerCase() === desig.toLowerCase()
+                  );
+                  return (
+                    <div
+                      key={desig}
+                      className="px-3.5 py-2.5 flex items-center justify-between gap-2 bg-white hover:bg-slate-50/70 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Briefcase className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="font-medium text-slate-900 truncate">{desig}</span>
+                        {isCustom && (
+                          <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-medium">
+                            Custom
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium tabular-nums">
+                          {staffCount} {staffCount === 1 ? "Staff" : "Staff"}
+                        </span>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            disabled={savingDesignation}
+                            onClick={() => handleDeleteCustomDesignation(desig)}
+                            className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                            title="Remove custom designation from dropdown"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="px-5 py-3 border-t border-slate-200 bg-slate-50/70 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDesignationModalOpen(false)}
+                className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+              >
+                Done
+              </button>
             </div>
           </div>
         </div>

@@ -170,7 +170,7 @@ export default function HomeHero({ logoUrl, slides = DEFAULT_HERO_SLIDES, banner
             </li>
             <li className="group flex items-center">
               <Link href="/blog" className="nav-header-pill-item animated-underline leading-none">
-                <span>News</span>
+                <span>Blogs</span>
               </Link>
             </li>
             <li className="group flex items-center">

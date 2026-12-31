@@ -9,6 +9,7 @@ import User from "@/models/User";
 import ComplaintStaff from "@/models/ComplaintStaff";
 import BlogPost from "@/models/BlogPost";
 import StudentComplaint from "@/models/StudentComplaint";
+import { sendLeadAutoReplyAndAdminAlert } from "@/lib/email/leadAutoReplyMailer";
 
 const SEED_LEADS = [
   {
@@ -425,13 +426,18 @@ export async function POST(request: NextRequest) {
     // Automatically generate in-app notification for admin notifications desk
     try {
       const isB2B = (newLead.notes || "").toLowerCase().includes("b2b");
+      const isCareer = newLead.targetCountry === "Career Application";
       await InAppNotification.create({
         user_email: "all",
         type: "lead",
-        title: isB2B
+        title: isCareer
+          ? `New Career Application: ${newLead.fullName}`
+          : isB2B
           ? `New B2B Partner Inquiry: ${newLead.fullName}`
           : `New Admission Inquiry: ${newLead.fullName}`,
-        message: `${newLead.fullName} (${newLead.phone}${newLead.email ? ` • ${newLead.email}` : ""}${newLead.city ? ` • ${newLead.city}` : ""}) submitted an inquiry for MBBS in ${newLead.targetCountry}.${newLead.neetScore ? ` NEET: ${newLead.neetScore}.` : ""}${newLead.notes ? ` Details: ${newLead.notes}` : ""}`,
+        message: isCareer
+          ? `${newLead.fullName} (${newLead.phone}${newLead.email ? ` • ${newLead.email}` : ""}${newLead.city ? ` • ${newLead.city}` : ""}) applied for ${newLead.targetUniversity || "Career Role"}.${newLead.notes ? ` Details: ${newLead.notes}` : ""}`
+          : `${newLead.fullName} (${newLead.phone}${newLead.email ? ` • ${newLead.email}` : ""}${newLead.city ? ` • ${newLead.city}` : ""}) submitted an inquiry for MBBS in ${newLead.targetCountry}.${newLead.neetScore ? ` NEET: ${newLead.neetScore}.` : ""}${newLead.notes ? ` Details: ${newLead.notes}` : ""}`,
         link: `/admin`,
         lead_id: String(newLead._id),
         is_read: false,
@@ -440,11 +446,34 @@ export async function POST(request: NextRequest) {
       console.error("Failed to create in-app notification for new lead:", notifErr);
     }
 
+    // Automatically send dynamic auto-reply email to visitor (and optional admin alert)
+    let emailNotification: Record<string, unknown> | undefined;
+    if (!body.skipAutoReply) {
+      try {
+        emailNotification = await sendLeadAutoReplyAndAdminAlert({
+          fullName: String(newLead.fullName || ""),
+          phone: String(newLead.phone || ""),
+          email: String(newLead.email || ""),
+          targetCountry: String(newLead.targetCountry || ""),
+          targetUniversity: String(newLead.targetUniversity || ""),
+          city: String(newLead.city || ""),
+          state: String(newLead.state || ""),
+          intakeYear: String(newLead.intakeYear || "2026-2027"),
+          neetScore: Number(newLead.neetScore) || 0,
+          notes: String(newLead.notes || ""),
+          leadId: String(newLead._id),
+        });
+      } catch (mailErr) {
+        console.error("Failed to send lead auto-reply email:", mailErr);
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,
         message: "Student lead registered successfully",
         lead: newLead,
+        ...(emailNotification ? { emailNotification } : {}),
       },
       { status: 201 }
     );

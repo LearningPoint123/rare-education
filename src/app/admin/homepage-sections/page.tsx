@@ -47,6 +47,7 @@ import {
 import { resolveStudentLifeHref } from "@/data/studentLifePages";
 import { resolveClinicalSlug } from "@/data/clinicalTrainingPages";
 import { resolveAdmissionStepSlug } from "@/data/admissionStepPages";
+import { resolveNewsUpdateSlug, slugifyNewsUpdate } from "@/data/newsUpdatesData";
 import NewUniversityModal from "@/components/admin/NewUniversityModal";
 
 interface SectionCard {
@@ -92,6 +93,14 @@ interface PartnerPageMeta {
   ctaBadge?: string;
   ctaTitle?: string;
   ctaDescription?: string;
+  highlightsHeading?: string;
+  backLinkLabel?: string;
+  relatedHeading?: string;
+  sidebarBadge?: string;
+  sidebarTitle?: string;
+  sidebarDescription?: string;
+  sidebarCtaLabel?: string;
+  sidebarCtaHref?: string;
 }
 
 interface SectionData {
@@ -111,6 +120,7 @@ const SECTION_TABS = [
   { key: "clinical_training", label: "Clinical & Licensing", icon: GraduationCap, badge: "Training" },
   { key: "top_universities", label: "Top Universities", icon: Building2, badge: "Universities" },
   { key: "partner_universities", label: "Partner Universities Page", icon: Building2, badge: "Partners CMS" },
+  { key: "news_updates", label: "News & Updates Page", icon: Newspaper, badge: "Updates" },
   { key: "latest_news", label: "News & Announcements", icon: Newspaper, badge: "News" },
   { key: "explore_campuses", label: "Explore Campuses", icon: Compass, badge: "Campuses" },
   { key: "admission_process", label: "Admission Steps", icon: CheckSquare, badge: "Process" },
@@ -324,7 +334,18 @@ export default function HomepageSectionsCMSPage() {
       if (res.ok) {
         const data = await res.json();
         setSections(data.sections || []);
-        const found = (data.sections || []).find((s: SectionData) => s.sectionKey === activeKey);
+        const paramSection =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("section")
+            : null;
+        const targetKey =
+          paramSection && SECTION_TABS.some((t) => t.key === paramSection)
+            ? paramSection
+            : activeKey;
+        if (targetKey !== activeKey) {
+          setActiveKey(targetKey);
+        }
+        const found = (data.sections || []).find((s: SectionData) => s.sectionKey === targetKey);
         if (found) {
           setCurrentSection(JSON.parse(JSON.stringify(found)));
         }
@@ -339,6 +360,26 @@ export default function HomepageSectionsCMSPage() {
   useEffect(() => {
     fetchSections();
     fetchSyncedUniversities();
+
+    const syncFromQuery = () => {
+      const param = new URLSearchParams(window.location.search).get("section");
+      if (param && SECTION_TABS.some((t) => t.key === param)) {
+        setActiveKey(param);
+      }
+    };
+    const handleCustomSectionSelect = (e: Event) => {
+      const key = (e as CustomEvent<string>).detail;
+      if (key && SECTION_TABS.some((t) => t.key === key)) {
+        setActiveKey(key);
+      }
+    };
+
+    window.addEventListener("popstate", syncFromQuery);
+    window.addEventListener("cms-select-section", handleCustomSectionSelect);
+    return () => {
+      window.removeEventListener("popstate", syncFromQuery);
+      window.removeEventListener("cms-select-section", handleCustomSectionSelect);
+    };
   }, []);
 
   useEffect(() => {
@@ -376,13 +417,19 @@ export default function HomepageSectionsCMSPage() {
     }
   };
 
+  const normalizeCardOrders = (items: SectionCard[]): SectionCard[] =>
+    items.map((item, idx) => ({ ...item, order: idx }));
+
   const handleSaveCurrentSection = async () => {
     if (!currentSection) return;
-    await persistSection(currentSection);
+    await persistSection({
+      ...currentSection,
+      items: normalizeCardOrders(currentSection.items),
+    });
   };
 
-  // Card Ordering
-  const moveCard = (index: number, direction: "up" | "down") => {
+  // Card Ordering (Step Up/Down + Direct Position Selector)
+  const moveCard = async (index: number, direction: "up" | "down") => {
     if (!currentSection) return;
     const newItems = [...currentSection.items];
     const targetIdx = direction === "up" ? index - 1 : index + 1;
@@ -392,21 +439,44 @@ export default function HomepageSectionsCMSPage() {
     newItems[index] = newItems[targetIdx];
     newItems[targetIdx] = temp;
 
-    setCurrentSection({
+    const updatedSection = {
       ...currentSection,
-      items: newItems,
-    });
+      items: normalizeCardOrders(newItems),
+    };
+    setCurrentSection(updatedSection);
+    await persistSection(updatedSection);
+  };
+
+  const setCardPosition = async (fromIndex: number, targetOneBased: number) => {
+    if (!currentSection) return;
+    const newItems = [...currentSection.items];
+    const targetIdx = Math.max(0, Math.min(targetOneBased - 1, newItems.length - 1));
+    if (targetIdx === fromIndex) return;
+
+    const [moved] = newItems.splice(fromIndex, 1);
+    newItems.splice(targetIdx, 0, moved);
+
+    const updatedSection = {
+      ...currentSection,
+      items: normalizeCardOrders(newItems),
+    };
+    setCurrentSection(updatedSection);
+    await persistSection(updatedSection);
   };
 
   // Card Deletion
-  const deleteCard = (index: number) => {
+  const deleteCard = async (index: number) => {
     if (!currentSection) return;
     if (!confirm("Are you sure you want to remove this card?")) return;
-    const newItems = currentSection.items.filter((_, idx) => idx !== index);
-    setCurrentSection({
+    const newItems = normalizeCardOrders(
+      currentSection.items.filter((_, idx) => idx !== index)
+    );
+    const updatedSection = {
       ...currentSection,
       items: newItems,
-    });
+    };
+    setCurrentSection(updatedSection);
+    await persistSection(updatedSection);
   };
 
   // Open Modal for Add
@@ -428,6 +498,7 @@ export default function HomepageSectionsCMSPage() {
         link: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
         testimonialType: "student",
+        order: currentSection?.items?.length ?? 0,
       });
     } else {
       setCardForm({
@@ -454,6 +525,8 @@ export default function HomepageSectionsCMSPage() {
             ? "/admission-process/"
             : activeKey === "student_life"
             ? "/student-life/"
+            : activeKey === "news_updates"
+            ? "/news-updates/"
             : activeKey === "partner_universities"
             ? "/nmc-guidelines"
             : "#",
@@ -462,6 +535,8 @@ export default function HomepageSectionsCMSPage() {
         detailBody: "",
         detailHighlights: [],
         detailStats: [],
+        order: currentSection?.items?.length ?? 0,
+        isActive: true,
       });
     }
     setModalOpen(true);
@@ -472,7 +547,7 @@ export default function HomepageSectionsCMSPage() {
     if (!currentSection) return;
     const item = currentSection.items[index];
     setEditingCardIndex(index);
-    setCardForm({ ...item });
+    setCardForm({ ...item, order: index });
     setModalOpen(true);
   };
 
@@ -536,6 +611,17 @@ export default function HomepageSectionsCMSPage() {
       ) {
         nextLink = resolveStudentLifeHref(resolvedTitle, "");
       }
+    } else if (activeKey === "news_updates") {
+      nextSlug = nextSlug
+        ? slugifyNewsUpdate(nextSlug)
+        : resolveNewsUpdateSlug({ ...cardForm, title: resolvedTitle });
+      if (
+        !nextLink ||
+        nextLink === "#" ||
+        nextLink.startsWith("/news-updates")
+      ) {
+        nextLink = `/news-updates/${nextSlug}`;
+      }
     }
 
     const cardData: SectionCard = {
@@ -545,6 +631,12 @@ export default function HomepageSectionsCMSPage() {
       detailHighlights: (cardForm.detailHighlights || [])
         .map((h) => h.trim())
         .filter(Boolean),
+      detailStats: (cardForm.detailStats || [])
+        .filter((s) => s && (s.value?.trim() || s.label?.trim()))
+        .map((s) => ({
+          value: (s.value || "").trim(),
+          label: (s.label || "").trim(),
+        })),
       title: resolvedTitle,
       name:
         activeKey === "student_testimonials"
@@ -554,13 +646,25 @@ export default function HomepageSectionsCMSPage() {
 
     if (editingCardIndex !== null) {
       newItems[editingCardIndex] = cardData;
+      const desiredIdx =
+        typeof cardForm.order === "number"
+          ? Math.max(0, Math.min(cardForm.order, newItems.length - 1))
+          : editingCardIndex;
+      if (desiredIdx !== editingCardIndex) {
+        const [moved] = newItems.splice(editingCardIndex, 1);
+        newItems.splice(desiredIdx, 0, moved);
+      }
     } else {
-      newItems.push(cardData);
+      const insertIdx =
+        typeof cardForm.order === "number"
+          ? Math.max(0, Math.min(cardForm.order, newItems.length))
+          : newItems.length;
+      newItems.splice(insertIdx, 0, cardData);
     }
 
     const updatedSection = {
       ...currentSection,
-      items: newItems,
+      items: normalizeCardOrders(newItems),
     };
     setCurrentSection(updatedSection);
     setModalOpen(false);
@@ -1080,6 +1184,291 @@ export default function HomepageSectionsCMSPage() {
             </div>
           )}
 
+          {/* News & Updates Page Extra CMS Fields */}
+          {activeKey === "news_updates" && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
+                    <Newspaper className="w-4 h-4 text-[#002147]" />
+                    <span>/news-updates Page Copy, Section Headings &amp; CTA</span>
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Customize the hero banner, card grid headings, and bottom counselling CTA displayed on{" "}
+                    <Link href="/news-updates" target="_blank" className="font-semibold text-[#002147] underline">
+                      /news-updates
+                    </Link>
+                    . Use the Cards Manager below to add, edit, reorder, or hide update cards &amp; their single detail pages.
+                  </p>
+                </div>
+                <Link
+                  href="/news-updates"
+                  target="_blank"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#002147] shrink-0"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>View Live Page</span>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Hero Badge Pill:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.heroBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), heroBadge: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                    placeholder="OFFICIAL ANNOUNCEMENTS & CIRCULARS"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Directory Badge Pill:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.directoryBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), directoryBadge: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                    placeholder="LIVE ADMIN-MANAGED UPDATES"
+                  />
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Hero Intro Subtitle:</label>
+                  <textarea
+                    rows={2}
+                    value={currentSection.pageMeta?.heroSubtitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), heroSubtitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Updates Grid Heading:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.directoryTitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), directoryTitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Bottom CTA Badge:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.ctaBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), ctaBadge: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Updates Grid Subtitle:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.directorySubtitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), directorySubtitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Bottom CTA Title:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.ctaTitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), ctaTitle: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Bottom CTA Description:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.ctaDescription || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), ctaDescription: e.target.value },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="md:col-span-2 pt-3 mt-1 border-t border-slate-100">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#002147]">
+                    Single Detail Page (/news-updates/[slug]) Headings &amp; Counseling Sidebar
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Highlights Section Heading:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.highlightsHeading || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), highlightsHeading: e.target.value },
+                      })
+                    }
+                    placeholder="Key Highlights & Official Takeaways"
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Related Updates Heading:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.relatedHeading || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), relatedHeading: e.target.value },
+                      })
+                    }
+                    placeholder="More Recent Updates"
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Back Link Text:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.backLinkLabel || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), backLinkLabel: e.target.value },
+                      })
+                    }
+                    placeholder="Back to All News & Updates"
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Sidebar Badge Pill:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.sidebarBadge || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), sidebarBadge: e.target.value },
+                      })
+                    }
+                    placeholder="Direct Counseling Desk"
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Sidebar Heading:</label>
+                  <input
+                    type="text"
+                    value={currentSection.pageMeta?.sidebarTitle || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), sidebarTitle: e.target.value },
+                      })
+                    }
+                    placeholder="Verify This Update With Our Advisors"
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Sidebar CTA Button Text &amp; Link:</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={currentSection.pageMeta?.sidebarCtaLabel || ""}
+                      onChange={(e) =>
+                        setCurrentSection({
+                          ...currentSection,
+                          pageMeta: { ...(currentSection.pageMeta || {}), sidebarCtaLabel: e.target.value },
+                        })
+                      }
+                      placeholder="Reserve 2026–27 Seat"
+                      className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                    />
+                    <input
+                      type="text"
+                      value={currentSection.pageMeta?.sidebarCtaHref || ""}
+                      onChange={(e) =>
+                        setCurrentSection({
+                          ...currentSection,
+                          pageMeta: { ...(currentSection.pageMeta || {}), sidebarCtaHref: e.target.value },
+                        })
+                      }
+                      placeholder="/admissions"
+                      className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="md:col-span-2 space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Sidebar Description:</label>
+                  <textarea
+                    rows={2}
+                    value={currentSection.pageMeta?.sidebarDescription || ""}
+                    onChange={(e) =>
+                      setCurrentSection({
+                        ...currentSection,
+                        pageMeta: { ...(currentSection.pageMeta || {}), sidebarDescription: e.target.value },
+                      })
+                    }
+                    placeholder="Get verified seat availability, direct government university fee structures, and official admission letters for the 2026–27 MBBS intake."
+                    className="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Cards / Items Manager (Synced Live from /admin/universities when activeKey === "top_universities") */}
           {activeKey === "top_universities" ? (
             <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
@@ -1216,10 +1605,16 @@ export default function HomepageSectionsCMSPage() {
               <div>
                 <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
                   <Sparkles className="w-4 h-4 text-[#002147]" />
-                  <span>Slider Items &amp; Content ({currentSection.items.length} Items)</span>
+                  <span>
+                    {activeKey === "news_updates"
+                      ? `News & Updates Cards (${currentSection.items.length} Updates)`
+                      : `Slider Items & Content (${currentSection.items.length} Items)`}
+                  </span>
                 </h2>
                 <span className="text-xs text-slate-500 font-normal">
-                  Manage all slider items for this section. Reorder, upload pictures, or edit details.
+                  {activeKey === "news_updates"
+                    ? "Manage all /news-updates cards. Set exact card order (#1, #2, #3...), upload images, or edit full detail pages."
+                    : "Manage all slider items for this section. Reorder, upload pictures, or edit details."}
                 </span>
               </div>
 
@@ -1353,12 +1748,22 @@ export default function HomepageSectionsCMSPage() {
 
                           return (
                             <tr key={idx} className="hover:bg-slate-50/80 transition-colors group">
-                              {/* 1. Order & Reorder Arrows */}
+                              {/* 1. Order Dropdown & Reorder Arrows */}
                               <td className="py-3 px-3 text-center align-middle">
-                                <div className="flex flex-col items-center justify-center gap-1">
-                                  <span className="w-6 h-6 rounded-full bg-slate-900 text-white font-bold text-[11px] flex items-center justify-center shadow-xs">
-                                    {idx + 1}
-                                  </span>
+                                <div className="flex flex-col items-center justify-center gap-1.5">
+                                  <select
+                                    aria-label={`Set position for card ${idx + 1}`}
+                                    value={idx + 1}
+                                    onChange={(e) => setCardPosition(idx, Number(e.target.value))}
+                                    className="px-2 py-1 rounded-lg bg-[#002147] text-white font-bold text-[11px] cursor-pointer focus:outline-hidden shadow-xs"
+                                    title="Select card position"
+                                  >
+                                    {currentSection.items.map((_, posIdx) => (
+                                      <option key={posIdx} value={posIdx + 1}>
+                                        #{posIdx + 1}
+                                      </option>
+                                    ))}
+                                  </select>
                                   <div className="flex items-center gap-0.5">
                                     <button
                                       type="button"
@@ -1531,10 +1936,20 @@ export default function HomepageSectionsCMSPage() {
                         key={idx}
                         className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50/50 flex flex-col justify-between group shadow-2xs relative"
                       >
-                        {/* Card Order Badge */}
-                        <span className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-slate-900/80 backdrop-blur-xs text-white text-[11px] font-bold flex items-center justify-center">
-                          {idx + 1}
-                        </span>
+                        {/* Card Order Position Selector */}
+                        <select
+                          aria-label={`Set position for card ${idx + 1}`}
+                          value={idx + 1}
+                          onChange={(e) => setCardPosition(idx, Number(e.target.value))}
+                          title="Choose card position"
+                          className="absolute top-2 right-2 z-20 px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-[#002147] backdrop-blur-xs text-white text-[11px] font-bold cursor-pointer border border-white/20 shadow-xs focus:outline-hidden"
+                        >
+                          {currentSection.items.map((_, posIdx) => (
+                            <option key={posIdx} value={posIdx + 1}>
+                              Pos #{posIdx + 1}
+                            </option>
+                          ))}
+                        </select>
 
                         <div>
                           {/* Thumbnail */}
@@ -1740,7 +2155,13 @@ export default function HomepageSectionsCMSPage() {
               <h3 className="text-sm sm:text-base font-bold text-slate-900 flex items-center space-x-2 min-w-0">
                 <Edit2 className="w-4 h-4 text-[#002147] shrink-0" />
                 <span className="truncate">
-                  {editingCardIndex !== null ? "Edit Slider Card" : "Add New Slider Card"}
+                  {activeKey === "news_updates"
+                    ? editingCardIndex !== null
+                      ? "Edit News & Update Card"
+                      : "Add News & Update Card"
+                    : editingCardIndex !== null
+                    ? "Edit Slider Card"
+                    : "Add New Slider Card"}
                 </span>
               </h3>
               <button
@@ -1755,6 +2176,69 @@ export default function HomepageSectionsCMSPage() {
 
             <form onSubmit={saveCardModal} className="flex flex-col min-h-0 flex-1 text-xs font-sans">
               <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
+              {/* Prominent Card Order / Position Selector (Add & Edit, All Sections) */}
+              {(() => {
+                const maxPositions =
+                  editingCardIndex !== null
+                    ? Math.max(currentSection?.items.length || 1, 1)
+                    : (currentSection?.items.length || 0) + 1;
+                const currentOrderIdx =
+                  typeof cardForm.order === "number"
+                    ? Math.max(0, Math.min(cardForm.order, maxPositions - 1))
+                    : maxPositions - 1;
+                return (
+                  <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div>
+                      <span className="block text-xs font-bold text-[#002147]">
+                        Card Order / Display Position
+                      </span>
+                      <span className="block text-[10px] text-slate-600">
+                        Set exactly where this card appears (#1 = first card, #{maxPositions} = last).
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        aria-label="Card Display Position"
+                        value={currentOrderIdx}
+                        onChange={(e) =>
+                          setCardForm({ ...cardForm, order: Number(e.target.value) })
+                        }
+                        className="px-3 py-1.5 border border-indigo-200 rounded-lg bg-white text-[#002147] font-bold text-xs focus:outline-hidden focus:ring-2 focus:ring-[#002147] cursor-pointer"
+                      >
+                        {Array.from({ length: maxPositions }).map((_, posIdx) => (
+                          <option key={posIdx} value={posIdx}>
+                            Position #{posIdx + 1}
+                            {posIdx === 0
+                              ? " (First)"
+                              : posIdx === maxPositions - 1
+                              ? " (Last)"
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        min={1}
+                        max={maxPositions}
+                        value={currentOrderIdx + 1}
+                        onChange={(e) => {
+                          const parsed = parseInt(e.target.value, 10);
+                          if (!Number.isNaN(parsed)) {
+                            const clampedIdx = Math.max(
+                              0,
+                              Math.min(parsed - 1, maxPositions - 1)
+                            );
+                            setCardForm({ ...cardForm, order: clampedIdx });
+                          }
+                        }}
+                        title="Type position number"
+                        className="w-16 px-2.5 py-1.5 border border-indigo-200 rounded-lg bg-white text-[#002147] font-bold text-xs text-center focus:outline-hidden focus:ring-2 focus:ring-[#002147]"
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+
               {activeKey === "student_testimonials" ? (
                 <>
                   {/* Testimonial Type Toggle */}
@@ -2190,11 +2674,12 @@ export default function HomepageSectionsCMSPage() {
                     />
                   </div>
 
-                  {/* Single-Page Details Editor for Why Choose Us, Clinical Training, Admission Steps & Student Life */}
+                  {/* Single-Page Details Editor for Why Choose Us, Clinical Training, Admission Steps, Student Life & News Updates */}
                   {(activeKey === "why_choose_us" ||
                     activeKey === "clinical_training" ||
                     activeKey === "admission_process" ||
-                    activeKey === "student_life") && (
+                    activeKey === "student_life" ||
+                    activeKey === "news_updates") && (
                     <div className="space-y-3 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/90">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-[#002147] flex items-center gap-1.5">
@@ -2203,7 +2688,8 @@ export default function HomepageSectionsCMSPage() {
                         </span>
                         {(activeKey === "why_choose_us" ||
                           activeKey === "clinical_training" ||
-                          activeKey === "admission_process") && (
+                          activeKey === "admission_process" ||
+                          activeKey === "news_updates") && (
                           <button
                             type="button"
                             onClick={() => {
@@ -2215,6 +2701,8 @@ export default function HomepageSectionsCMSPage() {
                                   ? "/clinical-training/"
                                   : activeKey === "admission_process"
                                   ? "/admission-process/"
+                                  : activeKey === "news_updates"
+                                  ? "/news-updates/"
                                   : "/why-rare-education/";
                               setCardForm((prev) => ({
                                 ...prev,
@@ -2231,7 +2719,8 @@ export default function HomepageSectionsCMSPage() {
 
                       {(activeKey === "why_choose_us" ||
                         activeKey === "clinical_training" ||
-                        activeKey === "admission_process") && (
+                        activeKey === "admission_process" ||
+                        activeKey === "news_updates") && (
                         <div className="space-y-1">
                           <label className="text-[11px] font-semibold text-slate-700">
                             Single Page URL Slug (auto-created if left blank):
@@ -2246,6 +2735,8 @@ export default function HomepageSectionsCMSPage() {
                                   ? "/clinical-training/"
                                   : activeKey === "admission_process"
                                   ? "/admission-process/"
+                                  : activeKey === "news_updates"
+                                  ? "/news-updates/"
                                   : "/why-rare-education/";
                               setCardForm((prev) => ({
                                 ...prev,
@@ -2260,6 +2751,8 @@ export default function HomepageSectionsCMSPage() {
                                 ? "e.g. from-admission-to-licensure"
                                 : activeKey === "admission_process"
                                 ? "e.g. step-1-apply-online"
+                                : activeKey === "news_updates"
+                                ? "e.g. direct-government-mbbs-admissions-2026-27"
                                 : "e.g. official-contractor-uzbek-universities"
                             }
                             className="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white text-slate-900 font-mono text-[11px]"
@@ -2271,6 +2764,8 @@ export default function HomepageSectionsCMSPage() {
                                 ? "/clinical-training/"
                                 : activeKey === "admission_process"
                                 ? "/admission-process/"
+                                : activeKey === "news_updates"
+                                ? "/news-updates/"
                                 : "/why-rare-education/"}
                               {cardForm.slug
                                 ? slugifyPromiseText(cardForm.slug)
@@ -2278,6 +2773,8 @@ export default function HomepageSectionsCMSPage() {
                                 ? resolveClinicalSlug(cardForm)
                                 : activeKey === "admission_process"
                                 ? resolveAdmissionStepSlug(cardForm)
+                                : activeKey === "news_updates"
+                                ? resolveNewsUpdateSlug(cardForm)
                                 : resolveWhyChooseSlug(cardForm)}
                             </span>
                           </p>
@@ -2331,11 +2828,82 @@ export default function HomepageSectionsCMSPage() {
                           className="w-full px-3 py-2 border border-blue-200 rounded-xl bg-white text-slate-900 text-xs"
                         />
                       </div>
+
+                      {activeKey === "news_updates" && (
+                        <div className="space-y-2 pt-2 border-t border-blue-200/70">
+                          <div className="flex items-center justify-between gap-2">
+                            <label className="text-[11px] font-semibold text-slate-700">
+                              Hero Key Stats Boxes (up to 3 metric cards on detail page):
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCardForm((prev) => ({
+                                  ...prev,
+                                  detailStats: [
+                                    ...(prev.detailStats || []),
+                                    { value: "", label: "" },
+                                  ],
+                                }))
+                              }
+                              className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-[#002147] hover:bg-blue-100 cursor-pointer"
+                            >
+                              + Add Stat Box
+                            </button>
+                          </div>
+
+                          {(cardForm.detailStats || []).length === 0 ? (
+                            <p className="text-[10px] text-slate-500 italic">
+                              No stat boxes configured for this update. Click &ldquo;+ Add Stat Box&rdquo; to display metric cards in the hero section.
+                            </p>
+                          ) : (
+                            <div className="space-y-2">
+                              {(cardForm.detailStats || []).map((stat, statIdx) => (
+                                <div key={statIdx} className="grid grid-cols-12 gap-2 items-center">
+                                  <input
+                                    type="text"
+                                    value={stat.value || ""}
+                                    onChange={(e) => {
+                                      const nextStats = [...(cardForm.detailStats || [])];
+                                      nextStats[statIdx] = { ...nextStats[statIdx], value: e.target.value };
+                                      setCardForm({ ...cardForm, detailStats: nextStats });
+                                    }}
+                                    placeholder="e.g. 48–72 Hrs"
+                                    className="col-span-5 px-2.5 py-1.5 border border-blue-200 rounded-lg bg-white text-slate-900 text-xs font-semibold"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={stat.label || ""}
+                                    onChange={(e) => {
+                                      const nextStats = [...(cardForm.detailStats || [])];
+                                      nextStats[statIdx] = { ...nextStats[statIdx], label: e.target.value };
+                                      setCardForm({ ...cardForm, detailStats: nextStats });
+                                    }}
+                                    placeholder="e.g. Offer Letter Turnaround"
+                                    className="col-span-6 px-2.5 py-1.5 border border-blue-200 rounded-lg bg-white text-slate-900 text-xs"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextStats = (cardForm.detailStats || []).filter((_, i) => i !== statIdx);
+                                      setCardForm({ ...cardForm, detailStats: nextStats });
+                                    }}
+                                    className="col-span-1 p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg flex items-center justify-center cursor-pointer"
+                                    title="Remove Stat"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {/* Extra news metadata if in news tab */}
-                  {activeKey === "latest_news" && (
+                  {(activeKey === "latest_news" || activeKey === "news_updates") && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
                       <div className="space-y-1">
                         <label className="font-semibold text-slate-700">Date Display:</label>

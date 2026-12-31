@@ -44,12 +44,23 @@ export interface IHomeSectionPageMeta {
   ctaDescription?: string;
 }
 
+export interface INewsUpdatesPageMeta {
+  highlightsHeading?: string;
+  backLinkLabel?: string;
+  relatedHeading?: string;
+  sidebarBadge?: string;
+  sidebarTitle?: string;
+  sidebarDescription?: string;
+  sidebarCtaLabel?: string;
+  sidebarCtaHref?: string;
+}
+
 export interface IHomeSection extends Document {
   sectionKey: string;
   sectionTitle: string;
   linkText?: string;
   linkHref?: string;
-  pageMeta?: IHomeSectionPageMeta;
+  pageMeta?: IHomeSectionPageMeta & INewsUpdatesPageMeta;
   items: IHomeSectionItem[];
   order: number;
   isActive: boolean;
