@@ -25,7 +25,7 @@ import {
   AUTO_REPLY_PLACEHOLDERS,
   DEFAULT_LEAD_AUTO_REPLY,
   type LeadAutoReplyConfig,
-} from "@/lib/email/leadAutoReplyMailer";
+} from "@/lib/email/leadAutoReplyDefaults";
 
 type SmtpMode = "gmail_app_password" | "custom_smtp" | "https_api";
 type HttpsEmailProvider = "google_apps_script" | "brevo_api" | "resend_api";
