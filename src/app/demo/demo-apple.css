@@ -1,0 +1,458 @@
+/* ==========================================================================
+   /demo ISOLATED APPLE COLOR PALETTE
+   Strictly maps existing colors to the 4 Apple palette colors on /demo only,
+   without adding any new backgrounds behind text or modifying main site (/):
+   - Off-White : #FAF9F6 (maps existing #F5F5F7 & dark sections)
+   - White     : #FFFFFF (preserves existing white sections/cards)
+   - Blue CTA  : #0071E3 (maps existing CTA/button colors; hover #005BB5)
+   - Black     : #000000 (headings & primary text)
+   - Gray      : #808080 (muted text, metadata & subtle borders)
+   ========================================================================== */
+
+.demo-apple-theme {
+  background-color: #FAF9F6 !important;
+  color: #000000 !important;
+}
+
+/* 1. MAP EXISTING SECTION BACKGROUNDS ACCORDING TO ORIGINAL STRUCTURE */
+.demo-apple-theme section.bg-\[\#F5F5F7\],
+.demo-apple-theme section#destinations,
+.demo-apple-theme section#rare-impact-stats {
+  background-color: #FAF9F6 !important;
+  background-image: none !important;
+  color: #000000 !important;
+  border-color: rgba(128, 128, 128, 0.22) !important;
+}
+
+.demo-apple-theme section.bg-\[\#FFFFFF\],
+.demo-apple-theme section.bg-white {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: #000000 !important;
+  border-color: rgba(128, 128, 128, 0.22) !important;
+}
+
+/* Dark navy boxes/cards (CourseSearch box, SplitBanner panel, DirectorMessage panel, Destination cards) -> White */
+.demo-apple-theme section:not(:first-child) .bg-\[\#002147\]:not(button):not(a),
+.demo-apple-theme section:not(:first-child) .bg-\[\#00152e\]:not(button):not(a),
+.demo-apple-theme section:not(:first-child) .bg-\[\#001733\]:not(button):not(a),
+.demo-apple-theme section:not(:first-child) .bg-\[\#001124\]:not(button):not(a),
+.demo-apple-theme #destinations .bg-\[\#002147\]\/98 {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: #000000 !important;
+  border-color: rgba(128, 128, 128, 0.24) !important;
+}
+
+/* Destination card image bottom fade matches white card */
+.demo-apple-theme #destinations .from-\[\#002147\] {
+  background: linear-gradient(to top, #FFFFFF 0%, transparent 100%) !important;
+}
+
+.demo-apple-theme #destinations .shadow-\[\#002147\]\/50,
+.demo-apple-theme #destinations .shadow-\[\#002147\]\/60 {
+  --tw-shadow-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+.demo-apple-theme #destinations a.bg-white\/10 {
+  background-color: #FAF9F6 !important;
+  border-color: rgba(128, 128, 128, 0.24) !important;
+}
+
+.demo-apple-theme #destinations a.bg-white\/10:hover {
+  border-color: #0071E3 !important;
+}
+
+/* Hero full-bleed photo section keeps black canvas & neutral black scrim over photo */
+.demo-apple-theme > section:first-child {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+.demo-apple-theme > section:first-child > div[style*="linear-gradient"] {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.84) 0%,
+    rgba(0, 0, 0, 0.52) 32%,
+    rgba(0, 0, 0, 0.14) 55%,
+    transparent 70%
+  ) !important;
+}
+
+/* Top Floating Nav & Logo Bar (replaces existing #002147 nav bars cleanly with #FAF9F6 glass) */
+.demo-apple-theme > section:first-child > div.relative.z-30.flex.items-center.justify-between a.bg-\[\#002147\],
+.demo-apple-theme > section:first-child > div.relative.z-30.flex.items-center.justify-between ul.bg-\[\#002147\],
+.demo-apple-theme > section:first-child > div.relative.z-30.flex.items-center.justify-between div.bg-\[\#002147\],
+.demo-apple-theme #menu-dropdown > div.relative.z-30.flex.items-center.justify-between a.bg-\[\#002147\],
+.demo-apple-theme #menu-dropdown > div.relative.z-30.flex.items-center.justify-between ul.bg-\[\#002147\],
+.demo-apple-theme #menu-dropdown > div.relative.z-30.flex.items-center.justify-between div.bg-\[\#002147\],
+.demo-apple-theme #search-dropdown > div.relative.z-30.flex.items-center.justify-between a.bg-\[\#002147\],
+.demo-apple-theme #search-dropdown > div.relative.z-30.flex.items-center.justify-between ul.bg-\[\#002147\],
+.demo-apple-theme #search-dropdown > div.relative.z-30.flex.items-center.justify-between div.bg-\[\#002147\] {
+  background-color: rgba(250, 249, 246, 0.94) !important;
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(128, 128, 128, 0.28) !important;
+  color: #000000 !important;
+}
+
+.demo-apple-theme > section:first-child > div.relative.z-30.flex.items-center.justify-between a.bg-\[\#002147\] img,
+.demo-apple-theme #menu-dropdown a.bg-\[\#002147\] img,
+.demo-apple-theme #search-dropdown a.bg-\[\#002147\] img {
+  filter: none !important;
+}
+
+.demo-apple-theme .nav-header-pill-item,
+.demo-apple-theme .nav-header-pill-item span,
+.demo-apple-theme .nav-header-pill-item svg {
+  color: #000000 !important;
+}
+
+.demo-apple-theme .nav-header-pill-item:hover,
+.demo-apple-theme .nav-header-pill-item:hover span,
+.demo-apple-theme .nav-header-pill-item:hover svg {
+  color: #0071E3 !important;
+}
+
+/* Fullscreen Search & Menu Overlays -> #FAF9F6 */
+.demo-apple-theme #menu-dropdown,
+.demo-apple-theme #search-dropdown {
+  background-color: #FAF9F6 !important;
+  color: #000000 !important;
+}
+
+.demo-apple-theme #menu-dropdown > .bg-black\/50,
+.demo-apple-theme #search-dropdown > .bg-black\/50 {
+  display: none !important;
+}
+
+.demo-apple-theme #menu-dropdown *,
+.demo-apple-theme #search-dropdown * {
+  border-color: rgba(128, 128, 128, 0.22);
+}
+
+.demo-apple-theme #menu-dropdown h2,
+.demo-apple-theme #menu-dropdown h3,
+.demo-apple-theme #menu-dropdown h4,
+.demo-apple-theme #menu-dropdown button,
+.demo-apple-theme #menu-dropdown a:not(.bg-\[\#0071E3\]),
+.demo-apple-theme #search-dropdown h2,
+.demo-apple-theme #search-dropdown h3,
+.demo-apple-theme #search-dropdown a:not(.bg-\[\#0071E3\]) {
+  color: #000000 !important;
+}
+
+.demo-apple-theme #menu-dropdown p,
+.demo-apple-theme #search-dropdown p {
+  color: #808080 !important;
+}
+
+/* Hero text over photograph */
+.demo-apple-theme > section:first-child h1 {
+  color: #FFFFFF !important;
+}
+
+.demo-apple-theme > section:first-child p.body-dm-sans {
+  color: #FAF9F6 !important;
+}
+
+/* 2. ZERO BACKGROUND BEHIND ANY TEXT / BADGE / EYEBROW LABELS */
+.demo-apple-theme > section:first-child span.bg-\[\#f5c32c\],
+.demo-apple-theme span.bg-\[\#ffdf00\],
+.demo-apple-theme span.bg-\[\#002147\],
+.demo-apple-theme span.bg-\[\#002147\]\/90,
+.demo-apple-theme span.bg-\[\#00c0f3\],
+.demo-apple-theme span.bg-blue-50,
+.demo-apple-theme span.bg-emerald-50,
+.demo-apple-theme span.bg-amber-50,
+.demo-apple-theme span.bg-slate-100,
+.demo-apple-theme span.bg-white,
+.demo-apple-theme span.bg-black\/60,
+.demo-apple-theme span[class*="bg-amber-"],
+.demo-apple-theme span[class*="bg-cyan-"],
+.demo-apple-theme span[class*="bg-sky-"],
+.demo-apple-theme span[class*="bg-purple-"],
+.demo-apple-theme span[class*="bg-emerald-"],
+.demo-apple-theme div.inline-flex.rounded-full[class*="bg-"],
+.demo-apple-theme span.inline-flex.rounded-full[class*="bg-"]:not(.w-2):not(.w-2\.5):not(.w-1\.5) {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Labels sitting directly over photos keep crisp white text shadow without any box bg */
+.demo-apple-theme > section:first-child span.bg-\[\#f5c32c\],
+.demo-apple-theme span.bg-\[\#ffdf00\],
+.demo-apple-theme span.bg-black\/60,
+.demo-apple-theme #destinations .z-10 > span {
+  color: #FFFFFF !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.92);
+}
+
+/* Static labels on light surfaces use clean #0071E3 or #808080 text with no bg box */
+.demo-apple-theme span.bg-\[\#002147\],
+.demo-apple-theme #partner-university-logos div.inline-flex.rounded-full {
+  color: #0071E3 !important;
+}
+
+.demo-apple-theme section:not(:first-child) span.rounded-full[class*="bg-"]:not(.w-2):not(.w-2\.5):not(.w-1\.5),
+.demo-apple-theme section:not(:first-child) span.rounded-xl[class*="bg-"] {
+  color: #808080 !important;
+}
+
+/* FAQ Header Controls (Expand All button & Questions pill) + Eyebrow -> #0071E3 */
+.demo-apple-theme #faqs .text-\[\#ff532b\] {
+  color: #0071E3 !important;
+}
+
+.demo-apple-theme #faqs .shrink-0 > button,
+.demo-apple-theme #faqs .shrink-0 > span {
+  background-color: #0071E3 !important;
+  border: 1px solid #0071E3 !important;
+  color: #FFFFFF !important;
+  padding: 0.5rem 0.875rem !important;
+}
+
+.demo-apple-theme #faqs .shrink-0 > button:hover {
+  background-color: #005BB5 !important;
+  border-color: #005BB5 !important;
+  color: #FFFFFF !important;
+}
+
+/* 3. BUTTON BACKGROUNDS -> APPLE BLUE #0071E3 (ONLY ON EXISTING BUTTONS) */
+.demo-apple-theme a.bg-\[\#00c0f3\],
+.demo-apple-theme button.bg-\[\#00c0f3\],
+.demo-apple-theme a.bg-\[\#002147\]:not([href="/"]),
+.demo-apple-theme button.bg-\[\#002147\],
+.demo-apple-theme button.bg-\[\#00152e\],
+.demo-apple-theme a.bg-\[\#00152e\],
+.demo-apple-theme button.bg-slate-900,
+.demo-apple-theme a.bg-slate-900,
+.demo-apple-theme button.bg-blue-600,
+.demo-apple-theme button.bg-blue-50,
+.demo-apple-theme div.bg-blue-600,
+.demo-apple-theme button[type="submit"],
+.demo-apple-theme a.bg-\[\#25D366\].inline-flex,
+.demo-apple-theme a[class*="bg-[#00c0f3]"],
+.demo-apple-theme button[class*="bg-[#00c0f3]"] {
+  background-color: #0071E3 !important;
+  color: #FFFFFF !important;
+  border-color: #0071E3 !important;
+}
+
+.demo-apple-theme a.bg-\[\#00c0f3\] *,
+.demo-apple-theme button.bg-\[\#00c0f3\] *,
+.demo-apple-theme a.bg-\[\#002147\]:not([href="/"]) *,
+.demo-apple-theme button.bg-\[\#002147\] *,
+.demo-apple-theme button.bg-\[\#00152e\] *,
+.demo-apple-theme a.bg-\[\#00152e\] *,
+.demo-apple-theme button.bg-slate-900 *,
+.demo-apple-theme button.bg-blue-600 *,
+.demo-apple-theme button.bg-blue-50 *,
+.demo-apple-theme div.bg-blue-600 *,
+.demo-apple-theme button[type="submit"] *,
+.demo-apple-theme button[type="submit"] svg {
+  color: #FFFFFF !important;
+}
+
+.demo-apple-theme a.bg-\[\#00c0f3\]:hover,
+.demo-apple-theme button.bg-\[\#00c0f3\]:hover,
+.demo-apple-theme a.bg-\[\#002147\]:not([href="/"]):hover,
+.demo-apple-theme button.bg-\[\#002147\]:hover,
+.demo-apple-theme button.bg-\[\#00152e\]:hover,
+.demo-apple-theme a.bg-\[\#00152e\]:hover,
+.demo-apple-theme button.bg-slate-900:hover,
+.demo-apple-theme button.bg-blue-50:hover,
+.demo-apple-theme button[type="submit"]:hover {
+  background-color: #005BB5 !important;
+  border-color: #005BB5 !important;
+  color: #FFFFFF !important;
+}
+
+/* Prev / secondary circular arrow buttons */
+.demo-apple-theme button.rounded-full.border-slate-300,
+.demo-apple-theme button.rounded-full.border-slate-200,
+.demo-apple-theme #destinations button.rounded-full.bg-white\/10 {
+  background-color: #FAF9F6 !important;
+  border-color: rgba(128, 128, 128, 0.38) !important;
+  color: #000000 !important;
+}
+
+.demo-apple-theme button.rounded-full.border-slate-300:hover,
+.demo-apple-theme button.rounded-full.border-slate-200:hover,
+.demo-apple-theme #destinations button.rounded-full.bg-white\/10:hover {
+  background-color: #0071E3 !important;
+  border-color: #0071E3 !important;
+  color: #FFFFFF !important;
+}
+
+.demo-apple-theme button.rounded-full.border-slate-300:hover svg,
+.demo-apple-theme button.rounded-full.border-slate-200:hover svg,
+.demo-apple-theme #destinations button.rounded-full.bg-white\/10:hover svg {
+  color: #FFFFFF !important;
+}
+
+/* 4. EXISTING SURFACES & BORDERS */
+.demo-apple-theme .bg-\[\#EAF9FF\] {
+  background-color: #FAF9F6 !important;
+}
+
+.demo-apple-theme #rare-impact-stats .rounded-xl.border {
+  background-color: #FFFFFF !important;
+  border-color: rgba(128, 128, 128, 0.22) !important;
+}
+
+.demo-apple-theme #rare-impact-stats .w-10.h-10.rounded-lg {
+  background-color: #FAF9F6 !important;
+  border-color: rgba(128, 128, 128, 0.22) !important;
+}
+
+.demo-apple-theme #rare-impact-stats .w-10.h-10.rounded-lg svg {
+  color: #0071E3 !important;
+}
+
+.demo-apple-theme #rare-impact-stats .font-tiempos {
+  color: #000000 !important;
+}
+
+.demo-apple-theme #rare-impact-stats span.text-\[\#ffdf00\] {
+  color: #0071E3 !important;
+}
+
+.demo-apple-theme #rare-impact-stats p {
+  color: #808080 !important;
+}
+
+.demo-apple-theme [class*="border-slate-"],
+.demo-apple-theme [class*="border-sky-"],
+.demo-apple-theme [class*="border-blue-"],
+.demo-apple-theme [class*="border-emerald-"],
+.demo-apple-theme [class*="border-amber-"] {
+  border-color: rgba(128, 128, 128, 0.24) !important;
+}
+
+/* 5. ALL TYPOGRAPHY -> BLACK #000000 & GRAY #808080 */
+.demo-apple-theme section:not(:first-child) h1,
+.demo-apple-theme section:not(:first-child) h2,
+.demo-apple-theme section:not(:first-child) h3,
+.demo-apple-theme section:not(:first-child) h4,
+.demo-apple-theme section:not(:first-child) .heading-tiempos-h2,
+.demo-apple-theme section:not(:first-child) .heading-tiempos-h2-dark,
+.demo-apple-theme section:not(:first-child) .heading-tiempos-card {
+  color: #000000 !important;
+}
+
+.demo-apple-theme section:not(:first-child) .text-slate-900,
+.demo-apple-theme section:not(:first-child) .text-slate-950,
+.demo-apple-theme section:not(:first-child) .text-slate-800,
+.demo-apple-theme section:not(:first-child) .text-\[\#002147\],
+.demo-apple-theme section:not(:first-child) .text-\[\#1e3e8a\],
+.demo-apple-theme section:not(:first-child) .body-dm-sans-dark,
+.demo-apple-theme section:not(:first-child) label,
+.demo-apple-theme #destinations span.text-slate-100 {
+  color: #000000 !important;
+}
+
+.demo-apple-theme section:not(:first-child) p:not(.text-white),
+.demo-apple-theme section:not(:first-child) .body-dm-sans,
+.demo-apple-theme section:not(:first-child) .text-slate-700,
+.demo-apple-theme section:not(:first-child) .text-slate-600,
+.demo-apple-theme section:not(:first-child) .text-slate-500,
+.demo-apple-theme section:not(:first-child) .text-slate-400,
+.demo-apple-theme section:not(:first-child) .text-slate-300,
+.demo-apple-theme section:not(:first-child) .text-slate-200,
+.demo-apple-theme section:not(:first-child) .text-blue-700,
+.demo-apple-theme section:not(:first-child) .text-emerald-700,
+.demo-apple-theme section:not(:first-child) .text-indigo-700,
+.demo-apple-theme section:not(:first-child) .text-amber-700,
+.demo-apple-theme section:not(:first-child) .text-purple-700,
+.demo-apple-theme section:not(:first-child) .text-teal-700 {
+  color: #808080 !important;
+}
+
+/* Accents (eyebrows, section links, View universities) -> Apple Blue #0071E3 */
+.demo-apple-theme #director-message span.text-amber-400,
+.demo-apple-theme #director-message p.text-amber-300,
+.demo-apple-theme #destinations span.text-\[\#00c0f3\],
+.demo-apple-theme #destinations span.text-\[\#38bdf8\],
+.demo-apple-theme #destinations .nav-link-dm-sans span {
+  color: #0071E3 !important;
+}
+
+.demo-apple-theme section:not(:first-child) h2 a,
+.demo-apple-theme section:not(:first-child) h3 a,
+.demo-apple-theme section:not(:first-child) h4 a {
+  color: #000000 !important;
+}
+
+.demo-apple-theme section:not(:first-child) h2 a:hover,
+.demo-apple-theme section:not(:first-child) h3 a:hover,
+.demo-apple-theme section:not(:first-child) h4 a:hover {
+  color: #0071E3 !important;
+}
+
+.demo-apple-theme .nav-link-dm-sans,
+.demo-apple-theme .nav-link-dm-sans span,
+.demo-apple-theme .nav-link-dm-sans svg,
+.demo-apple-theme section:not(:first-child) a[class*="text-"]:not(.bg-\[\#0071E3\]):not(.bg-\[\#00c0f3\]):not(h2 a):not(h3 a):not(h4 a) {
+  color: #0071E3 !important;
+}
+
+/* Replace other accent dots (orange, emerald, cyan) strictly with Apple Blue #0071E3 */
+.demo-apple-theme span.bg-\[\#00c0f3\].rounded-full.w-2,
+.demo-apple-theme span.bg-\[\#00c0f3\].rounded-full.w-2\.5,
+.demo-apple-theme span.bg-\[\#ff532b\].rounded-full,
+.demo-apple-theme span.bg-emerald-500.rounded-full,
+.demo-apple-theme span.bg-blue-600.rounded-full {
+  background-color: #0071E3 !important;
+}
+
+/* Inactive carousel dots -> neutral #808080 tint */
+.demo-apple-theme button.bg-slate-300 {
+  background-color: rgba(128, 128, 128, 0.35) !important;
+}
+
+/* Inputs */
+.demo-apple-theme input,
+.demo-apple-theme select,
+.demo-apple-theme textarea {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  border: 1px solid rgba(128, 128, 128, 0.35) !important;
+}
+
+.demo-apple-theme input::placeholder,
+.demo-apple-theme textarea::placeholder {
+  color: #808080 !important;
+}
+
+.demo-apple-theme input:focus,
+.demo-apple-theme select:focus,
+.demo-apple-theme textarea:focus {
+  border-color: #0071E3 !important;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16) !important;
+}
+
+/* Floating Bottom-Left Button -> Apple Blue #0071E3 */
+.demo-apple-theme .whatsapp-glow-pulse {
+  background-color: #0071E3 !important;
+  border-color: #FAF9F6 !important;
+  animation: none !important;
+  box-shadow: 0 10px 28px rgba(0, 113, 227, 0.32) !important;
+}
+
+.demo-apple-theme .whatsapp-glow-pulse:hover {
+  background-color: #005BB5 !important;
+}
+
+.demo-apple-theme .whatsapp-glow-pulse + div {
+  background-color: #000000 !important;
+  color: #FAF9F6 !important;
+}
+
+.demo-apple-theme .whatsapp-glow-pulse span.bg-emerald-300,
+.demo-apple-theme .fixed.bottom-6.left-6 > span.bg-\[\#25D366\],
+.demo-apple-theme .fixed.bottom-6.left-6 > span.bg-\[\#25D366\]\/30 {
+  background-color: #0071E3 !important;
+}
