@@ -411,7 +411,7 @@ export default function PurchasesPage() {
                     <td className="py-3.5 px-4 text-right">
                       <button
                         onClick={() => setViewingPurchase(p)}
-                        className="px-2.5 py-1 bg-slate-100 hover:bg-[#002147] hover:text-white text-slate-800 rounded-lg text-[11px] font-bold transition-colors inline-flex items-center space-x-1 cursor-pointer"
+                        className="px-2.5 py-1 bg-slate-100 hover:bg-[#0071E3] hover:text-white text-slate-800 rounded-lg text-[11px] font-bold transition-colors inline-flex items-center space-x-1 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>View</span>

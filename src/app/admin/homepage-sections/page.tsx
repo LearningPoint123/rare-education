@@ -699,7 +699,7 @@ export default function HomepageSectionsCMSPage() {
             type="button"
             onClick={handleSaveCurrentSection}
             disabled={saving}
-            className="inline-flex items-center space-x-2 px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center space-x-2 px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin text-[#ffdf00]" />
@@ -762,7 +762,7 @@ export default function HomepageSectionsCMSPage() {
           type="button"
           onClick={() => scrollTabs("left")}
           aria-label="Scroll sections left"
-          className="shrink-0 w-9 h-9 rounded-xl bg-white hover:bg-[#002147] text-slate-700 hover:text-white border border-slate-200 shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
+          className="shrink-0 w-9 h-9 rounded-xl bg-white hover:bg-[#0071E3] text-slate-700 hover:text-white border border-slate-200 shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -780,7 +780,7 @@ export default function HomepageSectionsCMSPage() {
                 onClick={() => setActiveKey(tab.key)}
                 className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   isActive
-                    ? "bg-[#002147] text-white shadow-xs"
+                    ? "bg-[#0071E3] text-white shadow-xs"
                     : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/80"
                 }`}
               >
@@ -802,7 +802,7 @@ export default function HomepageSectionsCMSPage() {
           type="button"
           onClick={() => scrollTabs("right")}
           aria-label="Scroll sections right"
-          className="shrink-0 w-9 h-9 rounded-xl bg-white hover:bg-[#002147] text-slate-700 hover:text-white border border-slate-200 shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
+          className="shrink-0 w-9 h-9 rounded-xl bg-white hover:bg-[#0071E3] text-slate-700 hover:text-white border border-slate-200 shadow-xs flex items-center justify-center transition-all cursor-pointer active:scale-95"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -821,7 +821,7 @@ export default function HomepageSectionsCMSPage() {
           <p className="text-xs text-slate-500">Click below to load default content for this section.</p>
           <button
             onClick={fetchSections}
-            className="px-4 py-2 bg-[#002147] text-white text-xs font-semibold rounded-xl"
+            className="px-4 py-2 bg-[#0071E3] text-white text-xs font-semibold rounded-xl"
           >
             Reload Content
           </button>
@@ -1587,7 +1587,7 @@ export default function HomepageSectionsCMSPage() {
                               setEditingSyncedUni(uni);
                               setUniModalOpen(true);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-[#002147] hover:bg-[#0c396d] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Edit2 className="w-3 h-3" />
                             <span>Edit University</span>
@@ -1626,7 +1626,7 @@ export default function HomepageSectionsCMSPage() {
                     onClick={() => setViewMode("list")}
                     className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       viewMode === "list"
-                        ? "bg-[#002147] text-white shadow-xs"
+                        ? "bg-[#0071E3] text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                     title="Switch to List View"
@@ -1639,7 +1639,7 @@ export default function HomepageSectionsCMSPage() {
                     onClick={() => setViewMode("grid")}
                     className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       viewMode === "grid"
-                        ? "bg-[#002147] text-white shadow-xs"
+                        ? "bg-[#0071E3] text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900"
                     }`}
                     title="Switch to Grid View"
@@ -1697,7 +1697,7 @@ export default function HomepageSectionsCMSPage() {
                     onClick={() => setAdminFilter(tab.key as any)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       adminFilter === tab.key
-                        ? "bg-[#002147] text-white shadow-xs"
+                        ? "bg-[#0071E3] text-white shadow-xs"
                         : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
                     }`}
                   >
@@ -1755,7 +1755,7 @@ export default function HomepageSectionsCMSPage() {
                                     aria-label={`Set position for card ${idx + 1}`}
                                     value={idx + 1}
                                     onChange={(e) => setCardPosition(idx, Number(e.target.value))}
-                                    className="px-2 py-1 rounded-lg bg-[#002147] text-white font-bold text-[11px] cursor-pointer focus:outline-hidden shadow-xs"
+                                    className="px-2 py-1 rounded-lg bg-[#0071E3] text-white font-bold text-[11px] cursor-pointer focus:outline-hidden shadow-xs"
                                     title="Select card position"
                                   >
                                     {currentSection.items.map((_, posIdx) => (
@@ -1942,7 +1942,7 @@ export default function HomepageSectionsCMSPage() {
                           value={idx + 1}
                           onChange={(e) => setCardPosition(idx, Number(e.target.value))}
                           title="Choose card position"
-                          className="absolute top-2 right-2 z-20 px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-[#002147] backdrop-blur-xs text-white text-[11px] font-bold cursor-pointer border border-white/20 shadow-xs focus:outline-hidden"
+                          className="absolute top-2 right-2 z-20 px-2 py-1 rounded-lg bg-slate-900/90 hover:bg-[#0071E3] backdrop-blur-xs text-white text-[11px] font-bold cursor-pointer border border-white/20 shadow-xs focus:outline-hidden"
                         >
                           {currentSection.items.map((_, posIdx) => (
                             <option key={posIdx} value={posIdx + 1}>
@@ -2467,7 +2467,7 @@ export default function HomepageSectionsCMSPage() {
                         placeholder="https://... or /uploads/..."
                         className="min-w-0 flex-1 w-full px-3 py-2 border border-slate-200 rounded-xl bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#002147] text-xs font-mono"
                       />
-                      <label className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold cursor-pointer transition-colors shrink-0 shadow-2xs">
+                      <label className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold cursor-pointer transition-colors shrink-0 shadow-2xs">
                         {uploadingImage ? (
                           <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
@@ -2606,7 +2606,7 @@ export default function HomepageSectionsCMSPage() {
                         <p className="text-xs font-semibold text-slate-700">Select or upload an image file</p>
                         <p className="text-[10px] text-slate-400 mt-0.5">Upload a high-quality picture for this slider card</p>
                         <div className="mt-3">
-                          <label className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold cursor-pointer transition-colors shadow-xs">
+                          <label className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold cursor-pointer transition-colors shadow-xs">
                             {uploadingImage ? (
                               <>
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2941,7 +2941,7 @@ export default function HomepageSectionsCMSPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 sm:py-2 bg-[#002147] hover:bg-[#0c396d] text-white rounded-xl font-bold shadow-xs cursor-pointer text-center"
+                  className="px-5 py-2.5 sm:py-2 bg-[#0071E3] hover:bg-[#005bb8] text-white rounded-xl font-bold shadow-xs cursor-pointer text-center"
                 >
                   Apply Card
                 </button>

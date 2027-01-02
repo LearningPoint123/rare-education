@@ -210,7 +210,7 @@ export default function ComplaintNotificationsPage() {
               type="button"
               disabled={markingAll}
               onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               <CheckCheck className="w-4 h-4 text-[#ffdf00]" />
               <span>{markingAll ? "Marking..." : "Mark All Read"}</span>
@@ -434,7 +434,7 @@ export default function ComplaintNotificationsPage() {
                     <button
                       type="button"
                       onClick={() => handleOpenComplaint(item)}
-                      className="px-3.5 py-1.5 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                      className="px-3.5 py-1.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold cursor-pointer inline-flex items-center gap-1"
                     >
                       <span>Open Complaint</span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#ffdf00]" />

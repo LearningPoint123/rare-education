@@ -481,6 +481,338 @@ h3.heading-tiempos-card-white,
   color: #ffffff !important;
 }
 
+/* ========================================================================= */
+/* ADMIN FULL DARK THEME (admin-theme-dark) - CLEAN GLOBAL DARK PALETTE     */
+/* ========================================================================= */
+.admin-font-clear.admin-theme-dark {
+  color: #e2e8f0;
+  color-scheme: dark;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-white,
+.admin-font-clear.admin-theme-dark main .bg-white\/95,
+.admin-font-clear.admin-theme-dark main .bg-white\/90,
+.admin-font-clear.admin-theme-dark main .bg-white\/85,
+.admin-font-clear.admin-theme-dark main .bg-white\/80,
+.admin-font-clear.admin-theme-dark main .bg-\[\#FFFFFF\],
+.admin-font-clear.admin-theme-dark main .bg-\[\#ffffff\] {
+  background-color: #111318 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-slate-50,
+.admin-font-clear.admin-theme-dark main .bg-slate-50\/50,
+.admin-font-clear.admin-theme-dark main .bg-slate-50\/60,
+.admin-font-clear.admin-theme-dark main .bg-slate-50\/70,
+.admin-font-clear.admin-theme-dark main .bg-slate-50\/80,
+.admin-font-clear.admin-theme-dark main .bg-slate-50\/90,
+.admin-font-clear.admin-theme-dark main .bg-\[\#f8fafc\],
+.admin-font-clear.admin-theme-dark main .bg-\[\#f8fbff\],
+.admin-font-clear.admin-theme-dark main .bg-\[\#fbfbfd\],
+.admin-font-clear.admin-theme-dark main .bg-\[\#f5f5f7\],
+.admin-font-clear.admin-theme-dark main .bg-\[\#f1f5f9\],
+.admin-font-clear.admin-theme-dark main .bg-\[\#f3f6fc\],
+.admin-font-clear.admin-theme-dark main .bg-gray-50 {
+  background-color: #181b22 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-slate-100,
+.admin-font-clear.admin-theme-dark main .bg-slate-100\/80,
+.admin-font-clear.admin-theme-dark main .bg-slate-100\/90,
+.admin-font-clear.admin-theme-dark main .bg-slate-200,
+.admin-font-clear.admin-theme-dark main .bg-slate-200\/80,
+.admin-font-clear.admin-theme-dark main .bg-gray-100 {
+  background-color: #1f2430 !important;
+}
+
+/* Any light gradient cards/headers across admin pages */
+.admin-font-clear.admin-theme-dark main [class*="bg-gradient-to-"][class*="to-white"]:not(.admin-hero-banner):not(.admin-kpi-card):not(.admin-deadlines-banner),
+.admin-font-clear.admin-theme-dark main [class*="bg-gradient-to-"][class*="via-white"]:not(.admin-hero-banner):not(.admin-kpi-card):not(.admin-deadlines-banner),
+.admin-font-clear.admin-theme-dark main [class*="bg-gradient-to-"][class*="to-slate-50"]:not(.admin-hero-banner):not(.admin-kpi-card):not(.admin-deadlines-banner),
+.admin-font-clear.admin-theme-dark main [class*="bg-gradient-to-"][class*="from-slate-100"]:not(.admin-hero-banner):not(.admin-kpi-card):not(.admin-deadlines-banner) {
+  background-image: none !important;
+  background-color: #151821 !important;
+  border-color: #27272a !important;
+}
+
+/* Funnel Step Cards & Progress Tracks in Dark Theme */
+.admin-font-clear.admin-theme-dark main .admin-funnel-card:not(.admin-funnel-card-active) {
+  background-color: #161922 !important;
+  border-color: #27272a !important;
+}
+
+.admin-font-clear.admin-theme-dark main .admin-funnel-card:not(.admin-funnel-card-active):hover {
+  background-color: #1d2230 !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .admin-funnel-track {
+  background-color: #27272a !important;
+}
+
+/* Operational Intake Deadlines Banner in Dark Theme */
+.admin-font-clear.admin-theme-dark main .admin-deadlines-banner {
+  background: linear-gradient(95deg, #1b1710 0%, #141720 48%, #111318 100%) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
+/* Keep solid bright-yellow pills readable in Dark Theme */
+.admin-font-clear.admin-theme-dark main .bg-\[\#ffdf00\],
+.admin-font-clear.admin-theme-dark main .bg-\[\#ffdf00\] *,
+.admin-font-clear.admin-theme-dark main .bg-amber-400,
+.admin-font-clear.admin-theme-dark main .bg-amber-400 * {
+  color: #09090b !important;
+}
+
+.admin-font-clear.admin-theme-dark main .border-slate-100,
+.admin-font-clear.admin-theme-dark main .border-slate-200,
+.admin-font-clear.admin-theme-dark main .border-slate-200\/70,
+.admin-font-clear.admin-theme-dark main .border-slate-200\/80,
+.admin-font-clear.admin-theme-dark main .border-slate-200\/90,
+.admin-font-clear.admin-theme-dark main .border-gray-200,
+.admin-font-clear.admin-theme-dark main .border-white {
+  border-color: #27272a !important;
+}
+
+.admin-font-clear.admin-theme-dark main [class*="divide-slate-"] > :not(:first-child) {
+  border-color: #27272a !important;
+}
+
+/* Dashboard Hero Banner in Dark Theme */
+.admin-font-clear.admin-theme-dark main .admin-hero-banner {
+  background: linear-gradient(110deg, #0d1424 0%, #101d35 55%, #13284a 100%) !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .admin-hero-plane {
+  background-color: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  color: #38bdf8 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .admin-hero-blend-x {
+  background: linear-gradient(to right, #13284a, rgba(19, 40, 74, 0.45), transparent) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .admin-hero-blend-y {
+  background: linear-gradient(to top, rgba(19, 40, 74, 0.8), transparent) !important;
+}
+
+/* Dashboard KPI Cards in Dark Theme */
+.admin-font-clear.admin-theme-dark main .admin-kpi-card {
+  background: linear-gradient(145deg, #111318 0%, #161a24 100%) !important;
+  border-color: #27272a !important;
+}
+
+.admin-font-clear.admin-theme-dark main .admin-kpi-card:hover {
+  border-color: #3f3f46 !important;
+}
+
+/* Dark Theme Typography Hierarchy */
+.admin-font-clear.admin-theme-dark main h1:not([class*="text-"]),
+.admin-font-clear.admin-theme-dark main h2:not([class*="text-"]),
+.admin-font-clear.admin-theme-dark main h3:not([class*="text-"]),
+.admin-font-clear.admin-theme-dark main h4:not([class*="text-"]),
+.admin-font-clear.admin-theme-dark main .text-black,
+.admin-font-clear.admin-theme-dark main .text-slate-900,
+.admin-font-clear.admin-theme-dark main .text-slate-950,
+.admin-font-clear.admin-theme-dark main .kpi-val,
+.admin-font-clear.admin-theme-dark main td .cell-title {
+  color: #f8fafc !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-slate-800 {
+  color: #e2e8f0 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-slate-700,
+.admin-font-clear.admin-theme-dark main td {
+  color: #cbd5e1 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-slate-600,
+.admin-font-clear.admin-theme-dark main .text-slate-500,
+.admin-font-clear.admin-theme-dark main th,
+.admin-font-clear.admin-theme-dark main label:not(.label-dm-sans):not([class*="text-white"]),
+.admin-font-clear.admin-theme-dark main .form-label {
+  color: #94a3b8 !important;
+}
+
+/* Keep solid primary dark/colored buttons crisp in Dark Theme */
+.admin-font-clear.admin-theme-dark main button.bg-slate-900,
+.admin-font-clear.admin-theme-dark main a.bg-slate-900,
+.admin-font-clear.admin-theme-dark main button.bg-\[\#0071E3\],
+.admin-font-clear.admin-theme-dark main a.bg-\[\#0071E3\],
+.admin-font-clear.admin-theme-dark main label.bg-\[\#0071E3\] {
+  background-color: #0071E3 !important;
+  color: #ffffff !important;
+}
+
+.admin-font-clear.admin-theme-dark main button.bg-\[\#0071E3\]:hover,
+.admin-font-clear.admin-theme-dark main a.bg-\[\#0071E3\]:hover,
+.admin-font-clear.admin-theme-dark main label.bg-\[\#0071E3\]:hover,
+.admin-font-clear.admin-theme-dark main button.hover\:bg-\[\#005bb8\]:hover,
+.admin-font-clear.admin-theme-dark main a.hover\:bg-\[\#005bb8\]:hover {
+  background-color: #005bb8 !important;
+  color: #ffffff !important;
+}
+
+.admin-font-clear.admin-theme-dark main button.bg-\[\#002147\],
+.admin-font-clear.admin-theme-dark main a.bg-\[\#002147\] {
+  background-color: #0071E3 !important;
+  color: #ffffff !important;
+}
+
+/* Dark Theme Form Inputs */
+.admin-font-clear.admin-theme-dark main input,
+.admin-font-clear.admin-theme-dark main select,
+.admin-font-clear.admin-theme-dark main textarea {
+  background-color: #18181b !important;
+  color: #f8fafc !important;
+  border-color: #27272a !important;
+}
+
+.admin-font-clear.admin-theme-dark main input::placeholder,
+.admin-font-clear.admin-theme-dark main textarea::placeholder {
+  color: #71717a !important;
+}
+
+/* Dark Theme Soft Tinted Icon Chips & Badges */
+.admin-font-clear.admin-theme-dark main .bg-indigo-50,
+.admin-font-clear.admin-theme-dark main .bg-indigo-50\/70,
+.admin-font-clear.admin-theme-dark main .bg-indigo-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-indigo-100\/80 {
+  background-color: rgba(99, 102, 241, 0.14) !important;
+  border-color: rgba(99, 102, 241, 0.28) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-emerald-50,
+.admin-font-clear.admin-theme-dark main .bg-emerald-50\/70,
+.admin-font-clear.admin-theme-dark main .bg-emerald-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-emerald-100\/80 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-sky-50,
+.admin-font-clear.admin-theme-dark main .bg-sky-100\/80,
+.admin-font-clear.admin-theme-dark main .bg-blue-50,
+.admin-font-clear.admin-theme-dark main .bg-blue-50\/70,
+.admin-font-clear.admin-theme-dark main .bg-blue-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-blue-100\/80 {
+  background-color: rgba(14, 165, 233, 0.14) !important;
+  border-color: rgba(14, 165, 233, 0.28) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-rose-50,
+.admin-font-clear.admin-theme-dark main .bg-rose-100\/80 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(244, 63, 94, 0.28) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-amber-50,
+.admin-font-clear.admin-theme-dark main .bg-amber-50\/70,
+.admin-font-clear.admin-theme-dark main .bg-amber-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-amber-100,
+.admin-font-clear.admin-theme-dark main .bg-amber-100\/80,
+.admin-font-clear.admin-theme-dark main .bg-amber-100\/90 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-violet-50,
+.admin-font-clear.admin-theme-dark main .bg-violet-100\/80,
+.admin-font-clear.admin-theme-dark main .bg-purple-50,
+.admin-font-clear.admin-theme-dark main .bg-purple-50\/70,
+.admin-font-clear.admin-theme-dark main .bg-purple-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-purple-100\/80 {
+  background-color: rgba(139, 92, 246, 0.14) !important;
+  border-color: rgba(139, 92, 246, 0.28) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-cyan-50,
+.admin-font-clear.admin-theme-dark main .bg-cyan-100\/80,
+.admin-font-clear.admin-theme-dark main .bg-teal-50,
+.admin-font-clear.admin-theme-dark main .bg-teal-50\/70,
+.admin-font-clear.admin-theme-dark main .bg-teal-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-teal-100\/80 {
+  background-color: rgba(20, 184, 166, 0.14) !important;
+  border-color: rgba(20, 184, 166, 0.28) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-indigo-600,
+.admin-font-clear.admin-theme-dark main .text-indigo-700 {
+  color: #818cf8 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-emerald-600,
+.admin-font-clear.admin-theme-dark main .text-emerald-700 {
+  color: #34d399 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-sky-600,
+.admin-font-clear.admin-theme-dark main .text-sky-700,
+.admin-font-clear.admin-theme-dark main .text-blue-600,
+.admin-font-clear.admin-theme-dark main .text-blue-700 {
+  color: #38bdf8 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-rose-600,
+.admin-font-clear.admin-theme-dark main .text-rose-700 {
+  color: #fb7185 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-amber-600,
+.admin-font-clear.admin-theme-dark main .text-amber-700,
+.admin-font-clear.admin-theme-dark main .text-amber-800 {
+  color: #fbbf24 !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-cyan-600,
+.admin-font-clear.admin-theme-dark main .text-cyan-700,
+.admin-font-clear.admin-theme-dark main .text-teal-600,
+.admin-font-clear.admin-theme-dark main .text-teal-700 {
+  color: #2dd4bf !important;
+}
+
+.admin-font-clear.admin-theme-dark main .hover\:bg-slate-50:hover,
+.admin-font-clear.admin-theme-dark main .hover\:bg-slate-50\/80:hover,
+.admin-font-clear.admin-theme-dark main .hover\:bg-slate-100:hover,
+.admin-font-clear.admin-theme-dark main .hover\:bg-slate-100\/80:hover,
+.admin-font-clear.admin-theme-dark main tbody tr:hover {
+  background-color: #1c202a !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-blue-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-blue-100\/80 {
+  background-color: rgba(37, 99, 235, 0.16) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-amber-50\/85 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-purple-50\/85,
+.admin-font-clear.admin-theme-dark main .bg-purple-100\/80 {
+  background-color: rgba(147, 51, 234, 0.16) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-indigo-50\/85 {
+  background-color: rgba(99, 102, 241, 0.16) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-emerald-50\/85 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .bg-teal-50\/85 {
+  background-color: rgba(20, 184, 166, 0.16) !important;
+}
+
+.admin-font-clear.admin-theme-dark main .text-violet-600,
+.admin-font-clear.admin-theme-dark main .text-purple-700 {
+  color: #a78bfa !important;
+}
+
 /* User Logo Height Rule: sm screen (min-width: 40rem) height 60px */
 @media (min-width: 40rem) {
   .sm\:h-\[100px\] {

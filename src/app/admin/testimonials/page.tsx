@@ -619,7 +619,7 @@ export default function AdminTestimonialsPage() {
 
           <button
             onClick={() => openCreateModal()}
-            className="px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold transition-all shadow-md hover:shadow-lg flex items-center space-x-2 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-md hover:shadow-lg flex items-center space-x-2 cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#ffdf00]" />
             <span>Add Testimonial</span>
@@ -702,7 +702,7 @@ export default function AdminTestimonialsPage() {
                 onClick={() => setActiveTab("student")}
                 className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === "student"
-                    ? "bg-[#002147] text-white shadow-xs"
+                    ? "bg-[#0071E3] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -718,7 +718,7 @@ export default function AdminTestimonialsPage() {
                 onClick={() => setActiveTab("agent")}
                 className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                   activeTab === "agent"
-                    ? "bg-[#002147] text-white shadow-xs"
+                    ? "bg-[#0071E3] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -737,7 +737,7 @@ export default function AdminTestimonialsPage() {
             <button
               onClick={() => setFilterType("all")}
               className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
-                filterType === "all" ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+                filterType === "all" ? "bg-[#0071E3] text-white" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
               }`}
             >
               All ({currentList.length})
@@ -808,7 +808,7 @@ export default function AdminTestimonialsPage() {
           </p>
           <button
             onClick={() => openCreateModal()}
-            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold hover:bg-[#001733] transition-colors cursor-pointer"
+            className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold hover:bg-[#005bb8] transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#ffdf00]" />
             <span>Add Testimonial</span>
@@ -1329,7 +1329,7 @@ export default function AdminTestimonialsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold transition-all shadow-md flex items-center justify-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-md flex items-center justify-center space-x-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {saving ? (
                     <>

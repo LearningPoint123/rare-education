@@ -783,7 +783,7 @@ export default function AdminFeeStructuresPage() {
             <button
               type="button"
               onClick={openCreateBuilder}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Build Year-Wise Fee Structure</span>
@@ -806,7 +806,7 @@ export default function AdminFeeStructuresPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                   activeTab === tab.id
-                    ? "bg-[#002147] text-white shadow-xs"
+                    ? "bg-[#0071E3] text-white shadow-xs"
                     : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -835,7 +835,7 @@ export default function AdminFeeStructuresPage() {
                 <button
                   type="button"
                   onClick={openCreateBuilder}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002147] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0071E3] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create First Fee Structure</span>
@@ -853,7 +853,7 @@ export default function AdminFeeStructuresPage() {
                         onClick={() => setCountryFilter(c)}
                         className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                           countryFilter === c
-                            ? "bg-[#002147] text-white"
+                            ? "bg-[#0071E3] text-white"
                             : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
                         }`}
                       >
@@ -933,7 +933,7 @@ export default function AdminFeeStructuresPage() {
                             <button
                               type="button"
                               onClick={() => openEditBuilder(doc, 0)}
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold cursor-pointer"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                               <span>Edit Structure</span>
@@ -995,7 +995,7 @@ export default function AdminFeeStructuresPage() {
                                 }
                                 className={`rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                                   isOpen
-                                    ? "bg-[#002147] text-white border-[#002147] shadow-sm"
+                                    ? "bg-[#0071E3] text-white border-[#0071E3] shadow-sm"
                                     : "bg-slate-50 hover:bg-blue-50/70 text-slate-800 border-slate-200 hover:border-blue-300"
                                 }`}
                               >
@@ -1228,7 +1228,7 @@ export default function AdminFeeStructuresPage() {
               </div>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold cursor-pointer"
               >
                 {editingSessionId ? "Save Session Changes" : "Create Session"}
               </button>
@@ -1376,7 +1376,7 @@ export default function AdminFeeStructuresPage() {
               </label>
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs font-bold cursor-pointer"
+                className="w-full py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold cursor-pointer"
               >
                 {editingCompId ? "Save Component Changes" : "Add Component"}
               </button>
@@ -1648,7 +1648,7 @@ export default function AdminFeeStructuresPage() {
                         onClick={() => setActiveYearIdx(idx)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                           activeYearIdx === idx
-                            ? "bg-[#002147] text-white"
+                            ? "bg-[#0071E3] text-white"
                             : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-100"
                         }`}
                       >
@@ -1826,7 +1826,7 @@ export default function AdminFeeStructuresPage() {
                 type="button"
                 disabled={saving}
                 onClick={handleSaveStructure}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 <span>{editingId ? "Save New Version" : "Publish Fee Structure"}</span>

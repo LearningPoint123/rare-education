@@ -590,7 +590,7 @@ export default function NotificationsPage() {
             }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               tab === "all"
-                ? "bg-[#002147] text-white shadow-xs"
+                ? "bg-[#0071E3] text-white shadow-xs"
                 : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
             }`}
           >
@@ -630,7 +630,7 @@ export default function NotificationsPage() {
             }}
             className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
               tab === "read"
-                ? "bg-[#002147] text-white shadow-xs"
+                ? "bg-[#0071E3] text-white shadow-xs"
                 : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
             }`}
           >
@@ -836,7 +836,7 @@ export default function NotificationsPage() {
                                 router.push(item.link!);
                               }
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#002147] hover:bg-[#0c396d] text-white transition-colors shadow-2xs"
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold bg-[#0071E3] hover:bg-[#005bb8] text-white transition-colors shadow-2xs"
                           >
                             <UserCheck className="w-3.5 h-3.5 text-[#ffdf00]" />
                             <span>
@@ -993,7 +993,7 @@ export default function NotificationsPage() {
                       onClick={() => goToPage(item)}
                       className={`min-w-[30px] h-8 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                         item === safePage
-                          ? "bg-[#002147] text-white shadow-2xs"
+                          ? "bg-[#0071E3] text-white shadow-2xs"
                           : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
                       }`}
                     >

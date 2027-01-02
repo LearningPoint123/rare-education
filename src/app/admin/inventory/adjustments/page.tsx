@@ -227,7 +227,7 @@ export default function StockAdjustmentsPage() {
               onClick={() => setFilterType(t)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer ${
                 filterType === t
-                  ? "bg-[#002147] text-white"
+                  ? "bg-[#0071E3] text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >

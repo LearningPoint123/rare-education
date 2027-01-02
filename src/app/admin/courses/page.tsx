@@ -245,7 +245,7 @@ export default function AdminCoursesPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-extrabold text-xs shadow-md transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-extrabold text-xs shadow-md transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#ffdf00]" />
             <span>Add Academic Program</span>
@@ -310,7 +310,7 @@ export default function AdminCoursesPage() {
               onClick={() => setLevelFilter(lvl)}
               className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer transition-colors ${
                 levelFilter === lvl
-                  ? "bg-[#002147] text-white"
+                  ? "bg-[#0071E3] text-white"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
@@ -583,7 +583,7 @@ export default function AdminCoursesPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-extrabold shadow-md transition-all cursor-pointer flex items-center space-x-2 disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-extrabold shadow-md transition-all cursor-pointer flex items-center space-x-2 disabled:opacity-50"
                 >
                   {saving ? (
                     <>

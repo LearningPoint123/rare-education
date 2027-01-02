@@ -212,7 +212,7 @@ export default function InvoiceSettingsPage() {
           type="button"
           onClick={handleSubmit}
           disabled={saving}
-          className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 bg-[#002147] text-white rounded-xl text-xs font-bold hover:bg-[#002147]/90 transition-all shadow-xs cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center justify-center space-x-2 px-5 py-2.5 bg-[#0071E3] text-white rounded-xl text-xs font-bold hover:bg-[#005bb8] transition-all shadow-xs cursor-pointer disabled:opacity-50"
         >
           {saving ? (
             <span>Saving changes...</span>
@@ -340,7 +340,7 @@ export default function InvoiceSettingsPage() {
                   type="button"
                   onClick={() => signatureInputRef.current?.click()}
                   disabled={uploadingField === "signaturePath"}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#002147] hover:bg-[#0c396d] text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#0071E3] hover:bg-[#005bb8] text-white rounded-lg text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   <Upload className="w-3.5 h-3.5 text-amber-300" />
                   <span>
@@ -790,7 +790,7 @@ export default function InvoiceSettingsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center space-x-2 px-6 py-3 bg-[#002147] text-white rounded-xl text-xs font-bold hover:bg-[#002147]/90 transition-all shadow-md cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center space-x-2 px-6 py-3 bg-[#0071E3] text-white rounded-xl text-xs font-bold hover:bg-[#005bb8] transition-all shadow-md cursor-pointer disabled:opacity-50"
           >
             {saving ? (
               <span>Saving changes...</span>

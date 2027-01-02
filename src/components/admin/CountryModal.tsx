@@ -425,7 +425,7 @@ export default function CountryModal({
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="px-3 py-1.5 rounded-lg bg-[#002147] text-white text-xs font-bold cursor-pointer hover:bg-[#003366] transition-colors inline-flex items-center space-x-1.5">
+                      <label className="px-3 py-1.5 rounded-lg bg-[#0071E3] text-white text-xs font-bold cursor-pointer hover:bg-[#005bb8] transition-colors inline-flex items-center space-x-1.5">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{uploadingImage ? "Uploading..." : "Change Image"}</span>
                         <input
@@ -528,7 +528,7 @@ export default function CountryModal({
             <button
               type="submit"
               disabled={loading || uploadingImage}
-              className="inline-flex items-center space-x-1.5 px-6 py-2.5 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center space-x-1.5 px-6 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
             >
               {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{initialData?._id ? "Update Country Destination" : "Save New Country"}</span>

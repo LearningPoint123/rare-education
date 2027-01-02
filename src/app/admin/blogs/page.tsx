@@ -194,7 +194,7 @@ export default function AdminBlogsPage() {
 
           <Link
             href="/admin/blogs/editor"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-semibold transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Publish New Article</span>
@@ -231,7 +231,7 @@ export default function AdminBlogsPage() {
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer ${
                   selectedCategory === cat
-                    ? "bg-slate-900 text-white"
+                    ? "bg-[#0071E3] text-white"
                     : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70"
                 }`}
               >
@@ -363,7 +363,7 @@ export default function AdminBlogsPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             href={`/admin/blogs/editor?slug=${encodeURIComponent(b.slug)}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-medium"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-[11px] font-medium"
                           >
                             <Pencil className="w-3 h-3" />
                             <span>Edit &amp; SEO</span>

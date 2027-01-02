@@ -450,7 +450,7 @@ export default function AdminUniversityFeesPage() {
             <button
               type="button"
               onClick={() => setActiveTab("submit")}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs sm:text-sm font-semibold shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add University Fee Update</span>
@@ -506,7 +506,7 @@ export default function AdminUniversityFeesPage() {
                 onClick={() => setActiveTab(t.id)}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${
                   activeTab === t.id
-                    ? "bg-[#002147] text-white"
+                    ? "bg-[#0071E3] text-white"
                     : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -530,7 +530,7 @@ export default function AdminUniversityFeesPage() {
                       onClick={() => setStatusFilter(st)}
                       className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
                         statusFilter === st
-                          ? "bg-[#002147] text-white"
+                          ? "bg-[#0071E3] text-white"
                           : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                       }`}
                     >
@@ -552,7 +552,7 @@ export default function AdminUniversityFeesPage() {
                 <button
                   type="button"
                   onClick={loadData}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-[#0071E3] text-white text-xs font-semibold cursor-pointer"
                 >
                   Search
                 </button>
@@ -623,7 +623,7 @@ export default function AdminUniversityFeesPage() {
                               setDecisionRemarks("");
                               void markFeeNotificationsRead(r.requestId);
                             }}
-                            className="px-3 py-1.5 rounded-lg bg-[#002147] hover:bg-[#00316b] text-white text-[11px] font-semibold cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-[11px] font-semibold cursor-pointer"
                           >
                             {isSuperAdmin && r.status === "Pending Approval"
                               ? "Review & Decide"
@@ -658,7 +658,7 @@ export default function AdminUniversityFeesPage() {
                   type="button"
                   onClick={() => searchStudents()}
                   disabled={searchingStudents}
-                  className="px-3.5 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold cursor-pointer"
                 >
                   {searchingStudents ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                 </button>
@@ -908,7 +908,7 @@ export default function AdminUniversityFeesPage() {
                       type="button"
                       disabled={submitting}
                       onClick={() => handleSubmitFeeRequest(false)}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
                     >
                       {submitting ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -1103,7 +1103,7 @@ export default function AdminUniversityFeesPage() {
                       href={`/api/portal/files/${inspectReq.proofStorageKey}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0071E3] text-white font-semibold"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span>Open Full Receipt</span>

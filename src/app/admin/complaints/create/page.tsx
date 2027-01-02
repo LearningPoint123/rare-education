@@ -380,7 +380,7 @@ export default function RegisterComplaintPage() {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
               href={`/admin/complaints/${createdResult._id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold"
             >
               <span>View &amp; Manage Complaint</span>
               <ArrowRight className="w-4 h-4 text-[#ffdf00]" />
@@ -758,7 +758,7 @@ export default function RegisterComplaintPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer"
           >
             {submitting ? (
               <>

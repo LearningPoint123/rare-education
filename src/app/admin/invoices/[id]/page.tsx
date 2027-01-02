@@ -85,7 +85,7 @@ export default function InvoiceDetailPage({ params }: InvoiceViewProps) {
         <h2 className="text-lg font-bold text-black">Invoice Not Found</h2>
         <Link
           href="/admin/invoices"
-          className="inline-flex items-center space-x-1.5 px-4 py-2 bg-[#002147] text-white text-xs font-bold rounded-xl"
+          className="inline-flex items-center space-x-1.5 px-4 py-2 bg-[#0071E3] text-white text-xs font-bold rounded-xl"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Invoices Hub</span>
@@ -142,7 +142,7 @@ export default function InvoiceDetailPage({ params }: InvoiceViewProps) {
 
           <button
             onClick={handlePrint}
-            className="inline-flex items-center space-x-2 px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-extrabold shadow-md transition-all cursor-pointer"
+            className="inline-flex items-center space-x-2 px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-extrabold shadow-md transition-all cursor-pointer"
           >
             <Printer className="w-4 h-4 text-[#ffdf00]" />
             <span>Print / Download PDF</span>

@@ -284,7 +284,7 @@ export default function SuperAdminRegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50 mt-2"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50 mt-2"
             >
               {loading ? (
                 <>

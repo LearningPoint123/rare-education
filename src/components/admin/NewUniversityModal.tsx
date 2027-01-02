@@ -560,7 +560,7 @@ export default function NewUniversityModal({
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <label className="px-3 py-1.5 rounded-lg bg-[#002147] text-white text-xs font-bold cursor-pointer hover:bg-[#0c2e59] transition-colors inline-flex items-center space-x-1.5">
+                    <label className="px-3 py-1.5 rounded-lg bg-[#0071E3] text-white text-xs font-bold cursor-pointer hover:bg-[#005bb8] transition-colors inline-flex items-center space-x-1.5">
                       <Upload className="w-3.5 h-3.5" />
                       <span>{uploadingImage ? "Uploading..." : "Change Campus Image"}</span>
                       <input
@@ -654,7 +654,7 @@ export default function NewUniversityModal({
 
                 <div className="flex-1 min-w-0 space-y-2 w-full">
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="px-3 py-1.5 rounded-lg bg-[#002147] text-white text-xs font-bold cursor-pointer hover:bg-[#0c2e59] transition-colors inline-flex items-center space-x-1.5">
+                    <label className="px-3 py-1.5 rounded-lg bg-[#0071E3] text-white text-xs font-bold cursor-pointer hover:bg-[#005bb8] transition-colors inline-flex items-center space-x-1.5">
                       <Upload className="w-3.5 h-3.5" />
                       <span>
                         {uploadingLogo
@@ -859,7 +859,7 @@ export default function NewUniversityModal({
             <button
               type="submit"
               disabled={loading || uploadingImage}
-              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#0c2e59] text-white text-sm font-semibold shadow-md disabled:opacity-50 transition-all cursor-pointer"
+              className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-sm font-semibold shadow-md disabled:opacity-50 transition-all cursor-pointer"
             >
               {loading ? (
                 <>

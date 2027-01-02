@@ -1244,7 +1244,7 @@ export default function CreateInvoicePage() {
                 type="button"
                 disabled={saving}
                 onClick={() => handleSubmitInvoice("pending_approval")}
-                className="w-full py-2.5 px-4 bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-2.5 px-4 bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5 text-[#ffdf00]" />
                 <span>{saving ? "Submitting..." : "Submit for Super Admin Approval"}</span>
@@ -1405,7 +1405,7 @@ export default function CreateInvoicePage() {
                 <button
                   type="submit"
                   disabled={quickCustomerSaving}
-                  className="px-4 py-1.5 bg-[#002147] text-white text-xs font-bold rounded-lg hover:bg-[#0c396d]"
+                  className="px-4 py-1.5 bg-[#0071E3] text-white text-xs font-bold rounded-lg hover:bg-[#005bb8]"
                 >
                   {quickCustomerSaving ? "Saving..." : "Save & Select"}
                 </button>

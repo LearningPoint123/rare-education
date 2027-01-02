@@ -297,7 +297,7 @@ export default function AdminResourcesPage() {
           <button
             type="button"
             onClick={openAddModal}
-            className="px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>
@@ -323,7 +323,7 @@ export default function AdminResourcesPage() {
               onClick={() => setTab(t.key as ResourceTab)}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-all ${
                 active
-                  ? "bg-[#002147] text-white shadow-xs"
+                  ? "bg-[#0071E3] text-white shadow-xs"
                   : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -519,7 +519,7 @@ export default function AdminResourcesPage() {
                       onChange={(e) => setEventForm({ ...eventForm, imageUrl: e.target.value })}
                       className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
                     />
-                    <label className="px-3 py-2 rounded-xl bg-[#002147] text-white font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
+                    <label className="px-3 py-2 rounded-xl bg-[#0071E3] text-white font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
                       <Upload className="w-3.5 h-3.5" />
                       <span>{uploading ? "..." : "Upload"}</span>
                       <input
@@ -579,7 +579,7 @@ export default function AdminResourcesPage() {
                       onChange={(e) => setGalleryForm({ ...galleryForm, imageUrl: e.target.value })}
                       className="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900"
                     />
-                    <label className="px-3 py-2 rounded-xl bg-[#002147] text-white font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
+                    <label className="px-3 py-2 rounded-xl bg-[#0071E3] text-white font-bold inline-flex items-center gap-1 cursor-pointer shrink-0">
                       <Upload className="w-3.5 h-3.5" />
                       <span>{uploading ? "..." : "Upload"}</span>
                       <input
@@ -665,7 +665,7 @@ export default function AdminResourcesPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold cursor-pointer disabled:opacity-50"
                 >
                   {saving ? "Saving..." : "Save & Publish"}
                 </button>

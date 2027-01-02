@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Users,
@@ -14,6 +15,7 @@ import {
   MessageSquare,
   Trash2,
   ExternalLink,
+  ArrowRight,
   ArrowUpRight,
   RefreshCw,
   Download,
@@ -33,6 +35,9 @@ import {
   BookOpen,
   MessageSquareWarning,
   Inbox,
+  Plane,
+  Stamp,
+  Receipt,
 } from "lucide-react";
 import NewLeadModal from "@/components/admin/NewLeadModal";
 import ConvertLeadModal from "@/components/admin/ConvertLeadModal";
@@ -88,6 +93,8 @@ interface PortalOverview {
   unreadAlerts: number;
   complaintsTotal: number;
   complaintsOpen: number;
+  lettersTotal?: number;
+  invoicesTotal?: number;
 }
 
 const DESTINATION_QUOTAS = [
@@ -452,24 +459,26 @@ export default function AdminDashboardPage() {
       href: "/admin/universities",
       title: "Partner Universities",
       value: overview ? overview.universitiesTotal : "—",
-      pill: overview ? `${overview.countriesTotal} Countries` : "Loading",
-      pillCls: "bg-indigo-50 text-indigo-700 border-indigo-200/80",
+      pill: overview ? `${overview.countriesTotal} Countries` : "Active",
+      pillCls: "text-indigo-600",
       subtitle: "Active MBBS Destinations",
       actionText: "Manage",
-      iconBgCls: "bg-indigo-50 text-indigo-600 border-indigo-200/80 group-hover:bg-indigo-100",
-      hoverBorderCls: "hover:border-indigo-300",
+      cardCls: "bg-gradient-to-br from-white via-white to-indigo-50/90 border-indigo-200/75 hover:border-indigo-300",
+      iconBgCls: "bg-indigo-100/80 text-indigo-600 border-indigo-200/70 group-hover:bg-indigo-200/70",
+      waveColor: "#818cf8",
       Icon: Building2,
     },
     {
       href: "/admin/students",
       title: "Total Students",
       value: overview ? overview.studentsTotal : "—",
-      pill: "Enrolled Portal",
-      pillCls: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+      pill: "Enrolled",
+      pillCls: "text-emerald-600",
       subtitle: "Student Portal Accounts",
       actionText: "View Directory",
-      iconBgCls: "bg-emerald-50 text-emerald-600 border-emerald-200/80 group-hover:bg-emerald-100",
-      hoverBorderCls: "hover:border-emerald-300",
+      cardCls: "bg-gradient-to-br from-white via-white to-emerald-50/90 border-emerald-200/75 hover:border-emerald-300",
+      iconBgCls: "bg-emerald-100/80 text-emerald-600 border-emerald-200/70 group-hover:bg-emerald-200/70",
+      waveColor: "#34d399",
       Icon: GraduationCap,
     },
     {
@@ -477,39 +486,42 @@ export default function AdminDashboardPage() {
       title: "Total Employees",
       value: overview ? overview.employeesTotal : "—",
       pill: overview
-        ? `${overview.hrEmployeesTotal} Staff · ${overview.complaintStaffTotal} Support`
-        : "Loading",
-      pillCls: "bg-sky-50 text-sky-700 border-sky-200/80",
+        ? `${overview.hrEmployeesTotal}+${overview.complaintStaffTotal} Staff`
+        : "Staff",
+      pillCls: "text-sky-600",
       subtitle: "Team & Complaint Desk",
       actionText: "Manage Staff",
-      iconBgCls: "bg-sky-50 text-sky-600 border-sky-200/80 group-hover:bg-sky-100",
-      hoverBorderCls: "hover:border-sky-300",
+      cardCls: "bg-gradient-to-br from-white via-white to-sky-50/90 border-sky-200/75 hover:border-sky-300",
+      iconBgCls: "bg-sky-100/80 text-sky-600 border-sky-200/70 group-hover:bg-sky-200/70",
+      waveColor: "#38bdf8",
       Icon: Briefcase,
     },
     {
       href: "/admin#leads",
       title: "Student Enquiries",
       value: overview ? overview.enquiriesTotal : stats?.total || leads.length,
-      pill: stats ? `${stats.stages.newInquiry} New` : "Leads",
-      pillCls: "bg-blue-50 text-blue-700 border-blue-200/80",
+      pill: stats ? `+${stats.stages.newInquiry} New` : "Leads",
+      pillCls: "text-emerald-600",
       subtitle: overview
         ? `${overview.unreadAlerts} Unread Inquiry Alerts`
         : "Website & CRM Leads",
       actionText: "View Table",
-      iconBgCls: "bg-blue-50 text-blue-600 border-blue-200/80 group-hover:bg-blue-100",
-      hoverBorderCls: "hover:border-blue-300",
+      cardCls: "bg-gradient-to-br from-white via-white to-rose-50/90 border-rose-200/75 hover:border-rose-300",
+      iconBgCls: "bg-rose-100/80 text-rose-600 border-rose-200/70 group-hover:bg-rose-200/70",
+      waveColor: "#fb7185",
       Icon: Inbox,
     },
     {
       href: "/admin/blogs",
       title: "Blog Articles",
       value: overview ? overview.blogsTotal : "—",
-      pill: "Published Guides",
-      pillCls: "bg-amber-50 text-amber-700 border-amber-200/80",
+      pill: "Published",
+      pillCls: "text-amber-600",
       subtitle: "MBBS Guides & News",
       actionText: "Manage Blogs",
-      iconBgCls: "bg-amber-50 text-amber-600 border-amber-200/80 group-hover:bg-amber-100",
-      hoverBorderCls: "hover:border-amber-300",
+      cardCls: "bg-gradient-to-br from-white via-white to-amber-50/90 border-amber-200/75 hover:border-amber-300",
+      iconBgCls: "bg-amber-100/80 text-amber-600 border-amber-200/70 group-hover:bg-amber-200/70",
+      waveColor: "#fbbf24",
       Icon: BookOpen,
     },
     {
@@ -519,19 +531,46 @@ export default function AdminDashboardPage() {
       pill: overview ? `${overview.complaintsOpen} Open` : "Support",
       pillCls:
         overview && overview.complaintsOpen > 0
-          ? "bg-rose-50 text-rose-700 border-rose-200/80"
-          : "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+          ? "text-rose-600"
+          : "text-emerald-600",
       subtitle: "India & University Desk",
       actionText: "Open Desk",
+      cardCls:
+        overview && overview.complaintsOpen > 0
+          ? "bg-gradient-to-br from-white via-white to-rose-50/90 border-rose-200/75 hover:border-rose-300"
+          : "bg-gradient-to-br from-white via-white to-violet-50/90 border-violet-200/75 hover:border-violet-300",
       iconBgCls:
         overview && overview.complaintsOpen > 0
-          ? "bg-rose-50 text-rose-600 border-rose-200/80 group-hover:bg-rose-100"
-          : "bg-emerald-50 text-emerald-600 border-emerald-200/80 group-hover:bg-emerald-100",
-      hoverBorderCls:
-        overview && overview.complaintsOpen > 0
-          ? "hover:border-rose-300"
-          : "hover:border-emerald-300",
+          ? "bg-rose-100/80 text-rose-600 border-rose-200/70 group-hover:bg-rose-200/70"
+          : "bg-violet-100/80 text-violet-600 border-violet-200/70 group-hover:bg-violet-200/70",
+      waveColor: overview && overview.complaintsOpen > 0 ? "#fb7185" : "#a78bfa",
       Icon: MessageSquareWarning,
+    },
+    {
+      href: "/admin/reports",
+      title: "Official Letters",
+      value: overview?.lettersTotal !== undefined ? overview.lettersTotal : "—",
+      pill: "Offer / MOU",
+      pillCls: "text-cyan-700",
+      subtitle: "Issued Admission Letters",
+      actionText: "View History",
+      cardCls: "bg-gradient-to-br from-white via-white to-cyan-50/90 border-cyan-200/75 hover:border-cyan-300",
+      iconBgCls: "bg-cyan-100/80 text-cyan-600 border-cyan-200/70 group-hover:bg-cyan-200/70",
+      waveColor: "#22d3ee",
+      Icon: Stamp,
+    },
+    {
+      href: "/admin/invoices",
+      title: "Invoices & Billing",
+      value: overview?.invoicesTotal !== undefined ? overview.invoicesTotal : "—",
+      pill: "Receipts",
+      pillCls: "text-teal-700",
+      subtitle: "Generated Invoices",
+      actionText: "Open Billing",
+      cardCls: "bg-gradient-to-br from-white via-white to-teal-50/90 border-teal-200/75 hover:border-teal-300",
+      iconBgCls: "bg-teal-100/80 text-teal-600 border-teal-200/70 group-hover:bg-teal-200/70",
+      waveColor: "#2dd4bf",
+      Icon: Receipt,
     },
   ];
 
@@ -545,179 +584,235 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* 1. Minimal Executive Header */}
-      <div className="bg-gradient-to-br from-white via-white to-slate-50/90 rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200/80 text-[11px] font-medium text-slate-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+      {/* 1. Sky-Gradient Executive Operations Hero */}
+      <div className="admin-hero-banner relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#f3f8ff] via-[#e4f0ff] to-[#cfe4ff] border border-sky-200/80 p-5 sm:p-7 shadow-xs">
+        {/* Decorative Sky World Dots + Flight Trail + Doctor Portrait on Right */}
+        <div className="pointer-events-none select-none absolute inset-0 overflow-hidden">
+          <svg
+            viewBox="0 0 600 220"
+            className="hidden md:block absolute right-0 top-0 h-full w-[62%] text-sky-400/20"
+            fill="none"
+          >
+            <ellipse cx="380" cy="115" rx="185" ry="90" stroke="currentColor" strokeWidth="1" strokeDasharray="4 6" />
+            <ellipse cx="380" cy="115" rx="125" ry="58" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5" />
+            <path d="M120 140 Q 260 40 390 70" stroke="#38bdf8" strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="5 5" />
+            <circle cx="120" cy="140" r="3" fill="#0ea5e9" fillOpacity="0.45" />
+            <circle cx="390" cy="70" r="3" fill="#0ea5e9" fillOpacity="0.45" />
+          </svg>
+          <div className="admin-hero-plane hidden lg:flex items-center justify-center absolute right-52 xl:right-60 top-8 w-10 h-10 rounded-full bg-white/60 backdrop-blur-xs border border-white/80 text-sky-700/80 shadow-2xs rotate-12">
+            <Plane className="w-5 h-5" />
+          </div>
+          <div className="hidden lg:block absolute right-0 bottom-0 top-0 w-48 xl:w-56">
+            <Image
+              src="/images/admissions-counselor.webp"
+              alt="Rare Education Admissions Desk"
+              fill
+              sizes="224px"
+              className="object-cover object-top"
+            />
+            <div className="admin-hero-blend-x absolute inset-0 bg-gradient-to-r from-[#cfe4ff] via-[#cfe4ff]/35 to-transparent" />
+            <div className="admin-hero-blend-y absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#cfe4ff]/70 to-transparent" />
+          </div>
+        </div>
+
+        <div className="relative z-10 flex flex-col gap-5">
+          {/* Top Bar: Session Badge + Action Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-white/95 backdrop-blur-xs border border-white text-[11px] font-medium text-slate-600 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>Executive Operations Center</span>
               <span className="text-slate-300">•</span>
               <span className="font-semibold text-slate-800">Session: Fall 2026–2027</span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+            {/* Quick Header Actions */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0 lg:mr-48 xl:mr-56">
+              <button
+                onClick={fetchLeads}
+                disabled={loading}
+                title="Refresh CRM Data"
+                className="p-2 bg-white/90 hover:bg-white text-slate-600 hover:text-slate-900 rounded-xl transition-colors border border-white shadow-2xs cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${loading ? "animate-spin text-slate-900" : ""}`}
+                />
+              </button>
+
+              {/* Compact Clear Cache Control */}
+              <div className="relative" ref={cacheMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setCacheMenuOpen((v) => !v)}
+                  disabled={!!clearingCache}
+                  title="Clear Next.js & Browser Cache"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/90 hover:bg-white text-slate-700 text-xs font-medium transition-colors border border-white shadow-2xs cursor-pointer"
+                >
+                  {clearingCache ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                  ) : (
+                    <Zap className="w-3.5 h-3.5 text-emerald-600" />
+                  )}
+                  <span>Clear Cache</span>
+                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${cacheMenuOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {cacheMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white text-slate-800 shadow-lg border border-slate-200 py-1.5 z-40">
+                    <div className="px-3 py-1.5 border-b border-slate-100">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Quick Cache Purge
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleClearCache("all")}
+                      className="w-full text-left px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 hover:text-emerald-700 flex items-center justify-between cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <Zap className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Clear All Site Cache</span>
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
+                        Full
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleClearCache("cms")}
+                      className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-blue-500" />
+                      <span>Homepage, Banners &amp; FAQs</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleClearCache("universities")}
+                      className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Building2 className="w-3.5 h-3.5 text-indigo-500" />
+                      <span>Universities &amp; Countries</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleClearCache("resources")}
+                      className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <span>Blogs, Events &amp; Gallery</span>
+                    </button>
+                    <div className="my-1 border-t border-slate-100" />
+                    <button
+                      type="button"
+                      onClick={() => handleClearCache("browser")}
+                      className="w-full text-left px-3 py-2 text-xs text-slate-600 hover:bg-rose-50 hover:text-rose-700 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                      <span>Clear Browser &amp; Router Cache</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                onClick={exportCSV}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium shadow-xs transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-cyan-300" />
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 max-w-2xl">
+            <h1 className="text-xl sm:text-[26px] font-bold tracking-tight text-slate-900">
               Overseas Medical Admissions &amp; CRM Hub
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
               Direct student enrollment tracker, official university quota manager, and visa documentation pipeline across Uzbekistan, Mongolia &amp; the Philippines.
             </p>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-slate-600">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/70 text-emerald-700 border border-emerald-200/70">
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-medium text-slate-700">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-emerald-700 border border-emerald-200/80 shadow-2xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 <span>NMC (MCI) &amp; WHO Recognized</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50/70 text-sky-700 border border-sky-200/70">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-sky-700 border border-sky-200/80 shadow-2xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
                 <span>Direct University Quotas</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50/70 text-amber-700 border border-amber-200/70">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 text-amber-700 border border-amber-200/80 shadow-2xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                 <span>100% Indian Mess &amp; English Medium</span>
               </span>
             </div>
           </div>
-
-          {/* Quick Header Actions */}
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              onClick={fetchLeads}
-              disabled={loading}
-              title="Refresh CRM Data"
-              className="p-2 bg-white hover:bg-slate-50 text-slate-600 hover:text-slate-900 rounded-lg transition-colors border border-slate-200 cursor-pointer"
-            >
-              <RefreshCw
-                className={`w-4 h-4 ${loading ? "animate-spin text-slate-900" : ""}`}
-              />
-            </button>
-
-            {/* Compact Clear Cache Control */}
-            <div className="relative" ref={cacheMenuRef}>
-              <button
-                type="button"
-                onClick={() => setCacheMenuOpen((v) => !v)}
-                disabled={!!clearingCache}
-                title="Clear Next.js & Browser Cache"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors border border-slate-200 cursor-pointer"
-              >
-                {clearingCache ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
-                ) : (
-                  <Zap className="w-3.5 h-3.5 text-emerald-600" />
-                )}
-                <span>Clear Cache</span>
-                <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${cacheMenuOpen ? "rotate-180" : ""}`} />
-              </button>
-
-              {cacheMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-xl bg-white text-slate-800 shadow-lg border border-slate-200 py-1.5 z-40">
-                  <div className="px-3 py-1.5 border-b border-slate-100">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      Quick Cache Purge
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("all")}
-                    className="w-full text-left px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-50 hover:text-emerald-700 flex items-center justify-between cursor-pointer"
-                  >
-                    <span className="flex items-center gap-2">
-                      <Zap className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Clear All Site Cache</span>
-                    </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
-                      Full
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("cms")}
-                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5 text-blue-500" />
-                    <span>Homepage, Banners &amp; FAQs</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("universities")}
-                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                  >
-                    <Building2 className="w-3.5 h-3.5 text-indigo-500" />
-                    <span>Universities &amp; Countries</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("resources")}
-                    className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Blogs, Events &amp; Gallery</span>
-                  </button>
-                  <div className="my-1 border-t border-slate-100" />
-                  <button
-                    type="button"
-                    onClick={() => handleClearCache("browser")}
-                    className="w-full text-left px-3 py-2 text-xs text-slate-600 hover:bg-rose-50 hover:text-rose-700 flex items-center gap-2 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Clear Browser &amp; Router Cache</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={exportCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-slate-300" />
-              <span>Export CSV</span>
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* 2. Complete Portal Overview Cards (Modern SaaS Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* 2. Soft Pastel Wave Portal Overview Cards (4 per row: 4 + 4) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {overviewCards.map((card) => {
           const IconComponent = card.Icon;
           return (
             <Link
               key={card.title}
               href={card.href}
-              className={`bg-white p-5 rounded-2xl border border-slate-200/80 border-t-[3px] border-t-[#09090b] ${card.hoverBorderCls} hover:border-t-[#09090b] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between`}
+              className={`${card.cardCls} admin-kpi-card h-full relative overflow-hidden p-3.5 rounded-2xl border shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group flex flex-col justify-between`}
             >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-2 min-w-0">
-                    <span className="text-xs font-medium text-slate-500 block">
-                      {card.title}
+              {/* Soft Decorative Curve Wave (Positioned cleanly above bottom action row) */}
+              <svg
+                viewBox="0 0 180 76"
+                fill="none"
+                aria-hidden="true"
+                className="pointer-events-none select-none absolute bottom-5 right-0 w-32 h-14 opacity-50 group-hover:opacity-70 transition-opacity"
+              >
+                <defs>
+                  <linearGradient id={`wave-grad-${card.title.replace(/[^a-zA-Z0-9]+/g, "-")}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={card.waveColor} stopOpacity="0.28" />
+                    <stop offset="100%" stopColor={card.waveColor} stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M8 66 C 40 66, 54 34, 88 42 C 122 50, 138 14, 176 20 L176 74 L8 74 Z"
+                  fill={`url(#wave-grad-${card.title.replace(/[^a-zA-Z0-9]+/g, "-")})`}
+                />
+                <path
+                  d="M8 66 C 40 66, 54 34, 88 42 C 122 50, 138 14, 176 20"
+                  stroke={card.waveColor}
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+
+              <div className="relative z-10">
+                <div
+                  className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-colors ${card.iconBgCls}`}
+                >
+                  <IconComponent className="w-4 h-4" />
+                </div>
+
+                <div className="mt-2 space-y-0.5">
+                  <span className="text-[12px] font-medium text-slate-600 block truncate">
+                    {card.title}
+                  </span>
+                  <div className="flex items-baseline gap-2 flex-nowrap">
+                    <span className="text-[26px] font-bold text-slate-900 tracking-tight kpi-val tabular-nums leading-none">
+                      {card.value}
                     </span>
-                    <div className="flex flex-wrap items-baseline gap-2.5">
-                      <span className="text-3xl font-semibold text-slate-900 tracking-tight kpi-val tabular-nums leading-none">
-                        {card.value}
-                      </span>
-                      <span
-                        className={`text-[11px] font-medium px-2 py-0.5 rounded-full border tabular-nums ${card.pillCls}`}
-                      >
-                        {card.pill}
-                      </span>
-                    </div>
-                  </div>
-                  <div
-                    className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-colors ${card.iconBgCls}`}
-                  >
-                    <IconComponent className="w-5 h-5" />
+                    <span
+                      className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${card.pillCls}`}
+                    >
+                      ↑ {card.pill}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <span className="text-slate-500 font-medium">{card.subtitle}</span>
-                <span className="font-semibold text-slate-700 group-hover:text-slate-950 inline-flex items-center gap-1 transition-colors">
+              <div className="relative z-10 mt-2.5 flex items-center justify-between gap-2 text-[10.5px]">
+                <span className="text-slate-500 font-medium truncate">{card.subtitle}</span>
+                <span className="font-semibold text-slate-800 group-hover:text-slate-950 inline-flex items-center gap-0.5 shrink-0 whitespace-nowrap transition-colors">
                   <span>{card.actionText}</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </div>
             </Link>
@@ -726,83 +821,102 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* 3. 6-Stage Overseas MBBS Funnel Visualizer */}
-      <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+      <div className="bg-white/95 p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
-          <div>
-            <h2 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight">
-              Overseas MBBS Admissions Funnel
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Click any stage to filter student records below.
-            </p>
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-200/80 flex items-center justify-center shrink-0">
+              <Filter className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+                Overseas MBBS Admissions Funnel
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Click any stage to filter student records below.
+              </p>
+            </div>
           </div>
-          {selectedStage !== "All" && (
-            <button
-              onClick={() => {
-                setSelectedStage("All");
-                setLeadPage(1);
-              }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 self-start sm:self-auto cursor-pointer transition-colors"
-            >
-              <span>Reset Filter</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            {selectedStage !== "All" && (
+              <button
+                onClick={() => {
+                  setSelectedStage("All");
+                  setLeadPage(1);
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 cursor-pointer transition-colors"
+              >
+                <span>Reset Filter</span>
+              </button>
+            )}
+            <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-medium text-slate-600">
+              This Session
+            </span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {funnelStages.map((stage) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 lg:gap-2">
+          {funnelStages.map((stage, stageIdx) => {
             const isSelected = selectedStage === stage.key;
             const pct =
               leads.length > 0
                 ? Math.min(100, Math.round((stage.count / leads.length) * 100))
                 : 0;
             return (
-              <button
-                key={stage.key}
-                onClick={() => {
-                  setSelectedStage(isSelected ? "All" : stage.key);
-                  setLeadPage(1);
-                }}
-                className={`text-left p-4 rounded-xl border border-t-2 transition-all duration-200 cursor-pointer relative group ${
-                  isSelected
-                    ? stage.activeCardCls
-                    : "bg-slate-50/50 border-slate-200/80 border-t-[#09090b] hover:bg-white hover:border-slate-300 hover:border-t-[#09090b] hover:shadow-xs"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1 mb-2">
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border uppercase tracking-wider ${
-                      isSelected
-                        ? stage.stepBadgeCls
-                        : "bg-white text-slate-500 border-slate-200/80"
-                    }`}
-                  >
-                    Step {stage.step}
-                  </span>
-                  {isSelected && <Check className="w-3.5 h-3.5 text-slate-700" />}
-                </div>
+              <div key={stage.key} className="relative flex items-stretch">
+                <button
+                  onClick={() => {
+                    setSelectedStage(isSelected ? "All" : stage.key);
+                    setLeadPage(1);
+                  }}
+                  className={`admin-funnel-card w-full text-left p-4 rounded-xl border transition-all duration-200 cursor-pointer relative group flex flex-col justify-between ${
+                    isSelected
+                      ? `${stage.activeCardCls} admin-funnel-card-active`
+                      : "bg-[#f8fbff] border-slate-200/80 hover:bg-white hover:border-sky-300 hover:shadow-xs"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-1 mb-1.5">
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider ${
+                          isSelected
+                            ? stage.stepBadgeCls + " px-2 py-0.5 rounded-full border"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        Step {stage.step}
+                      </span>
+                      {isSelected && <Check className="w-3.5 h-3.5 text-slate-700" />}
+                    </div>
 
-                <p className="text-xs font-semibold text-slate-800 truncate">
-                  {stage.label}
-                </p>
+                    <p className="text-xs font-semibold text-slate-800 truncate">
+                      {stage.label}
+                    </p>
+                  </div>
 
-                <div className="mt-2.5 flex items-baseline justify-between">
-                  <span className="text-2xl font-semibold text-slate-900 kpi-val tabular-nums leading-none">
-                    {stage.count}
-                  </span>
-                  <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-                    {pct}%
-                  </span>
-                </div>
+                  <div>
+                    <div className="mt-3 flex items-baseline justify-between">
+                      <span className="text-2xl font-bold text-slate-900 kpi-val tabular-nums leading-none">
+                        {stage.count}
+                      </span>
+                      <span className="text-[11px] font-medium text-slate-500 tabular-nums">
+                        {pct}%
+                      </span>
+                    </div>
 
-                {/* Progress Mini Bar */}
-                <div className="w-full h-1.5 rounded-full mt-3 overflow-hidden bg-slate-200/80">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${stage.barCls}`}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </button>
+                    {/* Progress Mini Bar */}
+                    <div className="admin-funnel-track w-full h-1.5 rounded-full mt-2.5 overflow-hidden bg-slate-200/80">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${stage.barCls}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                </button>
+
+                {stageIdx < funnelStages.length - 1 && (
+                  <ChevronRight className="hidden lg:block w-3.5 h-3.5 text-slate-300 shrink-0 self-center -mr-2.5 ml-0.5 z-10 pointer-events-none" />
+                )}
+              </div>
             );
           })}
         </div>
@@ -824,7 +938,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center space-x-2.5">
               <Link
                 href="/admin/universities"
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#002147] hover:bg-[#0c2e59] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 text-[#ffdf00]" />
                 <span>Manage & Add Universities</span>
@@ -919,7 +1033,7 @@ export default function AdminDashboardPage() {
       )}
 
       {/* 5. Minimal Intake Notices Bar */}
-      <div className="bg-gradient-to-r from-amber-50/70 via-white to-white rounded-2xl border border-amber-200/80 p-5 shadow-xs">
+      <div className="admin-deadlines-banner bg-gradient-to-r from-amber-50/70 via-white to-white rounded-2xl border border-amber-200/80 p-5 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <div className="w-10 h-10 rounded-xl bg-amber-100/90 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
@@ -971,7 +1085,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* 6. Student Leads CRM Database */}
-      <div id="leads" className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
+      <div id="leads" className="bg-white/95 rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         {/* Table Header & Interactive Filter Bar */}
         <div className="p-5 border-b border-slate-200/80 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -1029,7 +1143,7 @@ export default function AdminDashboardPage() {
                   }}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? "bg-slate-900 text-white"
+                      ? "bg-[#0071E3] text-white"
                       : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900"
                   }`}
                 >
@@ -1245,7 +1359,7 @@ export default function AdminDashboardPage() {
                             type="button"
                             onClick={() => setConvertingLead(lead)}
                             title="Convert & Enroll in Student Portal"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-medium transition-colors cursor-pointer mr-1"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#0071E3] hover:bg-[#005bb8] text-white text-[11px] font-medium transition-colors cursor-pointer mr-1"
                           >
                             <UserCheck className="w-3 h-3" />
                             <span className="hidden xl:inline">Enroll</span>
@@ -1372,7 +1486,7 @@ export default function AdminDashboardPage() {
                         onClick={() => goToLeadPage(item)}
                         className={`min-w-[30px] h-8 px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                           item === safeLeadPage
-                            ? "bg-slate-900 text-white shadow-2xs"
+                            ? "bg-[#0071E3] text-white shadow-2xs"
                             : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
                         }`}
                       >

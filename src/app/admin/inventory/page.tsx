@@ -144,7 +144,7 @@ export default function InventoryDashboardPage() {
           </button>
           <Link
             href="/admin/inventory/items"
-            className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-[#002147] text-white rounded-xl text-xs font-bold hover:bg-[#002147]/90 transition-all shadow-xs"
+            className="inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-[#0071E3] text-white rounded-xl text-xs font-bold hover:bg-[#005bb8] transition-all shadow-xs"
           >
             <PackagePlus className="w-4 h-4" />
             <span>Manage Stock</span>
@@ -319,7 +319,7 @@ export default function InventoryDashboardPage() {
             <div className="grid grid-cols-1 gap-2">
               <Link
                 href="/admin/inventory/items"
-                className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-[#002147] text-slate-800 hover:text-white transition-all group border border-slate-200"
+                className="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-[#0071E3] text-slate-800 hover:text-white transition-all group border border-slate-200"
               >
                 <div className="flex items-center space-x-2.5">
                   <PackagePlus className="w-4 h-4 text-[#002147] group-hover:text-white" />

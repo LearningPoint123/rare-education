@@ -550,7 +550,7 @@ export default function CourseModal({
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center space-x-1.5 px-6 py-2.5 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center space-x-1.5 px-6 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
             >
               {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>{initialData?._id ? "Update Course" : "Save Course"}</span>

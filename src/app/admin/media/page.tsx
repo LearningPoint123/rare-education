@@ -394,7 +394,7 @@ export default function AdminMediaLibraryPage() {
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#00316b] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               <span>Upload Images</span>
@@ -677,7 +677,7 @@ export default function AdminMediaLibraryPage() {
                   onClick={() => setFormatFilter(pill.id)}
                   className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
                     formatFilter === pill.id
-                      ? "bg-[#002147] text-white"
+                      ? "bg-[#0071E3] text-white"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                   }`}
                 >
@@ -765,7 +765,7 @@ export default function AdminMediaLibraryPage() {
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-semibold cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>Upload Images</span>
@@ -1188,7 +1188,7 @@ export default function AdminMediaLibraryPage() {
                 type="button"
                 disabled={uploading || uploadFiles.length === 0}
                 onClick={handleUploadSubmit}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#00316b] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
               >
                 {uploading ? (
                   <>
@@ -1256,7 +1256,7 @@ export default function AdminMediaLibraryPage() {
                 <button
                   type="button"
                   onClick={() => handleCopyUrl(previewItem.url, false)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-semibold cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copy Relative URL</span>

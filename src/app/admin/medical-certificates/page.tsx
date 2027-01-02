@@ -921,7 +921,7 @@ export default function AdminMedicalCertificatesPage() {
             <button
               type="button"
               onClick={handlePrintAllSix}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] text-white shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0071E3] hover:bg-[#005bb8] text-white shadow-xs transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print All 6 Forms (PDF)</span>
@@ -957,7 +957,7 @@ export default function AdminMedicalCertificatesPage() {
           <button
             type="button"
             onClick={openAddLabModal}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] text-white shadow-xs transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0071E3] hover:bg-[#005bb8] text-white shadow-xs transition-colors cursor-pointer shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add New Test Lab</span>
@@ -1338,7 +1338,7 @@ export default function AdminMedicalCertificatesPage() {
                 if (ok) handlePrintAllSix();
               }}
               disabled={savingPacket}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#0071E3] hover:bg-[#005bb8] disabled:opacity-60 text-white shadow-xs transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Save &amp; Print All 6</span>
@@ -1690,7 +1690,7 @@ export default function AdminMedicalCertificatesPage() {
               onClick={() => setActiveTab(tab.key)}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                 isActive
-                  ? "bg-[#002147] text-white border-[#002147] shadow-xs"
+                  ? "bg-[#0071E3] text-white border-[#0071E3] shadow-xs"
                   : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
               }`}
             >
@@ -2099,7 +2099,7 @@ export default function AdminMedicalCertificatesPage() {
                         }
                         className={`px-2 py-0.5 rounded-md cursor-pointer ${
                           labDraft.logoMode === "cross"
-                            ? "bg-[#002147] text-white"
+                            ? "bg-[#0071E3] text-white"
                             : "text-slate-600"
                         }`}
                       >
@@ -2112,7 +2112,7 @@ export default function AdminMedicalCertificatesPage() {
                         }
                         className={`px-2 py-0.5 rounded-md cursor-pointer ${
                           labDraft.logoMode === "custom"
-                            ? "bg-[#002147] text-white"
+                            ? "bg-[#0071E3] text-white"
                             : "text-slate-600"
                         }`}
                       >
@@ -2331,7 +2331,7 @@ export default function AdminMedicalCertificatesPage() {
                 type="button"
                 onClick={handleSaveLabModal}
                 disabled={savingLab}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#002147] hover:bg-[#00152e] disabled:opacity-60 text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#0071E3] hover:bg-[#005bb8] disabled:opacity-60 text-white cursor-pointer"
               >
                 {savingLab ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

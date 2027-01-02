@@ -395,7 +395,7 @@ export default function AdminBannersPage() {
           <button
             type="button"
             onClick={handleAddNewSlide}
-            className="px-4 py-2.5 bg-[#002147] hover:bg-[#0c2e59] text-white font-semibold text-xs sm:text-sm rounded-lg transition-all shadow-xs flex items-center space-x-2 cursor-pointer"
+            className="px-4 py-2.5 bg-[#0071E3] hover:bg-[#005bb8] text-white font-semibold text-xs sm:text-sm rounded-lg transition-all shadow-xs flex items-center space-x-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Banner</span>
@@ -470,7 +470,7 @@ export default function AdminBannersPage() {
                   }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center space-x-1.5 ${
                     isSelected
-                      ? "bg-[#002147] text-white shadow-xs ring-2 ring-[#002147]/20"
+                      ? "bg-[#0071E3] text-white shadow-xs ring-2 ring-[#0071E3]/20"
                       : "bg-slate-100 text-slate-700 hover:bg-slate-200"
                   }`}
                 >
@@ -627,14 +627,14 @@ export default function AdminBannersPage() {
               <button
                 type="button"
                 onClick={() => setActiveSlideIdx((prev) => (prev > 0 ? prev - 1 : slides.length - 1))}
-                className="w-7 h-7 rounded-full bg-[#002147] border border-white/20 text-white flex items-center justify-center hover:bg-[#0c2e59]"
+                className="w-7 h-7 rounded-full bg-[#0071E3] border border-white/20 text-white flex items-center justify-center hover:bg-[#005bb8]"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setActiveSlideIdx((prev) => (prev < slides.length - 1 ? prev + 1 : 0))}
-                className="w-7 h-7 rounded-full bg-[#002147] border border-white/20 text-white flex items-center justify-center hover:bg-[#0c2e59]"
+                className="w-7 h-7 rounded-full bg-[#0071E3] border border-white/20 text-white flex items-center justify-center hover:bg-[#005bb8]"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -731,7 +731,7 @@ export default function AdminBannersPage() {
                     )}
                     {/* Hover Upload Trigger */}
                     <label
-                      className="absolute inset-0 bg-[#002147]/85 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[11px] font-bold space-y-1 cursor-pointer z-20"
+                      className="absolute inset-0 bg-[#0071E3]/85 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[11px] font-bold space-y-1 cursor-pointer z-20"
                       title="Upload new image for this banner"
                     >
                       {uploading && targetUploadIndex === index ? (
@@ -800,7 +800,7 @@ export default function AdminBannersPage() {
                       setActiveSlideIdx(index);
                       setEditingSlideIdx(index);
                     }}
-                    className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#002147] hover:bg-[#0c2e59] text-white transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer"
+                    className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white transition-all shadow-xs flex items-center space-x-1.5 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>Open & Edit</span>
@@ -935,7 +935,7 @@ export default function AdminBannersPage() {
                   </div>
 
                   <div className="space-y-2 flex-1 w-full">
-                    <label className="w-full px-4 py-2.5 bg-[#002147] hover:bg-[#0c2e59] text-white font-semibold text-xs rounded-lg transition-all shadow-xs flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50">
+                    <label className="w-full px-4 py-2.5 bg-[#0071E3] hover:bg-[#005bb8] text-white font-semibold text-xs rounded-lg transition-all shadow-xs flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50">
                       {uploading && targetUploadIndex === editingSlideIdx ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />

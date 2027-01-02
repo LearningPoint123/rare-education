@@ -365,7 +365,7 @@ export default function AdminReportsPage() {
           <button
             type="button"
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-extrabold text-xs shadow-md transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-extrabold text-xs shadow-md transition-all cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-[#ffdf00]" />
             <span>Export Official CSV</span>
@@ -379,7 +379,7 @@ export default function AdminReportsPage() {
           onClick={() => setActiveTab("admissions")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "admissions"
-              ? "bg-[#002147] text-white shadow-xs"
+              ? "bg-[#0071E3] text-white shadow-xs"
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >
@@ -391,7 +391,7 @@ export default function AdminReportsPage() {
           onClick={() => setActiveTab("fees")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "fees"
-              ? "bg-[#002147] text-white shadow-xs"
+              ? "bg-[#0071E3] text-white shadow-xs"
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >
@@ -403,7 +403,7 @@ export default function AdminReportsPage() {
           onClick={() => setActiveTab("salaries")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "salaries"
-              ? "bg-[#002147] text-white shadow-xs"
+              ? "bg-[#0071E3] text-white shadow-xs"
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >
@@ -415,7 +415,7 @@ export default function AdminReportsPage() {
           onClick={() => setActiveTab("kitchen")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "kitchen"
-              ? "bg-[#002147] text-white shadow-xs"
+              ? "bg-[#0071E3] text-white shadow-xs"
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >
@@ -427,7 +427,7 @@ export default function AdminReportsPage() {
           onClick={() => setActiveTab("letters")}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all cursor-pointer whitespace-nowrap ${
             activeTab === "letters"
-              ? "bg-[#002147] text-white shadow-xs"
+              ? "bg-[#0071E3] text-white shadow-xs"
               : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
           }`}
         >

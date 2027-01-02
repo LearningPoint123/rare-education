@@ -342,7 +342,7 @@ export default function AdminFaqsPage() {
 
           <button
             onClick={openAddModal}
-            className="px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold transition-all shadow-md hover:shadow-lg flex items-center space-x-2 cursor-pointer active:scale-95"
+            className="px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-md hover:shadow-lg flex items-center space-x-2 cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4 text-[#ffdf00]" />
             <span>Add New FAQ</span>
@@ -450,7 +450,7 @@ export default function AdminFaqsPage() {
                   onClick={() => setStatusFilter(s)}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     statusFilter === s
-                      ? "bg-[#002147] text-white shadow-xs"
+                      ? "bg-[#0071E3] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -470,7 +470,7 @@ export default function AdminFaqsPage() {
             onClick={() => setSelectedCategory("All")}
             className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer shrink-0 ${
               selectedCategory === "All"
-                ? "bg-[#002147] text-white"
+                ? "bg-[#0071E3] text-white"
                 : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200/60"
             }`}
           >
@@ -484,7 +484,7 @@ export default function AdminFaqsPage() {
                 onClick={() => setSelectedCategory(c)}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer shrink-0 flex items-center space-x-1 ${
                   selectedCategory === c
-                    ? "bg-[#002147] text-white font-bold"
+                    ? "bg-[#0071E3] text-white font-bold"
                     : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200/60"
                 }`}
               >
@@ -807,7 +807,7 @@ export default function AdminFaqsPage() {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#001733] text-white font-bold text-xs transition-colors shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50"
+                  className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold text-xs transition-colors shadow-md hover:shadow-lg cursor-pointer disabled:opacity-50"
                 >
                   <Save className="w-4 h-4 text-[#ffdf00]" />
                   <span>{isSaving ? "Saving..." : editingFaq ? "Update FAQ" : "Publish FAQ"}</span>

@@ -265,7 +265,7 @@ export default function AdminPortalMasterPage() {
             </button>
             <Link
               href="/admin/fee-structures"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#002147] text-white text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0071E3] text-white text-xs font-bold"
             >
               <span>Next: Fee Structures</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -288,7 +288,7 @@ export default function AdminPortalMasterPage() {
                 onClick={() => setTab(t.id)}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer ${
                   tab === t.id
-                    ? "bg-[#002147] text-white"
+                    ? "bg-[#0071E3] text-white"
                     : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -400,7 +400,7 @@ export default function AdminPortalMasterPage() {
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-[#002147] text-white font-bold cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#0071E3] text-white font-bold cursor-pointer"
                   >
                     {editCountryId ? "Save Country" : "Add Country"}
                   </button>
@@ -635,7 +635,7 @@ export default function AdminPortalMasterPage() {
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-[#002147] text-white font-bold cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#0071E3] text-white font-bold cursor-pointer"
                   >
                     {editUniId ? "Save University" : "Add University"}
                   </button>
@@ -866,7 +866,7 @@ export default function AdminPortalMasterPage() {
                   </div>
                   <button
                     type="submit"
-                    className="w-full py-2.5 rounded-xl bg-[#002147] text-white font-bold cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[#0071E3] text-white font-bold cursor-pointer"
                   >
                     {editCourseId ? "Save Course" : "Add Course"}
                   </button>

@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   poweredByHeader: false,
+  devIndicators: false,
   compress: true,
   cacheComponents: true,
   partialPrefetching: true,

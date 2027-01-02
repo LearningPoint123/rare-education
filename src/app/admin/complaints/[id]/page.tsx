@@ -407,7 +407,7 @@ function ComplaintDetailContent() {
         <p className="text-xs sm:text-sm text-slate-600">{errorMsg || "Complaint not found."}</p>
         <Link
           href="/admin/complaints"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Complaints Dashboard</span>
@@ -460,7 +460,7 @@ function ComplaintDetailContent() {
               <button
                 type="button"
                 onClick={openEditModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-xs cursor-pointer"
               >
                 <Edit2 className="w-3.5 h-3.5 text-[#ffdf00]" />
                 <span>Edit Complaint Details</span>
@@ -819,7 +819,7 @@ function ComplaintDetailContent() {
                 <button
                   type="submit"
                   disabled={assigning || !selectedEmployeeId}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#001733] text-white font-bold disabled:opacity-50 cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold disabled:opacity-50 cursor-pointer"
                 >
                   {assigning ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1173,7 +1173,7 @@ function ComplaintDetailContent() {
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
                 >
                   {savingEdit ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

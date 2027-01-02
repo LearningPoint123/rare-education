@@ -9,6 +9,8 @@ import User from "@/models/User";
 import ComplaintStaff from "@/models/ComplaintStaff";
 import BlogPost from "@/models/BlogPost";
 import StudentComplaint from "@/models/StudentComplaint";
+import GeneratedLetter from "@/models/GeneratedLetter";
+import Invoice from "@/models/Invoice";
 import { sendLeadAutoReplyAndAdminAlert } from "@/lib/email/leadAutoReplyMailer";
 
 const SEED_LEADS = [
@@ -302,6 +304,8 @@ export async function GET(request: NextRequest) {
       unreadAlerts,
       complaintsTotal,
       complaintsOpen,
+      lettersTotal,
+      invoicesTotal,
     ] = await Promise.all([
       StudentLead.find(),
       University.countDocuments({ isActive: { $ne: false } }),
@@ -316,6 +320,8 @@ export async function GET(request: NextRequest) {
       }),
       StudentComplaint.countDocuments({}),
       StudentComplaint.countDocuments({ status: { $ne: "Resolved" } }),
+      GeneratedLetter.countDocuments({}),
+      Invoice.countDocuments({}),
     ]);
 
     const overview = {
@@ -330,6 +336,8 @@ export async function GET(request: NextRequest) {
       unreadAlerts,
       complaintsTotal,
       complaintsOpen,
+      lettersTotal,
+      invoicesTotal,
     };
 
     const stats = {

@@ -1294,7 +1294,7 @@ function BlogSeoEditorContent() {
                     onClick={() => setGoogleMode("desktop")}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
                       googleMode === "desktop"
-                        ? "bg-slate-900 text-white border-slate-900"
+                        ? "bg-[#0071E3] text-white border-[#0071E3]"
                         : "bg-white text-slate-700 border-slate-200"
                     }`}
                   >
@@ -1306,7 +1306,7 @@ function BlogSeoEditorContent() {
                     onClick={() => setGoogleMode("mobile")}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
                       googleMode === "mobile"
-                        ? "bg-slate-900 text-white border-slate-900"
+                        ? "bg-[#0071E3] text-white border-[#0071E3]"
                         : "bg-white text-slate-700 border-slate-200"
                     }`}
                   >
@@ -1857,7 +1857,7 @@ function BlogSeoEditorContent() {
                         setCustomLinkAnchor("");
                         setCustomLinkUrl("");
                       }}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-semibold cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Insert Link</span>
@@ -1950,7 +1950,7 @@ function BlogSeoEditorContent() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />

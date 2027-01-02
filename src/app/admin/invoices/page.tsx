@@ -190,7 +190,7 @@ export default function AdminInvoicesPage() {
 
           <Link
             href="/admin/invoices/create"
-            className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 text-[#ffdf00]" />
             <span>+ Create Invoice</span>
@@ -301,7 +301,7 @@ export default function AdminInvoicesPage() {
             />
             <button
               type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-[#002147] text-white text-[11px] font-medium rounded-lg cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-[#0071E3] text-white text-[11px] font-medium rounded-lg cursor-pointer"
             >
               Search
             </button>
@@ -333,7 +333,7 @@ export default function AdminInvoicesPage() {
               onClick={() => setSelectedStatus(st)}
               className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 selectedStatus === st
-                  ? "bg-[#002147] text-white shadow-2xs"
+                  ? "bg-[#0071E3] text-white shadow-2xs"
                   : "bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200"
               }`}
             >
@@ -363,7 +363,7 @@ export default function AdminInvoicesPage() {
             </p>
             <Link
               href="/admin/invoices/create"
-              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-[#002147] text-white text-xs font-bold rounded-xl"
+              className="inline-flex items-center space-x-1.5 px-4 py-2 bg-[#0071E3] text-white text-xs font-bold rounded-xl"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create New Invoice</span>

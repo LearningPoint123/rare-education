@@ -352,7 +352,7 @@ export default function ActivityLogsPage() {
             </div>
             <button
               type="submit"
-              className="px-3 py-1.5 text-xs bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold cursor-pointer"
+              className="px-3 py-1.5 text-xs bg-[#0071E3] hover:bg-[#005bb8] text-white rounded-lg font-semibold cursor-pointer"
             >
               Search
             </button>

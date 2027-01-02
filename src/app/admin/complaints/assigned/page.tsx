@@ -326,7 +326,7 @@ export default function CountryAssignedComplaintsPanel() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
                   statusFilter === st
-                    ? "bg-[#002147] text-white border-[#002147]"
+                    ? "bg-[#0071E3] text-white border-[#0071E3]"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -588,7 +588,7 @@ export default function CountryAssignedComplaintsPanel() {
                   className={`px-4 py-2 rounded-xl text-white font-bold cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-50 ${
                     nextStatus === "Resolved"
                       ? "bg-emerald-600 hover:bg-emerald-700"
-                      : "bg-[#002147] hover:bg-[#001733]"
+                      : "bg-[#0071E3] hover:bg-[#005bb8]"
                   }`}
                 >
                   {updatingProgress ? (

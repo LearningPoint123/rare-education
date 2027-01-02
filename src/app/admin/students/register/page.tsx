@@ -686,7 +686,7 @@ export default function RegisterNewCandidatePage() {
           <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-emerald-200/70">
             <Link
               href="/admin/students"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-colors"
             >
               <span>View in Students Directory</span>
             </Link>
@@ -998,7 +998,7 @@ export default function RegisterNewCandidatePage() {
                     onClick={() => setActiveDocTabIdx(idx)}
                     className={`px-3 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                       isActive
-                        ? "bg-[#002147] text-white border-[#002147] shadow-xs"
+                        ? "bg-[#0071E3] text-white border-[#0071E3] shadow-xs"
                         : "bg-slate-50 hover:bg-blue-50/70 text-slate-700 border-slate-200"
                     }`}
                   >
@@ -1080,7 +1080,7 @@ export default function RegisterNewCandidatePage() {
                               href={`/api/portal/files/${uploaded.storageKey}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="p-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800"
+                              className="p-1.5 rounded-lg bg-[#0071E3] text-white hover:bg-[#005bb8]"
                               title="Preview Document"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
@@ -1291,7 +1291,7 @@ export default function RegisterNewCandidatePage() {
                       }}
                       className={`px-3 py-2 rounded-xl border text-left transition-all cursor-pointer ${
                         activeFeeYearIdx === idx
-                          ? "bg-[#002147] text-white border-[#002147] shadow-xs"
+                          ? "bg-[#0071E3] text-white border-[#0071E3] shadow-xs"
                           : "bg-slate-50 text-slate-800 border-slate-200 hover:bg-blue-50"
                       }`}
                     >
@@ -1585,7 +1585,7 @@ export default function RegisterNewCandidatePage() {
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold shadow-sm disabled:opacity-60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-sm disabled:opacity-60 transition-colors cursor-pointer"
             >
               {submitting ? (
                 <>

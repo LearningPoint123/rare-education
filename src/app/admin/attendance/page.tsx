@@ -1242,7 +1242,7 @@ function AdminAttendancePageContent() {
                             onClick={() => setWorkMode(m)}
                             className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                               workMode === m
-                                ? "bg-slate-900 text-white border-slate-900"
+                                ? "bg-[#0071E3] text-white border-[#0071E3]"
                                 : "bg-slate-50/70 text-slate-700 border-slate-200 hover:bg-slate-100"
                             }`}
                           >
@@ -1312,7 +1312,7 @@ function AdminAttendancePageContent() {
                             type="button"
                             disabled={busyAction}
                             onClick={handleSaveTodayNote}
-                            className="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+                            className="px-3.5 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
                           >
                             Save Note
                           </button>
@@ -1779,7 +1779,7 @@ function AdminAttendancePageContent() {
                     ])
                   )
                 }
-                className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export Day CSV</span>
@@ -2008,7 +2008,7 @@ function AdminAttendancePageContent() {
                       setPaidLeaveReason("");
                       setPaidLeaveModalOpen(true);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Coffee className="w-3.5 h-3.5 text-sky-300" />
                     <span>+ Grant Paid Leave</span>
@@ -2398,7 +2398,7 @@ function AdminAttendancePageContent() {
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Submit Request</span>
@@ -2518,7 +2518,7 @@ function AdminAttendancePageContent() {
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+                  className="px-4 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium cursor-pointer"
                 >
                   Save Changes
                 </button>
@@ -2564,7 +2564,7 @@ function AdminAttendancePageContent() {
                       ])
                     )
                   }
-                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium flex items-center gap-1 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Export CSV</span>
@@ -2750,7 +2750,7 @@ function AdminAttendancePageContent() {
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                   <span>{busyAction ? "Granting..." : "Grant Paid Leave"}</span>
@@ -2796,7 +2796,7 @@ function AdminAttendancePageContent() {
                     onClick={() => setQuotaApplyAll(true)}
                     className={`px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                       quotaApplyAll
-                        ? "bg-slate-900 text-white border-slate-900"
+                        ? "bg-[#0071E3] text-white border-[#0071E3]"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                     }`}
                   >
@@ -2813,7 +2813,7 @@ function AdminAttendancePageContent() {
                     }}
                     className={`px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
                       !quotaApplyAll
-                        ? "bg-slate-900 text-white border-slate-900"
+                        ? "bg-[#0071E3] text-white border-[#0071E3]"
                         : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                     }`}
                   >
@@ -2882,7 +2882,7 @@ function AdminAttendancePageContent() {
                 <button
                   type="submit"
                   disabled={busyAction}
-                  className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                   <span>{busyAction ? "Saving..." : "Save Paid Leave Policy"}</span>

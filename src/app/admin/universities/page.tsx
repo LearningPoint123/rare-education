@@ -489,7 +489,7 @@ export default function AdminUniversitiesPage() {
           onClick={() => setActiveTab("countries")}
           className={`flex-1 min-w-[200px] flex items-center justify-center space-x-2.5 py-3 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "countries"
-              ? "bg-[#002147] text-white shadow-md shadow-[#002147]/20 ring-1 ring-[#002147]"
+              ? "bg-[#0071E3] text-white shadow-md shadow-[#002147]/20 ring-1 ring-[#0071E3]"
               : "text-slate-600 hover:text-slate-950 hover:bg-slate-100"
           }`}
         >
@@ -509,7 +509,7 @@ export default function AdminUniversitiesPage() {
           onClick={() => setActiveTab("universities")}
           className={`flex-1 min-w-[200px] flex items-center justify-center space-x-2.5 py-3 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "universities"
-              ? "bg-[#002147] text-white shadow-md shadow-[#002147]/20 ring-1 ring-[#002147]"
+              ? "bg-[#0071E3] text-white shadow-md shadow-[#002147]/20 ring-1 ring-[#0071E3]"
               : "text-slate-600 hover:text-slate-950 hover:bg-slate-100"
           }`}
         >
@@ -529,7 +529,7 @@ export default function AdminUniversitiesPage() {
           onClick={() => setActiveTab("courses")}
           className={`flex-1 min-w-[200px] flex items-center justify-center space-x-2.5 py-3 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer ${
             activeTab === "courses"
-              ? "bg-[#002147] text-white shadow-md shadow-[#002147]/20 ring-1 ring-[#002147]"
+              ? "bg-[#0071E3] text-white shadow-md shadow-[#002147]/20 ring-1 ring-[#0071E3]"
               : "text-slate-600 hover:text-slate-950 hover:bg-slate-100"
           }`}
         >
@@ -570,7 +570,7 @@ export default function AdminUniversitiesPage() {
                   setEditingCountry(null);
                   setIsCountryModalOpen(true);
                 }}
-                className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
               >
                 <Plus className="w-4 h-4 text-[#ffdf00]" />
                 <span>Add Destination Country</span>
@@ -607,7 +607,7 @@ export default function AdminUniversitiesPage() {
                     setEditingCountry(null);
                     setIsCountryModalOpen(true);
                   }}
-                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold"
+                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold"
                 >
                   <Plus className="w-3.5 h-3.5 text-[#ffdf00]" />
                   <span>Create First Country</span>
@@ -837,7 +837,7 @@ export default function AdminUniversitiesPage() {
                     type="button"
                     onClick={() => setViewMode("list")}
                     className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      viewMode === "list" ? "bg-[#002147] text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
+                      viewMode === "list" ? "bg-[#0071E3] text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
                     }`}
                     title="List View"
                   >
@@ -847,7 +847,7 @@ export default function AdminUniversitiesPage() {
                     type="button"
                     onClick={() => setViewMode("grid")}
                     className={`p-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      viewMode === "grid" ? "bg-[#002147] text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
+                      viewMode === "grid" ? "bg-[#0071E3] text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
                     }`}
                     title="Grid View"
                   >
@@ -861,7 +861,7 @@ export default function AdminUniversitiesPage() {
                     setEditingUniversity(null);
                     setIsUniModalOpen(true);
                   }}
-                  className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
                 >
                   <Plus className="w-4 h-4 text-[#ffdf00]" />
                   <span>Add University</span>
@@ -1303,7 +1303,7 @@ export default function AdminUniversitiesPage() {
                     );
                     setIsCourseModalOpen(true);
                   }}
-                  className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
                 >
                   <Plus className="w-4 h-4 text-[#ffdf00]" />
                   <span>Add Course</span>
@@ -1342,7 +1342,7 @@ export default function AdminUniversitiesPage() {
                     setCourseDefaultUniId(universities[0]?._id);
                     setIsCourseModalOpen(true);
                   }}
-                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold"
+                  className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold"
                 >
                   <Plus className="w-3.5 h-3.5 text-[#ffdf00]" />
                   <span>Add New Course</span>

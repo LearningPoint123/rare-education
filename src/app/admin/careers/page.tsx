@@ -189,7 +189,7 @@ export default function AdminCareersPage() {
           <button
             type="button"
             onClick={openAdd}
-            className="px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+            className="px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
             <Plus className="w-4 h-4" />
             <span>Add Job Opening</span>
@@ -250,7 +250,7 @@ export default function AdminCareersPage() {
           <button
             type="button"
             onClick={openAdd}
-            className="px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold cursor-pointer"
           >
             + Add First Job Opening
           </button>
@@ -449,7 +449,7 @@ export default function AdminCareersPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#0c396d] text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold cursor-pointer disabled:opacity-50"
                 >
                   {saving ? "Saving..." : editingId ? "Update Opening" : "Publish Opening"}
                 </button>

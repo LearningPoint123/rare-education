@@ -520,7 +520,7 @@ export default function AdminPopupPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingImage}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors disabled:opacity-50"
                 >
                   {uploadingImage ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

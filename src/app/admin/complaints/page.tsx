@@ -487,7 +487,7 @@ function ComplaintsDashboardContent() {
           {caps.canRegister && (
             <Link
               href="/admin/complaints/create"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-xs transition-colors"
             >
               <Plus className="w-4 h-4 text-[#ffdf00]" />
               <span>Register New Complaint</span>
@@ -598,7 +598,7 @@ function ComplaintsDashboardContent() {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                   active
-                    ? "bg-[#002147] text-white border-[#002147]"
+                    ? "bg-[#0071E3] text-white border-[#0071E3]"
                     : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                 }`}
               >
@@ -632,7 +632,7 @@ function ComplaintsDashboardContent() {
             {caps.canRegister && (
               <Link
                 href="/admin/complaints/create"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold"
               >
                 <Plus className="w-4 h-4 text-[#ffdf00]" />
                 <span>Register New Complaint</span>
@@ -941,7 +941,7 @@ function ComplaintsDashboardContent() {
                         )}
                         <Link
                           href={`/admin/complaints/${c._id}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#002147] text-white text-xs font-bold"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0071E3] text-white text-xs font-bold"
                         >
                           <span>Open</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -1075,7 +1075,7 @@ function ComplaintsDashboardContent() {
                 <button
                   type="submit"
                   disabled={assignSubmitting || !selectedEmpId}
-                  className="px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
                 >
                   {assignSubmitting ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />

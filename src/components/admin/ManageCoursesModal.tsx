@@ -305,7 +305,7 @@ export default function ManageCoursesModal({
               <button
                 type="button"
                 onClick={handleOpenAddCourse}
-                className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0"
+                className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-xs cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4 text-[#ffdf00]" />
                 <span>Add New Course</span>
@@ -619,7 +619,7 @@ export default function ManageCoursesModal({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center space-x-1.5 px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                 >
                   {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{editingCourseId ? "Update Course" : "Save Course"}</span>
@@ -666,7 +666,7 @@ export default function ManageCoursesModal({
                           type="button"
                           onClick={() => handleOpenEditCourse(c)}
                           title="Edit Course"
-                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-[#002147] hover:text-white text-slate-600 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-[#0071E3] hover:text-white text-slate-600 transition-colors cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>

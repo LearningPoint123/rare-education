@@ -1,11 +1,29 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, Lock, ExternalLink, ShieldAlert, Bell, MessageSquareWarning } from "lucide-react";
+import {
+  AlertTriangle,
+  Lock,
+  ExternalLink,
+  ShieldAlert,
+  Bell,
+  MessageSquareWarning,
+  LogOut,
+  ChevronDown,
+  Check,
+  Palette,
+} from "lucide-react";
 import AdminSidebar from "./AdminSidebar";
 import { canAccessPath, ADMIN_PERMISSIONS, hasPermission } from "@/lib/permissions";
+import {
+  AdminThemeMode,
+  ADMIN_THEME_OPTIONS,
+  ADMIN_THEME_EVENT,
+  readStoredAdminTheme,
+  saveAndBroadcastAdminTheme,
+} from "@/lib/adminTheme";
 
 export default function AdminLayoutShell({
   children,
@@ -13,7 +31,9 @@ export default function AdminLayoutShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const isLoginPage = pathname === "/admin/login";
+  const [loggingOut, setLoggingOut] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [adminName, setAdminName] = useState("Rare Admin");
   const [userRole, setUserRole] = useState("admin");
@@ -23,6 +43,52 @@ export default function AdminLayoutShell({
   const [permissions, setPermissions] = useState<string[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadComplaintNotifications, setUnreadComplaintNotifications] = useState(0);
+  const [themeMode, setThemeMode] = useState<AdminThemeMode>("sidebar-dark");
+  const [themeDropdownOpen, setThemeDropdownOpen] = useState(false);
+  const themeDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const initialTheme = readStoredAdminTheme();
+    queueMicrotask(() => setThemeMode(initialTheme));
+
+    const handleThemeSync = (e: Event) => {
+      const custom = e as CustomEvent<{ mode?: AdminThemeMode }>;
+      if (custom.detail?.mode) {
+        setThemeMode(custom.detail.mode);
+      }
+    };
+    window.addEventListener(ADMIN_THEME_EVENT, handleThemeSync);
+    return () => {
+      window.removeEventListener(ADMIN_THEME_EVENT, handleThemeSync);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        themeDropdownRef.current &&
+        !themeDropdownRef.current.contains(event.target as Node)
+      ) {
+        setThemeDropdownOpen(false);
+      }
+    };
+    if (themeDropdownOpen) {
+      document.addEventListener("mousedown", handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [themeDropdownOpen]);
+
+  const handleSelectTheme = (nextMode: AdminThemeMode) => {
+    setThemeMode(nextMode);
+    saveAndBroadcastAdminTheme(nextMode);
+    setThemeDropdownOpen(false);
+  };
+
+  const isDarkMain = themeMode === "dark";
+  const currentThemeOption =
+    ADMIN_THEME_OPTIONS.find((opt) => opt.id === themeMode) || ADMIN_THEME_OPTIONS[1];
 
   useEffect(() => {
     if (isLoginPage) return;
@@ -102,6 +168,18 @@ export default function AdminLayoutShell({
     };
   }, []);
 
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/admin/login");
+      router.refresh();
+    } catch (err) {
+      console.error("Logout failed:", err);
+      setLoggingOut(false);
+    }
+  };
+
   if (isLoginPage) {
     return <div className="min-h-screen bg-[#f1f5f9] admin-font-clear">{children}</div>;
   }
@@ -172,9 +250,19 @@ export default function AdminLayoutShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-black admin-font-clear antialiased flex flex-col">
+    <div
+      className={`min-h-screen admin-font-clear antialiased flex flex-col transition-colors duration-200 ${
+        isDarkMain
+          ? "admin-theme-dark bg-[#09090b] text-slate-100"
+          : "bg-[#f3f6fc] text-black"
+      }`}
+    >
       <AdminSidebar />
-      <div className="md:pl-64 flex flex-col flex-1 min-h-screen bg-[#f8fafc] print:pl-0 print:bg-white">
+      <div
+        className={`md:pl-64 flex flex-col flex-1 min-h-screen transition-colors duration-200 print:pl-0 print:bg-white ${
+          isDarkMain ? "bg-[#09090b]" : "bg-[#f3f6fc]"
+        }`}
+      >
         {/* Warning banner if not authenticated in dev */}
         {isAuthenticated === false && (
           <div className="bg-amber-400 text-slate-950 px-4 py-2 text-xs font-semibold flex items-center justify-between border-b border-amber-500 shadow-xs sticky top-0 z-30 print:hidden">
@@ -186,7 +274,7 @@ export default function AdminLayoutShell({
             </div>
             <Link
               href="/admin/login"
-              className="inline-flex items-center space-x-1 px-3 py-1 bg-slate-900 text-white rounded-md hover:bg-slate-800 transition-colors shrink-0 text-xs font-bold"
+              className="inline-flex items-center space-x-1 px-3 py-1 bg-[#0071E3] text-white rounded-md hover:bg-[#005bb8] transition-colors shrink-0 text-xs font-bold"
             >
               <Lock className="w-3 h-3" />
               <span>Sign In</span>
@@ -195,9 +283,19 @@ export default function AdminLayoutShell({
         )}
 
         {/* Minimal Top Navbar */}
-        <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-sm border-b border-slate-200/70 px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between print:hidden">
+        <header
+          className={`sticky top-0 z-20 backdrop-blur-sm border-b px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between transition-colors duration-200 print:hidden ${
+            isDarkMain
+              ? "bg-[#09090b]/95 border-[#27272a]"
+              : "bg-white/90 border-slate-200/70"
+          }`}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="hidden sm:inline-flex items-center text-xs font-medium text-slate-400 shrink-0">
+            <span
+              className={`hidden sm:inline-flex items-center text-xs font-medium shrink-0 ${
+                isDarkMain ? "text-slate-400" : "text-slate-400"
+              }`}
+            >
               {staffSource === "complaint_staff"
                 ? teamType === "india"
                   ? "India Support Desk"
@@ -206,19 +304,154 @@ export default function AdminLayoutShell({
                 ? "Official Partner Portal"
                 : "Rare Overseas ERP"}
             </span>
-            <span className="text-slate-300 hidden sm:inline text-xs">/</span>
-            <h2 className="text-sm font-semibold text-slate-900 tracking-tight truncate">
+            <span className={`hidden sm:inline text-xs ${isDarkMain ? "text-slate-600" : "text-slate-300"}`}>/</span>
+            <h2
+              className={`text-sm font-semibold tracking-tight truncate ${
+                isDarkMain ? "text-white" : "text-slate-900"
+              }`}
+            >
               {getPageTitle()}
             </h2>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {staffSource !== "complaint_staff" && (
-              <span className="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mr-2">
+              <span
+                className={`hidden xl:inline-flex items-center gap-1.5 text-[11px] font-medium mr-1 ${
+                  isDarkMain ? "text-slate-400" : "text-slate-500"
+                }`}
+              >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 <span>Fall 2026-27 Intake</span>
               </span>
             )}
+
+            {/* 3-Mode Admin Theme Dropdown */}
+            <div className="relative" ref={themeDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setThemeDropdownOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+                  isDarkMain
+                    ? "bg-[#18181b] hover:bg-[#27272a] text-slate-200 border-[#27272a]"
+                    : "bg-slate-50/90 hover:bg-slate-100 text-slate-700 border-slate-200/90"
+                }`}
+                title="Change Admin Color Theme"
+                aria-label="Change Admin Color Theme"
+              >
+                {/* Mini Dual-Tone Theme Swatch */}
+                <span className="inline-flex w-4 h-3 rounded-[3px] overflow-hidden border border-slate-400/50 shrink-0">
+                  <span
+                    className={`w-1.5 h-full ${
+                      themeMode === "light" ? "bg-white" : "bg-[#09090b]"
+                    }`}
+                  />
+                  <span
+                    className={`flex-1 h-full ${
+                      themeMode === "dark" ? "bg-[#18181b]" : "bg-[#e2e8f0]"
+                    }`}
+                  />
+                </span>
+                <Palette className={`w-3.5 h-3.5 sm:hidden ${isDarkMain ? "text-sky-400" : "text-slate-600"}`} />
+                <span className="hidden sm:inline">{currentThemeOption.shortLabel}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                    themeDropdownOpen ? "rotate-180" : ""
+                  } ${isDarkMain ? "text-slate-400" : "text-slate-500"}`}
+                />
+              </button>
+
+              {themeDropdownOpen && (
+                <div
+                  className={`absolute right-0 mt-2 w-64 rounded-xl shadow-xl border p-1.5 z-50 ${
+                    isDarkMain
+                      ? "bg-[#111318] border-[#27272a] text-slate-100"
+                      : "bg-white border-slate-200 text-slate-800"
+                  }`}
+                >
+                  <div
+                    className={`px-2.5 py-1.5 mb-1 border-b ${
+                      isDarkMain ? "border-[#27272a]" : "border-slate-100"
+                    }`}
+                  >
+                    <p
+                      className={`text-[10px] font-semibold uppercase tracking-wider ${
+                        isDarkMain ? "text-slate-400" : "text-slate-400"
+                      }`}
+                    >
+                      Admin Color Theme
+                    </p>
+                  </div>
+                  <div className="space-y-1">
+                    {ADMIN_THEME_OPTIONS.map((opt) => {
+                      const active = themeMode === opt.id;
+                      const sidebarSwatch =
+                        opt.id === "light" ? "bg-white border-r border-slate-300" : "bg-[#09090b]";
+                      const mainSwatch =
+                        opt.id === "dark" ? "bg-[#18181b]" : "bg-[#f1f5f9]";
+
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleSelectTheme(opt.id)}
+                          className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                            active
+                              ? isDarkMain
+                                ? "bg-[#1e293b]/80 text-white border border-sky-500/40"
+                                : "bg-slate-100 text-slate-950 border border-slate-200"
+                              : isDarkMain
+                              ? "hover:bg-[#18181b] text-slate-300 border border-transparent"
+                              : "hover:bg-slate-50 text-slate-700 border border-transparent"
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {/* Mini Layout Preview Icon */}
+                            <span
+                              className={`inline-flex w-7 h-5 rounded-md overflow-hidden border shrink-0 shadow-2xs ${
+                                isDarkMain ? "border-slate-600" : "border-slate-300"
+                              }`}
+                            >
+                              <span className={`w-2.5 h-full ${sidebarSwatch}`} />
+                              <span className={`flex-1 h-full ${mainSwatch}`} />
+                            </span>
+                            <div className="min-w-0">
+                              <p
+                                className={`text-xs font-semibold truncate ${
+                                  active
+                                    ? isDarkMain
+                                      ? "text-white"
+                                      : "text-slate-950"
+                                    : isDarkMain
+                                    ? "text-slate-200"
+                                    : "text-slate-800"
+                                }`}
+                              >
+                                {opt.label}
+                              </p>
+                              <p
+                                className={`text-[10px] truncate ${
+                                  isDarkMain ? "text-slate-400" : "text-slate-500"
+                                }`}
+                              >
+                                {opt.description}
+                              </p>
+                            </div>
+                          </div>
+                          {active && (
+                            <Check
+                              className={`w-3.5 h-3.5 shrink-0 ${
+                                isDarkMain ? "text-sky-400" : "text-blue-600"
+                              }`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Dedicated Complaint Notifications Bell (Separate from Website Inquiries) */}
             {(userRole === "admin" ||
@@ -226,13 +459,21 @@ export default function AdminLayoutShell({
               hasPermission(userRole, permissions, "complaints_mongolia")) && (
               <Link
                 href="/admin/complaints/notifications"
-                className="relative p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 rounded-lg transition-colors"
+                className={`relative p-2 rounded-lg transition-colors ${
+                  isDarkMain
+                    ? "text-slate-400 hover:text-white hover:bg-[#18181b]"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/80"
+                }`}
                 title="Complaint Notifications"
                 aria-label="Complaint Notifications"
               >
                 <MessageSquareWarning className="w-4 h-4" />
                 {unreadComplaintNotifications > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 bg-rose-600 text-white text-[9px] font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                  <span
+                    className={`absolute top-1 right-1 min-w-[15px] h-[15px] px-1 bg-rose-600 text-white text-[9px] font-semibold rounded-full flex items-center justify-center ring-2 ${
+                      isDarkMain ? "ring-[#09090b]" : "ring-white"
+                    }`}
+                  >
                     {unreadComplaintNotifications > 99 ? "99+" : unreadComplaintNotifications}
                   </span>
                 )}
@@ -243,13 +484,23 @@ export default function AdminLayoutShell({
             {(userRole === "admin" || hasPermission(userRole, permissions, "notifications")) && (
               <Link
                 href="/admin/notifications"
-                className="relative p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 rounded-lg transition-colors"
+                className={`relative p-2 rounded-lg transition-colors ${
+                  isDarkMain
+                    ? "text-slate-400 hover:text-white hover:bg-[#18181b]"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/80"
+                }`}
                 title="Notifications & Inquiries Desk"
                 aria-label="Notifications & Inquiries Desk"
               >
                 <Bell className="w-4 h-4" />
                 {unreadNotifications > 0 && (
-                  <span className="absolute top-1 right-1 min-w-[15px] h-[15px] px-1 bg-slate-900 text-white text-[9px] font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                  <span
+                    className={`absolute top-1 right-1 min-w-[15px] h-[15px] px-1 text-[9px] font-semibold rounded-full flex items-center justify-center ring-2 ${
+                      isDarkMain
+                        ? "bg-sky-500 text-white ring-[#09090b]"
+                        : "bg-slate-900 text-white ring-white"
+                    }`}
+                  >
                     {unreadNotifications > 99 ? "99+" : unreadNotifications}
                   </span>
                 )}
@@ -260,7 +511,11 @@ export default function AdminLayoutShell({
               <Link
                 href="/"
                 target="_blank"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100/80 px-2.5 py-1.5 rounded-lg transition-colors"
+                className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors ${
+                  isDarkMain
+                    ? "text-slate-300 hover:text-white hover:bg-[#18181b]"
+                    : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/80"
+                }`}
                 title="View Website"
               >
                 <span className="hidden sm:inline">Website</span>
@@ -268,21 +523,44 @@ export default function AdminLayoutShell({
               </Link>
             )}
 
-            <div className="h-4 w-px bg-slate-200 mx-1 hidden sm:block" />
+            <div className={`h-4 w-px mx-1 hidden sm:block ${isDarkMain ? "bg-[#27272a]" : "bg-slate-200"}`} />
 
-            <div className="flex items-center gap-2 pl-1">
-              <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-semibold text-[11px] flex items-center justify-center">
+            <div className="flex items-center gap-2.5 pl-1">
+              <div
+                className={`w-7 h-7 rounded-full font-semibold text-[11px] flex items-center justify-center shrink-0 ${
+                  isDarkMain ? "bg-sky-500 text-slate-950" : "bg-slate-900 text-white"
+                }`}
+              >
                 {adminName.charAt(0).toUpperCase()}
               </div>
-              <span className="text-xs font-medium text-slate-700 hidden md:inline truncate max-w-[120px]">
+              <span
+                className={`text-xs font-medium hidden md:inline truncate max-w-[120px] ${
+                  isDarkMain ? "text-slate-200" : "text-slate-700"
+                }`}
+              >
                 {adminName}
               </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                title="Logout"
+                aria-label="Logout"
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                  isDarkMain
+                    ? "bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border-rose-500/30"
+                    : "bg-rose-50 hover:bg-rose-100 text-rose-600 border-rose-200/80"
+                }`}
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{loggingOut ? "Logging out..." : "Logout"}</span>
+              </button>
             </div>
           </div>
         </header>
 
         {/* Main Workspace Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6 print:p-0 print:max-w-none print:space-y-0">
+        <main className="flex-1 p-4 sm:p-6 lg:p-4 max-w-7xl w-full mx-auto space-y-6 print:p-0 print:max-w-none print:space-y-0">
           {isAuthenticated === true && !canAccessPath(userRole, permissions, pathname) ? (
             <div className="bg-white rounded-3xl border border-rose-200 p-8 sm:p-12 text-center max-w-xl mx-auto my-8 shadow-sm space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
@@ -305,7 +583,7 @@ export default function AdminLayoutShell({
                     href={
                       ADMIN_PERMISSIONS.find((p) => p.key === permissions[0])?.routes[0] || "/admin"
                     }
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold transition-colors"
                   >
                     Go to Allowed Workspace
                   </Link>

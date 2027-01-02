@@ -442,7 +442,7 @@ export default function SmtpSettingsPanel({
             onClick={() => handleModeSelect("https_api")}
             className={`text-left p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
               form.mode === "https_api"
-                ? "border-slate-900 bg-slate-900 text-white shadow-xs"
+                ? "border-[#0071E3] bg-[#0071E3] text-white shadow-xs"
                 : "border-emerald-200 bg-emerald-50/40 hover:bg-white hover:border-emerald-300 text-slate-800"
             }`}
           >
@@ -483,7 +483,7 @@ export default function SmtpSettingsPanel({
             onClick={() => handleModeSelect("custom_smtp")}
             className={`text-left p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
               form.mode === "custom_smtp"
-                ? "border-slate-900 bg-slate-900 text-white shadow-xs"
+                ? "border-[#0071E3] bg-[#0071E3] text-white shadow-xs"
                 : "border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 text-slate-800"
             }`}
           >
@@ -520,7 +520,7 @@ export default function SmtpSettingsPanel({
             onClick={() => handleModeSelect("gmail_app_password")}
             className={`text-left p-4 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
               form.mode === "gmail_app_password"
-                ? "border-slate-900 bg-slate-900 text-white shadow-xs"
+                ? "border-[#0071E3] bg-[#0071E3] text-white shadow-xs"
                 : "border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300 text-slate-800"
             }`}
           >
@@ -626,7 +626,7 @@ export default function SmtpSettingsPanel({
                   }
                   className={`p-2.5 rounded-lg border text-left cursor-pointer transition-colors ${
                     form.apiProvider === p.id
-                      ? "bg-slate-900 text-white border-slate-900"
+                      ? "bg-[#0071E3] text-white border-[#0071E3]"
                       : "bg-white text-slate-800 border-slate-200 hover:bg-slate-50"
                   }`}
                 >
@@ -749,7 +749,7 @@ export default function SmtpSettingsPanel({
                         setCopiedGas(true);
                         setTimeout(() => setCopiedGas(false), 2000);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-slate-900 text-white text-[10.5px] font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0071E3] text-white text-[10.5px] font-medium cursor-pointer"
                     >
                       {copiedGas ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                       <span>{copiedGas ? "Copied!" : "Copy Script"}</span>
@@ -1397,7 +1397,7 @@ export default function SmtpSettingsPanel({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer disabled:opacity-50 transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-medium cursor-pointer disabled:opacity-50 transition-colors"
           >
             {saving ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

@@ -435,7 +435,7 @@ export default function OfficialPartnersPage() {
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#002147] hover:bg-[#003366] text-white shadow-xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#0071E3] hover:bg-[#005bb8] text-white shadow-xs transition-all cursor-pointer"
           >
             <UserPlus className="w-4 h-4 text-amber-400" />
             <span>Register Official Partner / Agent</span>
@@ -549,7 +549,7 @@ export default function OfficialPartnersPage() {
                     <button
                       type="button"
                       onClick={handleOpenAdd}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold cursor-pointer"
                     >
                       <UserPlus className="w-3.5 h-3.5 text-amber-400" />
                       <span>Register First Official Partner</span>
@@ -859,7 +859,7 @@ export default function OfficialPartnersPage() {
                                 setCopiedSavedPwd(true);
                                 setTimeout(() => setCopiedSavedPwd(false), 1800);
                               }}
-                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#002147] text-white text-[10px] font-bold cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#0071E3] text-white text-[10px] font-bold cursor-pointer"
                             >
                               {copiedSavedPwd ? (
                                 <>
@@ -1089,7 +1089,7 @@ export default function OfficialPartnersPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 bg-[#002147] hover:bg-[#003366] text-white font-bold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2 bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold rounded-xl shadow-xs disabled:opacity-50 cursor-pointer"
                 >
                   {submitting
                     ? "Saving Partner..."
@@ -1220,7 +1220,7 @@ export default function OfficialPartnersPage() {
                   type="button"
                   disabled={permSaving}
                   onClick={handleSavePermissionsModal}
-                  className="px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#003366] text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-xs disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Check className="w-3.5 h-3.5 text-[#ffdf00]" />
                   <span>{permSaving ? "Saving..." : "Save Permissions"}</span>

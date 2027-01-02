@@ -238,7 +238,7 @@ export default function CustomersPage() {
 
         <button
           onClick={handleOpenAddModal}
-          className="inline-flex items-center justify-center space-x-2 px-4 py-2 bg-[#002147] text-white rounded-xl text-xs font-semibold hover:bg-[#0c396d] transition-all shadow-xs cursor-pointer"
+          className="inline-flex items-center justify-center space-x-2 px-4 py-2 bg-[#0071E3] text-white rounded-xl text-xs font-semibold hover:bg-[#005bb8] transition-all shadow-xs cursor-pointer"
         >
           <Plus className="w-4 h-4 text-[#ffdf00]" />
           <span>+ Add New Student / Client</span>
@@ -291,7 +291,7 @@ export default function CustomersPage() {
               onClick={() => setSelectedType(type)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer ${
                 selectedType === type
-                  ? "bg-[#002147] text-white"
+                  ? "bg-[#0071E3] text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
@@ -408,7 +408,7 @@ export default function CustomersPage() {
                             c.stateCode
                           )}&address=${encodeURIComponent(c.billingAddress)}`}
                           title="Generate Invoice for this student"
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-[#002147] hover:text-white text-slate-800 text-[11px] font-bold rounded-lg transition-colors flex items-center space-x-1"
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-[#0071E3] hover:text-white text-slate-800 text-[11px] font-bold rounded-lg transition-colors flex items-center space-x-1"
                         >
                           <FileText className="w-3 h-3" />
                           <span>Bill</span>
@@ -615,7 +615,7 @@ export default function CustomersPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-[#002147] text-white text-xs font-bold rounded-xl hover:bg-[#002147]/90 transition-colors shadow-xs cursor-pointer flex items-center space-x-1.5"
+                  className="px-5 py-2 bg-[#0071E3] text-white text-xs font-bold rounded-xl hover:bg-[#005bb8] transition-colors shadow-xs cursor-pointer flex items-center space-x-1.5"
                 >
                   {saving ? (
                     <span>Saving...</span>

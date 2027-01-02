@@ -274,7 +274,7 @@ export default function KitchenInspectionsPage() {
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               type="submit"
-              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors"
+              className="px-3 py-1.5 bg-[#0071E3] hover:bg-[#005bb8] text-white rounded-lg text-xs font-semibold transition-colors"
             >
               Filter
             </button>

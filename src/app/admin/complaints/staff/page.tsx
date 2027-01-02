@@ -329,7 +329,7 @@ export default function ComplaintStaffPage() {
             <button
               type="button"
               onClick={() => openCreateModal("india")}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#002147] hover:bg-[#001733] text-white text-xs font-bold shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white text-xs font-bold shadow-xs cursor-pointer"
             >
               <UserPlus className="w-4 h-4 text-[#ffdf00]" />
               <span>+ Register India Employee</span>
@@ -375,7 +375,7 @@ export default function ComplaintStaffPage() {
           onClick={() => setActiveTab("india")}
           className={`text-left rounded-2xl border p-5 transition-all cursor-pointer ${
             activeTab === "india"
-              ? "bg-[#002147] text-white border-[#002147] shadow-md"
+              ? "bg-[#0071E3] text-white border-[#0071E3] shadow-md"
               : "bg-white text-slate-900 border-slate-200 hover:border-blue-300"
           }`}
         >
@@ -488,7 +488,7 @@ export default function ComplaintStaffPage() {
             <button
               type="button"
               onClick={() => openCreateModal(activeTab)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#002147] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0071E3] text-white text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4 text-[#ffdf00]" />
               <span>
@@ -788,7 +788,7 @@ export default function ComplaintStaffPage() {
                               onClick={() => setPermittedUniversities(["All Campuses"])}
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold border cursor-pointer ${
                                 permittedUniversities.includes("All Campuses")
-                                  ? "bg-[#002147] text-white border-[#002147]"
+                                  ? "bg-[#0071E3] text-white border-[#0071E3]"
                                   : "bg-white text-slate-700 border-slate-200"
                               }`}
                             >
@@ -878,7 +878,7 @@ export default function ComplaintStaffPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-[#002147] hover:bg-[#001733] text-white font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-[#0071E3] hover:bg-[#005bb8] text-white font-bold disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
                 >
                   {saving ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
